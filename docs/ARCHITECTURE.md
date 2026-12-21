@@ -1,6 +1,6 @@
 # ARCHITECTURE — Kiến trúc hệ thống
 
-Trạng thái: **ĐỀ XUẤT — chờ chủ dự án duyệt.** Chưa có dòng code nào. Các quyết định tương ứng ghi trong `DECISIONS.md` (D-005 → D-014, trạng thái "Đề xuất").
+Trạng thái: **ĐÃ DUYỆT 2026-12-21** (D-005 → D-015 trong `DECISIONS.md`). Riêng xử lý đồng hồ khi khôi phục sau sự cố (§6) còn chờ duyệt.
 Ngày: 2026-12-21 · Yêu cầu nguồn: `SRS.md` · Truy vết: `RTM.md`
 
 ---

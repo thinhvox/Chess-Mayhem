@@ -1,6 +1,6 @@
 # SRS — Software Requirements Specification
 
-Phiên bản: 1.0 (bản nháp chờ duyệt) · Ngày: 2026-12-21
+Phiên bản: 1.1 (kiến trúc đã duyệt, D-005 → D-015) · Ngày: 2026-12-21
 Nguồn: `docs/SPEC.md` (§1–§123), `CLAUDE.md`, `docs/DECISIONS.md`. Mỗi yêu cầu có ID duy nhất và ghi rõ mục SPEC gốc.
 Truy vết sang module / API / DB / milestone / test: `docs/RTM.md`.
 
@@ -60,9 +60,9 @@ Truy vết sang module / API / DB / milestone / test: `docs/RTM.md`.
 | FR-008 | Bắt tốt qua đường, chỉ ở nước ngay sau khi tốt đối phương đi 2 ô | §9 | Must | FR-002 | |
 | FR-009 | Phong cấp tốt (Hậu/Xe/Tượng/Mã), người chơi chọn quân | §9 | Must | FR-002 | |
 | FR-010 | Hòa do lặp lại 3 lần, luật 50 nước, không đủ quân chiếu hết; (đề xuất) thêm lặp 5 lần và luật 75 nước tự động | §9 | Must | FR-002 | Xem Q-06 về key vị trí khi có luật |
-| FR-011 | Xin hòa / chấp nhận / từ chối hòa | §9 ("draw conditions") | Must | FR-010 | Không ghi rõ trong SPEC, đề xuất ở Q-05 |
+| FR-011 | Xin hòa / chấp nhận / từ chối hòa; giới hạn số lần xin hòa; không xin hòa trong lúc vote | §9 ("draw conditions") | Must | FR-010 | Đã duyệt Q-05 (D-015) |
 | FR-012 | Đầu hàng (Resign): thua ngay | §9, §27 | Must | — | |
-| FR-013 | Hết giờ: thua ngay, không gia hạn; (theo luật FIDE) hòa nếu bên kia không đủ quân để chiếu hết | §9, §26 | Must | FR-201 | Ngoại lệ FIDE: xem Q-07 |
+| FR-013 | Hết giờ: thua ngay, không gia hạn; (theo luật FIDE) hòa nếu bên kia không đủ quân để chiếu hết | §9, §26 | Must | FR-201 | Ngoại lệ FIDE: đã duyệt Q-07 (D-015) |
 | FR-014 | Lịch sử nước đi (SAN + UCI), đánh số theo lượt | §9 | Must | FR-002 | |
 | FR-015 | Tính kết quả trận: thắng/thua/hòa/huỷ + lý do kết thúc | §9 | Must | FR-005..013 | |
 | FR-016 | Server là bên quyết định duy nhất: tính hợp lệ nước đi, hết giờ, vote, kết thúc trận; hai người chơi luôn nhận cùng trạng thái chuẩn | §9, §76 | Must | — | |
@@ -353,19 +353,19 @@ Trạng thái: **Chờ duyệt** = cần chủ dự án quyết; **Đề xuất*
 | Q-02 | SPEC rất rộng (tournament, cộng đồng, help center, phân tích Deep…) so với hạ tầng free + 1 người phát triển | Giữ toàn bộ yêu cầu, xếp ưu tiên Later (D-003). Không bỏ yêu cầu nào | Đề xuất |
 | Q-03 | Vote 15 giây cố định hay Admin chỉnh được? | Cố định 15 s theo SPEC; lưu trong snapshot cấu hình trận để sau này đổi không ảnh hưởng trận cũ | Đề xuất |
 | Q-04 | Chỉ có 2 người vote → kết quả luôn là đồng thuận hoặc hòa 1–1 (random 50/50). "Nhiều phiếu nhất" chỉ có ý nghĩa khi cả hai chọn cùng luật | Giữ đúng SPEC. Ghi rõ trong tutorial | Đề xuất |
-| Q-05 | SPEC không nhắc "xin hòa" nhưng có "draw conditions" | Thêm xin hòa / chấp nhận / từ chối (FR-011), giới hạn số lần xin hòa để chống spam. Không xin hòa trong lúc vote | Chờ duyệt |
+| Q-05 | SPEC không nhắc "xin hòa" nhưng có "draw conditions" | Thêm xin hòa / chấp nhận / từ chối (FR-011), giới hạn số lần xin hòa để chống spam. Không xin hòa trong lúc vote | Đã duyệt (D-015) |
 | Q-06 | Lặp lại 3 lần khi có luật hoạt động: cùng vị trí quân nhưng luật khác nhau có tính là lặp không? | Khoá vị trí = FEN chuẩn + tập luật đang hoạt động + trạng thái riêng của luật (không tính số lượt còn lại). Chốt khi thiết kế luật ở M2 | Đề xuất |
-| Q-07 | §26 "hết giờ là thua ngay" vs luật FIDE: hết giờ mà đối thủ không đủ quân chiếu hết thì hòa | Áp dụng ngoại lệ FIDE (hòa). Nếu muốn tuyệt đối "hết giờ = thua" thì bỏ ngoại lệ | Chờ duyệt |
-| Q-08 | Cả hai mất kết nối, đồng hồ vẫn chạy; nếu trong 1 phút đó đồng hồ bên đang đi về 0 thì sao: thua do hết giờ hay huỷ trận? | Hết giờ được xử lý trước (thua do hết giờ, có cập nhật thống kê); chỉ huỷ khi hết 1 phút mà chưa ai hết giờ và chưa ai quay lại | Chờ duyệt |
-| Q-09 | Một người mất kết nối lâu: SPEC không cho xử thắng sớm, đối thủ có thể phải chờ đến khi đồng hồ bên kia hết (vd 30 phút) | Giữ đúng SPEC (chờ hết giờ). Tuỳ chọn thêm sau: cho phép đối thủ "nhận thắng" sau X phút vắng mặt — cần chủ dự án quyết | Chờ duyệt |
+| Q-07 | §26 "hết giờ là thua ngay" vs luật FIDE: hết giờ mà đối thủ không đủ quân chiếu hết thì hòa | Áp dụng ngoại lệ FIDE (hòa). Nếu muốn tuyệt đối "hết giờ = thua" thì bỏ ngoại lệ | Đã duyệt (D-015) |
+| Q-08 | Cả hai mất kết nối, đồng hồ vẫn chạy; nếu trong 1 phút đó đồng hồ bên đang đi về 0 thì sao: thua do hết giờ hay huỷ trận? | Hết giờ được xử lý trước (thua do hết giờ, có cập nhật thống kê); chỉ huỷ khi hết 1 phút mà chưa ai hết giờ và chưa ai quay lại | Đã duyệt (D-015) |
+| Q-09 | Một người mất kết nối lâu: SPEC không cho xử thắng sớm, đối thủ có thể phải chờ đến khi đồng hồ bên kia hết (vd 30 phút) | Giữ đúng SPEC (chờ hết giờ). Tuỳ chọn thêm sau: cho phép đối thủ "nhận thắng" sau X phút vắng mặt — cần chủ dự án quyết | Hoãn — tạm giữ đúng SPEC |
 | Q-10 | Ghép trận theo "tỉ lệ thắng/thua, mức chơi" nhưng cấm ELO | Dùng nhóm (bucket) tính tức thời từ số trận đã xong và tỉ lệ thắng, không lưu thành điểm, không hiển thị, không xếp hạng. Mở rộng bucket theo thời gian chờ | Đề xuất |
 | Q-11 | Stockfish không hiểu luật đặc biệt (cả cho AI đối thủ và phân tích) | AI & phân tích dùng search riêng (alpha-beta trên engine luật của mình) khi có luật thay đổi nước đi; dùng Stockfish khi không có luật hoặc luật không ảnh hưởng nước đi/đánh giá. Ghi rõ độ không chắc chắn. Hard AI sẽ yếu hơn Stockfish thật khi luật hoạt động | Đề xuất |
-| Q-12 | §20 "Admin tạo luật" — luật có logic mới cần code, không thể tạo chỉ bằng giao diện | Admin tạo luật từ các "khối hiệu ứng" có sẵn (tham số hoá: loại quân, kiểu di chuyển, vùng bàn, thời hạn…); luật cần logic mới phải qua developer + test. Phiên bản luật lưu trong DB | Chờ duyệt |
-| Q-13 | Email tuỳ chọn → người không có email khôi phục tài khoản thế nào? Gửi email miễn phí cần dịch vụ SMTP | Mã khôi phục (10 mã dùng 1 lần) hiện khi đăng ký; email là tuỳ chọn thêm qua adapter SMTP (mặc định tắt, cần chủ dự án cấp tài khoản SMTP miễn phí) | Chờ duyệt |
+| Q-12 | §20 "Admin tạo luật" — luật có logic mới cần code, không thể tạo chỉ bằng giao diện | Admin tạo luật từ các "khối hiệu ứng" có sẵn (tham số hoá: loại quân, kiểu di chuyển, vùng bàn, thời hạn…); luật cần logic mới phải qua developer + test. Phiên bản luật lưu trong DB | Đã duyệt (D-015) |
+| Q-13 | Email tuỳ chọn → người không có email khôi phục tài khoản thế nào? Gửi email miễn phí cần dịch vụ SMTP | Mã khôi phục (10 mã dùng 1 lần) hiện khi đăng ký; email là tuỳ chọn thêm qua adapter SMTP (mặc định tắt, cần chủ dự án cấp tài khoản SMTP miễn phí) | Đã duyệt (D-015) |
 | Q-14 | Phát hiện ảnh không phù hợp / spam / lừa đảo / quấy rối: không có dịch vụ miễn phí đáng tin, không được gửi dữ liệu người dùng ra ngoài khi chưa phép | Kiểm tra kỹ thuật file + mô hình phân loại ảnh chạy local (tuỳ chọn, nếu CPU đủ) + bộ lọc từ khoá/heuristic + hàng đợi duyệt của người. Không tự động phạt | Đề xuất |
-| Q-15 | Người chơi có được đổi phiếu trong 15 s? | Không, mỗi người 1 phiếu, gửi là chốt (đơn giản, chống thao túng theo phiếu đối thủ) | Chờ duyệt |
-| Q-16 | §51 "chia sẻ phân tích lên profile công khai" vs §58 "Deep chỉ người trong trận được dùng" | Chia sẻ công khai áp dụng cho Basic và Advanced; Deep chỉ hai người chơi xem | Chờ duyệt |
-| Q-17 | 4 môi trường tách biệt (dev/test/staging/prod) trên hạ tầng free | Dev + Test chạy local (Docker); Production trên VM free; Staging = một Compose project riêng trên cùng VM với DB/secret riêng (khi tài nguyên đủ), hoặc chạy staging local | Chờ duyệt |
+| Q-15 | Người chơi có được đổi phiếu trong 15 s? | Không, mỗi người 1 phiếu, gửi là chốt (đơn giản, chống thao túng theo phiếu đối thủ) | Đã duyệt (D-015) |
+| Q-16 | §51 "chia sẻ phân tích lên profile công khai" vs §58 "Deep chỉ người trong trận được dùng" | Chia sẻ công khai áp dụng cho Basic và Advanced; Deep chỉ hai người chơi xem | Đã duyệt (D-015) |
+| Q-17 | 4 môi trường tách biệt (dev/test/staging/prod) trên hạ tầng free | Dev + Test chạy local (Docker); Production trên VM free; Staging = một Compose project riêng trên cùng VM với DB/secret riêng (khi tài nguyên đủ), hoặc chạy staging local | Đã duyệt (D-015) |
 | Q-18 | Spectator delay mặc định | 15 s, Admin chỉnh được; phiếu vote chỉ hiện với spectator sau khi vote kết thúc | Đề xuất |
 | Q-19 | Hai thiết bị cùng vào một trận | Kết nối mới nhất giữ quyền điều khiển; thiết bị cũ chuyển sang chỉ xem và nhận thông báo | Đề xuất |
 | Q-20 | Free-tier hosting thay đổi thường xuyên (vd Oracle giảm A1 từ 4 OCPU/24 GB xuống 2 OCPU/12 GB từ 08/2026) | Toàn bộ chạy bằng Docker Compose để chuyển nhà cung cấp dễ; ghi giới hạn và nguồn kiểm tra trong ARCHITECTURE §2 | Đề xuất |
