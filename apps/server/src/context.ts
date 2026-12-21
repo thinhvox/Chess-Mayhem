@@ -2,6 +2,8 @@ import type { FastifyRequest } from 'fastify';
 import type { UserView } from '@chess/shared';
 import type { Config } from './config.js';
 import type { Database } from './db/client.js';
+import type { MatchManager } from './match/manager.js';
+import type { Scheduler } from './match/scheduler.js';
 
 export interface RouteLimit {
   readonly max: number;
@@ -31,6 +33,10 @@ export interface AppContext {
   readonly config: Config;
   readonly database: Database;
   readonly now: () => number;
+  readonly scheduler: Scheduler;
+  readonly matches: MatchManager;
+  /** Tells the host waiting in a room that the match exists. */
+  notifyRoomStarted(code: string, matchId: string): void;
   readonly limits: RateLimits;
   currentUser(req: FastifyRequest): Promise<SessionUser | null>;
   /** Throws 401 UNAUTHORIZED without a valid session. */

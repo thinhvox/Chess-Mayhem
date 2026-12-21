@@ -1,10 +1,11 @@
 import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { API_PREFIX } from '@chess/shared';
-import { buildApp } from '../../src/app.js';
+import { buildApp, type BuiltApp } from '../../src/app.js';
 import type { Config } from '../../src/config.js';
 import type { AppContext, RateLimits } from '../../src/context.js';
 import { createTestDatabase, type TestDatabase } from './db.js';
+import { FakeScheduler } from './fake-scheduler.js';
 
 export const ORIGIN = 'http://localhost:8080';
 
@@ -24,9 +25,10 @@ export function testConfig(databaseUrl: string): Config {
 export interface TestApp {
   readonly app: FastifyInstance;
   readonly ctx: AppContext;
+  readonly io: BuiltApp['io'];
   readonly database: TestDatabase;
-  /** Fake server clock (ms); tests move it forward. */
-  readonly clock: { now: number };
+  /** Fake server clock and timers; tests move it forward. */
+  readonly clock: FakeScheduler;
   /** Everything the server logged, as JSON lines. */
   readonly logs: string[];
   close(): Promise<void>;
@@ -34,7 +36,7 @@ export interface TestApp {
 
 export async function createTestApp(limits?: Partial<RateLimits>): Promise<TestApp> {
   const database = await createTestDatabase();
-  const clock = { now: Date.UTC(2026, 11, 21, 12) };
+  const clock = new FakeScheduler(Date.UTC(2026, 11, 21, 12));
   const logs: string[] = [];
   const stream = new Writable({
     write(chunk, _enc, cb) {
@@ -42,10 +44,10 @@ export async function createTestApp(limits?: Partial<RateLimits>): Promise<TestA
       cb();
     },
   });
-  const { app, ctx } = await buildApp({
+  const { app, ctx, io } = await buildApp({
     config: testConfig(database.url),
     database,
-    now: () => clock.now,
+    scheduler: clock,
     ...(limits && { limits }),
     logger: {
       level: 'info',
@@ -57,6 +59,7 @@ export async function createTestApp(limits?: Partial<RateLimits>): Promise<TestA
   return {
     app,
     ctx,
+    io,
     database,
     clock,
     logs,

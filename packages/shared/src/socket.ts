@@ -18,6 +18,8 @@ const uuid = z.uuid();
 const clientActionId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 
 export const joinPayloadSchema = z.strictObject({ matchId: uuid });
+/** The host waits for an opponent: the server sends `room:started` when the match is created. */
+export const roomWatchPayloadSchema = z.strictObject({ code: z.string().min(1).max(16) });
 export const syncPayloadSchema = z.strictObject({ matchId: uuid });
 
 export const movePayloadSchema = z.strictObject({
@@ -49,6 +51,7 @@ export const recoveryChoicePayloadSchema = z.strictObject({
 });
 
 export type JoinPayload = z.infer<typeof joinPayloadSchema>;
+export type RoomWatchPayload = z.infer<typeof roomWatchPayloadSchema>;
 export type MovePayload = z.infer<typeof movePayloadSchema>;
 export type VotePayload = z.infer<typeof votePayloadSchema>;
 export type SimplePayload = z.infer<typeof simplePayloadSchema>;
@@ -60,6 +63,7 @@ export type AckCallback = (ack: Ack) => void;
 
 /** Client → server events. Every command answers through the acknowledgement callback. */
 export interface ClientToServerEvents {
+  'room:watch': (payload: RoomWatchPayload, ack: AckCallback) => void;
   'match:join': (payload: JoinPayload, ack: AckCallback) => void;
   'match:sync': (payload: JoinPayload, ack: AckCallback) => void;
   'match:move': (payload: MovePayload, ack: AckCallback) => void;
@@ -74,8 +78,11 @@ export interface PlayerView extends UserView {
   readonly connected: boolean;
 }
 
-/** Why a match was cancelled (no result, no statistics). */
-export const CANCEL_REASONS = ['abandoned', 'recovery_declined'] as const;
+/**
+ * Why a match was cancelled (no result, no statistics): `aborted` = a first move was not made in
+ * time (D-018), `abandoned` = both players away too long (Q-08), `recovery_declined` = P-01.
+ */
+export const CANCEL_REASONS = ['aborted', 'abandoned', 'recovery_declined'] as const;
 export type CancelReason = (typeof CANCEL_REASONS)[number];
 
 /** Short-lived messages for toasts and sounds; the state itself is always in `game`. */
@@ -113,6 +120,7 @@ export interface MatchState {
 
 /** Server → client events. */
 export interface ServerToClientEvents {
+  'room:started': (payload: { readonly code: string; readonly matchId: string }) => void;
   'match:state': (state: MatchState) => void;
   /** Another device of the same player took control of this match (ARCHITECTURE §6). */
   'match:control-lost': (payload: { readonly matchId: string }) => void;

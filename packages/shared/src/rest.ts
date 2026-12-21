@@ -78,6 +78,9 @@ export const roomCodeSchema = z
 export const ROOM_STATUSES = ['open', 'started', 'closed'] as const;
 export type RoomStatus = (typeof ROOM_STATUSES)[number];
 
+/** An open room waits this long for an opponent. */
+export const ROOM_TTL_MS = 2 * 60 * 60_000;
+
 export interface RoomView {
   readonly code: string;
   readonly status: RoomStatus;
@@ -87,4 +90,15 @@ export interface RoomView {
   readonly laws: boolean;
   readonly matchId: string | null;
   readonly expiresAt: string;
+}
+
+export interface MatchSummary {
+  readonly id: string;
+  readonly white: UserView;
+  readonly black: UserView;
+  readonly status: 'active' | 'finished' | 'cancelled';
+  readonly result: '1-0' | '0-1' | '1/2-1/2' | null;
+  readonly endReason: string | null;
+  readonly timeControl: TimeControlInput;
+  readonly laws: boolean;
 }

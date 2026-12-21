@@ -12,12 +12,16 @@ import { DEFAULT_LIMITS, type AppContext, type RateLimits } from './context.js';
 import type { Database } from './db/client.js';
 import { registerCsrf } from './http/csrf.js';
 import { HttpError } from './http/errors.js';
+import { MatchManager } from './match/manager.js';
+import { realScheduler, type Scheduler } from './match/scheduler.js';
+import { createRealtime, matchRoom, waitingRoom, type IoServer } from './realtime/gateway.js';
+import { registerRoomRoutes } from './rooms/routes.js';
 
 export interface AppDeps {
   readonly config: Config;
   readonly database: Database;
-  /** Server clock; replaced in tests. */
-  readonly now?: () => number;
+  /** Server clock and timers; replaced in tests. */
+  readonly scheduler?: Scheduler;
   readonly limits?: Partial<RateLimits>;
   readonly logger?: FastifyServerOptions['logger'];
 }
@@ -25,7 +29,13 @@ export interface AppDeps {
 /** Request bodies are small JSON objects; anything bigger is refused (ARCHITECTURE §8). */
 export const BODY_LIMIT_BYTES = 16 * 1024;
 
-export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; ctx: AppContext }> {
+export interface BuiltApp {
+  readonly app: FastifyInstance;
+  readonly ctx: AppContext;
+  readonly io: IoServer;
+}
+
+export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   const { config, database } = deps;
   const app = Fastify({
     logger: deps.logger ?? {
@@ -36,10 +46,23 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
     bodyLimit: BODY_LIMIT_BYTES,
   });
 
+  const scheduler = deps.scheduler ?? realScheduler;
+  // The socket server is created last (it needs the app); the closures below read it later.
+  const realtime: { io?: IoServer } = {};
+  const matches = new MatchManager({
+    db: database.db,
+    scheduler,
+    log: app.log,
+    broadcast: (state) => realtime.io?.to(matchRoom(state.matchId)).emit('match:state', state),
+  });
   const ctx: AppContext = {
     config,
     database,
-    now: deps.now ?? Date.now,
+    now: () => scheduler.now(),
+    scheduler,
+    matches,
+    notifyRoomStarted: (code, matchId) =>
+      realtime.io?.to(waitingRoom(code)).emit('room:started', { code, matchId }),
     limits: { ...DEFAULT_LIMITS, ...deps.limits },
     currentUser: (req) =>
       findSessionUser(database.db, req.cookies[SESSION_COOKIE], new Date(ctx.now())),
@@ -91,9 +114,17 @@ export async function buildApp(deps: AppDeps): Promise<{ app: FastifyInstance; c
         return { ok: true };
       });
       registerAuthRoutes(api, ctx);
+      registerRoomRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );
 
-  return { app, ctx };
+  const io = createRealtime(app, ctx);
+  realtime.io = io;
+  app.addHook('onClose', async () => {
+    matches.shutdown();
+    await io.close();
+  });
+
+  return { app, ctx, io };
 }

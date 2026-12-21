@@ -136,7 +136,7 @@ describe('register / me / logout', () => {
   it('sessions expire after 30 days', async () => {
     const c = client();
     await c.register('dave_1');
-    t.clock.now += 31 * 24 * 60 * 60_000;
+    t.clock.time += 31 * 24 * 60 * 60_000;
     expect((await c.get('/me')).status).toBe(401);
   });
 
@@ -177,7 +177,7 @@ describe('login', () => {
     await client().register('gina_1', 'gina password');
     const attacker = client();
     for (let i = 0; i < USER_MAX_FAILURES; i++) {
-      t.clock.now += 1_000;
+      t.clock.time += 1_000;
       await attacker.post('/auth/login', { username: 'gina_1', password: `guess ${i}xx` });
     }
     const owner = client();
@@ -187,7 +187,7 @@ describe('login', () => {
     });
     expect(locked).toMatchObject({ status: 429, body: { code: 'ACCOUNT_LOCKED' } });
     expect((locked.body as { params: { minutes: number } }).params.minutes).toBe(15);
-    t.clock.now += LOCK_WINDOW_MS;
+    t.clock.time += LOCK_WINDOW_MS;
     const ok = await owner.post('/auth/login', { username: 'gina_1', password: 'gina password' });
     expect(ok.status).toBe(200);
   });
