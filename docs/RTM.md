@@ -1,0 +1,296 @@
+# RTM — Requirements Traceability Matrix
+
+Phiên bản: 1.0 · Ngày: 2026-12-21 · Nguồn yêu cầu: `docs/SRS.md` (221 yêu cầu)
+
+Mỗi yêu cầu trong SRS nối tới module, API, bảng dữ liệu, task và test.
+Module, API, bảng và tên test hiện là **dự kiến** theo kiến trúc đề xuất (`docs/ARCHITECTURE.md`, chưa duyệt). Khi code thật, cột Test sẽ ghi đường dẫn file test có thật và cột Trạng thái chỉ đổi khi có bằng chứng.
+
+## Viết tắt
+| Viết tắt | Đường dẫn dự kiến |
+|----------|-------------------|
+| `eng/core` | `packages/engine/src/core` — bàn cờ, sinh nước, luật chuẩn, FEN/SAN |
+| `eng/laws` | `packages/engine/src/laws` — registry luật, hiệu ứng, resolver, chọn luật, vote, thời hạn |
+| `eng/ai` | `packages/engine/src/ai` — search, đánh giá, chiến lược vote |
+| `shared` | `packages/shared` — schema protocol (zod), kiểu dữ liệu, mã lỗi |
+| `i18n` | `packages/i18n` — từ điển VI/EN, kiểm tra thiếu khoá |
+| `srv/<x>` | `apps/server/src/modules/<x>` |
+| `rt` | `apps/server/src/realtime` — gateway WebSocket |
+| `wrk/<x>` | `apps/worker/src/jobs/<x>` — job nền |
+| `web/<x>` | `apps/web/src/features/<x>` |
+| `ops/` | `ops/` — Docker Compose, script backup, cấu hình Caddy |
+| WS `a:b` | sự kiện WebSocket |
+| T:u / T:i / T:e | test unit / integration / E2E (Playwright) |
+
+## Trạng thái dùng
+Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Test tự động pass / Test tay / Đã deploy / Đã nghiệm thu
+
+---
+
+## Ràng buộc
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| CON-001 | toàn hệ thống, `ops/` | — | — | M0 chọn stack; mọi M kiểm tra | Review `DEPENDENCIES.md` mỗi M | Chưa làm |
+| CON-002 | quy trình | — | — | Mọi M | Review | Chưa làm |
+| CON-003 | `ops/`, adapter storage/email | — | — | M3 Docker Compose; M5 export | T:i restore dump vào DB trống | Chưa làm |
+| CON-004 | `eng/ai`, `srv/analysis` | — | — | M4 | T:i chạy trận khi tắt mọi API ngoài | Chưa làm |
+| CON-005 | `srv/users`, `srv/matchmaking` | — | — | Mọi M | Review schema: không có cột rating/xp/level | Chưa làm |
+| CON-006 | `srv/cosmetics` | — | — | M7 | Review | Chưa làm |
+| CON-007 | quy trình | — | — | Mọi M | `STATUS.md` | Chưa làm |
+| CON-008 | quy trình | — | — | Mọi M | `STATUS.md` ghi lệnh test + kết quả thật | Chưa làm |
+| CON-009 | quy trình | — | — | Mọi M | SRS "Mâu thuẫn" | Chưa làm |
+| CON-010 | `docs/ARCHITECTURE.md` | — | — | M0 | Review | Đang làm |
+| CON-011 | `docs/DEPENDENCIES.md`, adapter | — | — | M1 tạo, cập nhật mọi M | CI kiểm license dependency | Chưa làm |
+| CON-012 | `srv/auth`, `srv/admin` | — | `users` | M5, M7 | Review + T:i không có tài khoản seed ở prod | Chưa làm |
+
+## 1. Chơi cờ chuẩn
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-001 | `eng/core/board`, `eng/core/fen` | — | — | M1 | T:u fen.test | Chưa làm |
+| FR-002 | `eng/core/movegen` | — | — | M1 | T:u perft.test (các vị trí perft chuẩn, so với giá trị đã công bố) | Chưa làm |
+| FR-003 | `eng/core/movegen` | — | — | M1 | T:u perft.test (đếm captures) | Chưa làm |
+| FR-004 | `eng/core/rules` | — | — | M1 | T:u check.test, perft (checks) | Chưa làm |
+| FR-005 | `eng/core/rules` | — | — | M1 | T:u result.test (checkmate) | Chưa làm |
+| FR-006 | `eng/core/rules` | — | — | M1 | T:u result.test (stalemate) | Chưa làm |
+| FR-007 | `eng/core/movegen` | — | — | M1 | T:u castling.test, perft "Kiwipete" | Chưa làm |
+| FR-008 | `eng/core/movegen` | — | — | M1 | T:u enpassant.test, perft | Chưa làm |
+| FR-009 | `eng/core/movegen` | — | — | M1 | T:u promotion.test, perft | Chưa làm |
+| FR-010 | `eng/core/rules` (position key) | — | — | M1 | T:u draw.test (3-fold, 50/75, 5-fold, vật chất) | Chưa làm |
+| FR-011 | `eng/core/game`, `srv/match` | WS `match:draw-offer`, `match:draw-respond` | `match_events` | M1 (engine), M3 (online) | T:u, T:i draw-offer | Chưa làm |
+| FR-012 | `eng/core/game`, `srv/match` | WS `match:resign` | `match_events`, `matches` | M1, M3 | T:u, T:i resign | Chưa làm |
+| FR-013 | `eng/core/game`, `srv/clock` | WS `match:ended` | `matches` | M1, M3 | T:u timeout-vs-insufficient.test | Chưa làm |
+| FR-014 | `eng/core/notation` | WS `match:state` | `match_events` | M1 | T:u san.test | Chưa làm |
+| FR-015 | `eng/core/game` | WS `match:ended` | `matches.result`, `matches.end_reason` | M1, M3 | T:u result.test | Chưa làm |
+| FR-016 | `srv/match`, `rt` | WS `match:move` → `match:state` | `match_events` | M3 | T:i client gửi nước sai/giả bị từ chối, 2 client nhận cùng state | Chưa làm |
+
+## 2. Luật đặc biệt và vote
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-100 | `eng/laws/effects` | — | — | M2 | T:u từng luật thay đổi tập nước hợp lệ | Chưa làm |
+| FR-101 | `eng/laws/registry`, `docs/LAWS.md` | — | `law_definitions` (M7) | M2 | T:u registry.test (schema đủ trường) | Chưa làm |
+| FR-102 | `eng/laws/catalog` | — | — | M2 (5–10), M6 (50) | T:u catalog.test (đếm, ID duy nhất, có VI/EN) | Chưa làm |
+| FR-103 | `eng/laws/catalog` | — | — | M2 | T:u + T:sim không có trận kẹt | Chưa làm |
+| FR-104 | `eng/laws/registry` | — | — | M2 | T:u đăng ký luật giả trong test không sửa lõi | Chưa làm |
+| FR-105 | `eng/laws/schedule` | WS `vote:open` | `match_events` | M2, M3 | T:u vote mở đúng sau lượt 5,10,15… | Chưa làm |
+| FR-106 | `eng/laws/schedule`, `srv/clock` | WS `vote:open`, `clock:paused` | — | M2, M3 | T:u nước đi bị từ chối khi vote; T:i đồng hồ không trừ khi vote | Chưa làm |
+| FR-107 | `eng/laws/selection` | WS `vote:open` (4 luật) | `match_events` | M2 | T:u selection.test (seed cố định, phân phối theo trọng số) | Chưa làm |
+| FR-108 | `srv/vote`, `web/vote` | WS `vote:cast`, `vote:update` | `match_events` | M3 | T:i hai client thấy phiếu nhau | Chưa làm |
+| FR-109 | `eng/laws/vote`, `srv/vote` | WS `vote:result` | `match_events` | M2, M3 | T:u timeout→random, hòa phiếu; T:i timer 15 s (fake clock) | Chưa làm |
+| FR-110 | `eng/laws/selection` | — | `match_events` | M2 | T:u không lặp luật, làm mới pool khi < 4 | Chưa làm |
+| FR-111 | `eng/laws/selection` | WS `vote:skipped` | `match_events` | M2 | T:u 0/1/3 ứng viên, fuzz không treo | Chưa làm |
+| FR-112 | `eng/laws/duration` | WS `law:expired` | `match_events` | M2 | T:u duration.test (lượt trước vote không tính) | Chưa làm |
+| FR-113 | `web/game/active-laws` | WS `match:state` | — | M3 | T:e hiện số lượt còn lại | Chưa làm |
+| FR-114 | `eng/laws/schedule` | WS `vote:skipped` | — | M2 | T:u đủ 4 luật → bỏ qua, kiểm lại sau 5 lượt | Chưa làm |
+| FR-115 | `eng/laws/resolver` | — | — | M2 | T:u resolver.test, T:prop (fast-check) tổ hợp ngẫu nhiên: vua luôn hợp lệ, có kết thúc | Chưa làm |
+| FR-116 | `eng/laws/resolver` | — | — | M2 | T:u ma trận xung đột × (nhập thành, en passant, phong cấp, chiếu, hòa) | Chưa làm |
+| FR-117 | `eng/laws/effects` | — | — | M2 | T:u mỗi luật chạy với Trắng & Đen (đối xứng gương) | Chưa làm |
+| FR-118 | `eng/ai/sim`, script báo cáo | — | — | M4 | T:sim báo cáo cân bằng | Chưa làm |
+| FR-119 | `eng/laws/resolver`, `eng/core/rules` | WS `law:expired` | `match_events` | M2 | T:u hết hạn → khôi phục, kiểm lại chiếu/hết nước | Chưa làm |
+| FR-120 | `web/game/law-announce`, `i18n` | WS `vote:result` | — | M3 (nội dung), M5 (hiệu ứng) | T:e hiện thông tin luật VI/EN | Chưa làm |
+| FR-121 | `srv/admin/laws`, `web/admin/laws` | REST `/api/v1/admin/laws` | `law_definitions`, `law_versions` | M7 | T:i CRUD + audit | Chưa làm |
+| FR-122 | `srv/admin/laws` | REST `.../laws/:id/approve` | `law_versions.status` | M7 | T:i luật chưa duyệt không vào pool | Chưa làm |
+| FR-123 | `srv/match`, `eng/laws/registry` | — | `matches.config_snapshot`, `matches.engine_version` | M2 (snapshot từ code), M7 (từ DB) | T:i đổi cấu hình không ảnh hưởng trận đang chơi | Chưa làm |
+| FR-124 | `eng/ai/vote` | — | — | M4 | T:u AI chọn luật có lợi hơn theo độ khó | Chưa làm |
+| FR-125 | `srv/vote`, `shared` | WS `vote:cast` (kèm `voteId`, `seq`) | `match_events` | M3 | T:i trùng / sai người / quá hạn / đổi phiếu bị từ chối | Chưa làm |
+| FR-126 | `packages/engine/test/laws/*` | — | — | M2 | Mỗi luật ≥ 2 test case trong LAWS.md | Chưa làm |
+| FR-127 | `packages/engine/test/laws/*` | — | — | M2 | Như FR-105..119 | Chưa làm |
+| FR-128 | `apps/server/test/replay`, `.../reconnect` | — | `match_events` | M3, M5 | T:i replay event log = trạng thái cuối; reconnect | Chưa làm |
+| FR-129 | `eng/ai/sim` | — | — | M4 | T:sim N ván tự chơi, seed ghi lại | Chưa làm |
+| FR-130 | `srv/admin/laws/sandbox`, `wrk/law-test` | REST `.../laws/:id/test` | `law_test_runs` | M7 | T:i chạy test luật từ admin | Chưa làm |
+
+## 3. Chế độ chơi, phòng, matchmaking, AI, đồng hồ, reconnect
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-200 | `srv/room`, `srv/matchmaking`, `srv/ai-match` | REST `/api/v1/rooms`, `/matchmaking`, `/ai-matches` | `matches.mode` | M3, M4, M6 | T:e mỗi chế độ có vote luật | Chưa làm |
+| FR-201 | `srv/clock`, `eng/core/clock` | WS `match:state.clock` | `matches.time_control` | M1 (logic), M3 | T:u clock.test (increment, 0 increment) | Chưa làm |
+| FR-202 | `srv/clock` (timer server) | WS `match:ended` | `match_events` | M3 | T:i flag fall khi không có nước nào (fake timers) | Chưa làm |
+| FR-203 | `srv/clock` | — | — | M3 | T:i client gửi timestamp giả không ảnh hưởng; reconnect không reset đồng hồ | Chưa làm |
+| FR-204 | `srv/room` | REST `POST /rooms`, `POST /rooms/:code/join` | `rooms` | M3 | T:u entropy mã; T:i rate limit dò mã | Chưa làm |
+| FR-205 | `srv/room`, `web/room` | REST `POST /rooms` (body cấu hình) | `rooms`, `matches` | M3 | T:i màu đối thủ = màu còn lại; random | Chưa làm |
+| FR-206 | `srv/matchmaking` | WS `mm:join`, `mm:found` | `matchmaking_queue` (bộ nhớ) | M6 | T:u bucket + nới rộng theo thời gian | Chưa làm |
+| FR-207 | `srv/matchmaking` | — | `blocks` | M6 | T:i không ghép cặp có chặn | Chưa làm |
+| FR-208 | `srv/matchmaking`, `srv/settings` | — | `system_settings` | M6 | T:u | Chưa làm |
+| FR-210 | `rt`, `srv/match` | WS `match:sync` (gửi `lastSeq`) | `match_events`, `match_snapshots` | M3 | T:i ngắt/kết nối lại khôi phục đúng state | Chưa làm |
+| FR-211 | `srv/vote`, `rt` | WS `match:sync` khi đang vote | — | M3 | T:i ngắt khi vote, vào lại vote kịp / bị random | Chưa làm |
+| FR-212 | `srv/match/presence` | WS `match:ended(cancelled)` | `matches.status` | M3 | T:i cả hai ngắt > 60 s → huỷ, không đổi thống kê | Chưa làm |
+| FR-213 | `web/game`, `srv/match` | WS `match:resign`, `match:leave` | — | M3 | T:e Rời phòng ≠ Đầu hàng | Chưa làm |
+| FR-214 | `srv/match/recovery` | WS `match:recovered` / `match:ended(cancelled)` | `match_events`, `match_snapshots` | M3 | T:i kill process giữa trận → khởi động lại khôi phục | Chưa làm |
+| FR-220 | `rt` (session lock theo match) | WS `match:control-lost` | — | M3 | T:i 2 kết nối cùng user | Chưa làm |
+| FR-230 | `eng/ai`, `srv/ai-match` | REST `POST /ai-matches` | `matches.ai_level` | M4 | T:u AI luôn trả nước hợp lệ | Chưa làm |
+| FR-231 | `eng/ai/levels` | — | — | M4 | T:u Easy bắt quân treo đơn giản | Chưa làm |
+| FR-232 | `eng/ai/levels` | — | — | M4 | T:u bộ puzzle chiến thuật, ngưỡng % | Chưa làm |
+| FR-233 | `eng/ai/levels` | — | — | M4 | T:sim Hard thắng Medium > 60% | Chưa làm |
+| FR-234 | `eng/ai/search` (dùng `eng/laws`), `wrk/stockfish` | — | — | M4 | T:u AI dùng nước chỉ có nhờ luật | Chưa làm |
+| FR-235 | `srv/ai-match` | — | `match_events` | M4 | T:i nước AI đi qua cùng validator | Chưa làm |
+
+## 4. Tài khoản và profile
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-300 | `srv/auth`, `web/auth` | REST `POST /auth/register`, `/auth/login`, `/auth/logout` | `users` | M3 | T:i đăng ký/đăng nhập | Chưa làm |
+| FR-301 | `srv/auth` | — | `users.password_hash` | M3 | T:u argon2id params | Chưa làm |
+| FR-302 | `srv/auth` | — | `login_attempts`, `security_events` | M3 | T:i khoá sau N lần sai | Chưa làm |
+| FR-303 | `srv/auth/session` | REST `POST /auth/password` | `sessions` | M3 | T:i đổi mật khẩu huỷ phiên khác | Chưa làm |
+| FR-304 | `srv/auth/recovery`, adapter email | REST `/auth/recover` | `recovery_codes`, `email_tokens` | M5 | T:i khôi phục bằng mã | Chưa làm |
+| FR-305 | `srv/auth` | — | — | M3 | Review | Chưa làm |
+| FR-306 | `srv/auth/session` | REST `GET/DELETE /me/sessions` | `sessions` | M5 | T:i đăng xuất từ xa ngắt WS | Chưa làm |
+| FR-307 | `srv/users/privacy`, `wrk/export` | REST `/me/export`, `DELETE /me` | `users`, mọi bảng liên quan | M5 | T:i export đủ dữ liệu, xoá = ẩn danh | Chưa làm |
+| FR-310 | `srv/users/profile`, `web/profile` | REST `GET /users/:name` | `users`, `user_stats` | M5 | T:i thống kê đúng với lịch sử | Chưa làm |
+| FR-311 | `srv/users/privacy` | REST `PATCH /me/privacy` | `privacy_settings` | M5 | T:i người lạ không thấy dữ liệu bị ẩn | Chưa làm |
+| FR-312 | `srv/assets/avatar` | REST `PUT /me/avatar` | `avatars`, `assets` | M5 | T:i upload/đổi | Chưa làm |
+| FR-313 | `srv/assets/image-pipeline` | — | `assets` | M5 | T:u file giả mạo, quá lớn, polyglot bị từ chối | Chưa làm |
+| FR-314 | `srv/moderation/avatars` | REST `/admin/avatars` | `assets.moderation_status` | M7 | T:i | Chưa làm |
+| FR-315 | `rt` (kênh user), `srv/users` | WS `user:sync` | — | M5 | T:i 2 thiết bị đồng bộ cài đặt | Chưa làm |
+
+## 5. Bạn bè, chặn, chat
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-400 | `srv/social/friends`, `web/friends` | REST `/friends`, `/friend-requests` | `friendships`, `friend_requests` | M6 | T:i vòng đời lời mời | Chưa làm |
+| FR-401 | `srv/social/invites` | WS `invite:room` | `room_invites` | M6 | T:i | Chưa làm |
+| FR-402 | `srv/social`, `srv/settings` | — | `system_settings` | M6 | T:u giới hạn | Chưa làm |
+| FR-420 | `srv/social/blocks` | REST `/blocks` | `blocks` | M6 | T:i 10 tác động của chặn | Chưa làm |
+| FR-421 | `srv/spectator` | WS `spectate:revoked` | `blocks` | M7 | T:i | Chưa làm |
+| FR-422 | `srv/social/blocks`, `srv/history` | — | — | M6 | T:i trận vẫn chạy, replay vẫn xem | Chưa làm |
+| FR-423 | `srv/social/blocks` | — | `security_events` | M6 | T:i không có sự kiện gửi tới người bị chặn | Chưa làm |
+| FR-424 | `srv/social/blocks`, `srv/admin` | REST `/admin/users/:id/blocks` | `blocks` | M6, M7 | T:i quyền | Chưa làm |
+| FR-430 | `srv/chat`, `web/chat` | WS `chat:send`, `chat:delivered`, `chat:read`, `chat:typing` | `conversations`, `messages` | M6 | T:i trạng thái gửi/nhận/đọc | Chưa làm |
+| FR-431 | `srv/assets/image-pipeline` | REST `POST /chat/images` | `assets` | M6 | T:u như FR-313 | Chưa làm |
+| FR-432 | `srv/chat` | WS `chat:edit` | `message_edits` | M6 | T:i quá hạn sửa bị từ chối | Chưa làm |
+| FR-433 | `srv/chat` | WS `chat:recall` | `messages.recalled_at`, `sensitive_access_log` | M6 | T:i người chơi không thấy nội dung gốc | Chưa làm |
+| FR-434 | `wrk/retention` | — | `system_settings`, `messages` | M6 | T:i tin có báo cáo mở không bị xoá | Chưa làm |
+
+## 6. Báo cáo, kháng cáo, kiểm duyệt
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-500 | `srv/moderation/reports` | REST `POST /reports` | `reports` | M7 | T:i người bị báo cáo không thấy người báo cáo | Chưa làm |
+| FR-501 | `srv/moderation/reports` | WS `admin:alert` | `reports` | M7 | T:i ngưỡng cảnh báo, không tự ban | Chưa làm |
+| FR-502 | `srv/moderation`, `web/admin/reports` | REST `/admin/reports` | `reports` | M7 | T:i quyền | Chưa làm |
+| FR-510 | `srv/moderation/appeals` | REST `POST /appeals` | `appeals` | M7 | T:i | Chưa làm |
+| FR-511 | `srv/moderation/appeals` | REST `/admin/appeals/:id/decide` | `appeals` | M7 | T:i Moderator bị 403 | Chưa làm |
+| FR-512 | `srv/moderation/appeals`, `wrk/reminders` | — | `appeals.deadline` | M7 | T:i | Chưa làm |
+| FR-513 | `srv/auth` (chế độ hạn chế) | — | `sanctions` | M7 | T:i tài khoản khoá chỉ vào được trang kháng cáo | Chưa làm |
+| FR-520 | `srv/moderation/sanctions` | REST `/admin/sanctions` | `sanctions`, `sanction_policies` | M7 | T:i từng loại hạn chế | Chưa làm |
+| FR-521 | `srv/admin/permissions`, `srv/audit` | — | `moderator_permissions`, `audit_logs` | M7 | T:i mọi hành động mod có audit | Chưa làm |
+| FR-522 | `srv/moderation/filters` | — | `moderation_flags` | M7 | T:u bộ lọc spam/từ khoá | Chưa làm |
+
+## 7. Thông báo, spectator, lịch sử, replay, thống kê, phân tích
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-600 | `srv/notify`, `web/notify` | WS `notify:*` | — | M3 | T:i sự kiện trận gửi đúng người | Chưa làm |
+| FR-601 | `srv/notify`, Web Push (tuỳ chọn) | WS `notify:*`, REST `/push/subscribe` | `pending_notifications`, `push_subscriptions` | M6 | T:i thông báo chờ giao khi đăng nhập | Chưa làm |
+| FR-602 | `srv/notify` | — | — | M3 | Review: không có inbox | Chưa làm |
+| FR-603 | `srv/history` | REST `GET /matches/:id` | `matches`, `match_events` | M3 (lưu), M5 (UI) | T:i mọi loại sự kiện được lưu | Chưa làm |
+| FR-604 | `srv/history/replay`, `eng` (phiên bản ghim) | REST `GET /matches/:id/replay` | `match_events`, `matches.engine_version` | M5 | T:i replay = state cuối đã lưu cho 100% trận test | Chưa làm |
+| FR-605 | `web/replay` | — | — | M5 | T:e điều khiển replay | Chưa làm |
+| FR-606 | `srv/history/stats` | REST `GET /matches/:id/stats` | `match_stats` | M5 | T:u stats tính từ event log | Chưa làm |
+| FR-640 | `srv/spectator` | REST `GET /live-matches` | `matches.privacy` | M7 | T:i lọc theo quyền | Chưa làm |
+| FR-641 | `srv/spectator`, `web/spectate` | WS `spectate:join`, `spectate:event` | — | M7 | T:i spectator không gửi được nước | Chưa làm |
+| FR-642 | `srv/spectator` | — | `matches.privacy`, `spectator_invites` | M7 | T:i 3 mức riêng tư | Chưa làm |
+| FR-643 | `srv/spectator/delay` | — | `system_settings` | M7 | T:i mọi sự kiện trễ đúng D giây | Chưa làm |
+| FR-644 | `srv/spectator` | — | — | M7 | T:i giới hạn số người xem, 1 trận/người | Chưa làm |
+| FR-660 | `wrk/analysis`, `eng/ai/eval` | — | `analysis_results` | M7 | T:i thế cờ có luật không gửi cho Stockfish | Chưa làm |
+| FR-661 | `wrk/analysis`, `srv/analysis` | REST `POST /matches/:id/analysis` | `analysis_jobs`, `analysis_results` | M7 | T:i Basic tự chạy sau trận | Chưa làm |
+| FR-662 | `srv/analysis` | REST `DELETE /analysis/:id`, `PATCH .../sharing` | `analysis_results` | M7 | T:i xoá không ảnh hưởng replay | Chưa làm |
+| FR-663 | `wrk/analysis`, `srv/settings` | — | `system_settings` | M7 | T:u giới hạn độ sâu/thời gian | Chưa làm |
+| FR-664 | `wrk/analysis/classify` | — | `analysis_results` | M7 | T:u phân loại theo độ chênh; nhãn "không chắc" | Chưa làm |
+| FR-665 | `web/analysis` | — | — | M7 | T:e | Chưa làm |
+| FR-666 | `wrk/analysis/laws` | — | `analysis_results` | M7 | T:u | Chưa làm |
+| FR-667 | `wrk/analysis`, `srv/notify` | WS `analysis:progress`, `analysis:done`, REST `.../cancel` | `analysis_jobs` | M7 | T:i huỷ, logout→chờ thông báo | Chưa làm |
+| FR-668 | `wrk/queue` (pg-boss) | — | `pgboss.*`, `system_settings` | M7 | T:i quá tải → trận vẫn mượt (load test) | Chưa làm |
+| FR-669 | `srv/analysis/ai-provider` (adapter, mặc định tắt) | — | `ai_provider_config`, `ai_usage` | M7 | T:u chạm ngân sách → chuyển local | Chưa làm |
+| FR-670 | `wrk/retention` | — | `analysis_results`, `audit_logs` | M7 | T:i kết quả mới thay cũ; xoá theo retention | Chưa làm |
+| FR-671 | `srv/analysis` | — | — | M7 | T:i người ngoài trận bị 403 | Chưa làm |
+
+## 8. UI/UX, i18n, âm thanh, tutorial, accessibility
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-700 | `web/ui` (design tokens) | — | — | M3 nền, M5 hoàn thiện | T:e visual regression (M5+) | Chưa làm |
+| FR-701 | `web/dashboard` | REST `GET /me/dashboard` | — | M5 | T:e | Chưa làm |
+| FR-702 | `web/admin` (route riêng, bundle riêng) | — | — | M7 | T:e người chơi không vào được | Chưa làm |
+| FR-703 | `web/board` | WS `match:state` | — | M3 | T:e + T:u component | Chưa làm |
+| FR-704 | `web/*` layout mobile | — | — | M5 | T:e viewport mobile | Chưa làm |
+| FR-705 | `web/board/input` | — | — | M3 | T:e tap-tap và drag-drop | Chưa làm |
+| FR-706 | `web/settings/board` | REST `PATCH /me/settings` | `user_settings` | M5 | T:i lưu & đồng bộ | Chưa làm |
+| FR-707 | `web/board` | — | `user_settings` | M3 | T:e | Chưa làm |
+| FR-710 | `i18n`, `web`, `srv` (mã thông điệp) | — | `translations` (M7) | M1 khởi tạo, mọi M | T:u không có chuỗi hard-code (lint rule) | Chưa làm |
+| FR-711 | `shared` (message codes), `web` | — | — | M3 | T:e 2 client khác ngôn ngữ cùng trận | Chưa làm |
+| FR-712 | `i18n/scripts/check` | — | — | M1 | CI: thiếu khoá → fail | Chưa làm |
+| FR-713 | `srv/admin/translations` | REST `/admin/translations` | `translations` | M7 | T:i | Chưa làm |
+| FR-720 | `web/fx` | — | — | M5 | T:e reduced-motion tắt animation | Chưa làm |
+| FR-721 | `web/audio`, asset | — | — | M5 | Review license asset | Chưa làm |
+| FR-722 | `web/settings/audio` | REST `PATCH /me/settings` | `user_settings` | M5 | T:i | Chưa làm |
+| FR-730 | `web/tutorial`, `eng/laws/catalog` | REST `/tutorials` | `tutorials` | M6 | T:e | Chưa làm |
+| FR-731 | `srv/admin/tutorials` | REST `/admin/tutorials` | `tutorials` | M7 | T:i sắp xếp | Chưa làm |
+| FR-740 | `web/*` | — | — | M3 nền, M5 kiểm định | axe-core trong Playwright | Chưa làm |
+| FR-741 | `web/board/a11y` | — | — | M3 | T:e chơi hết ván chỉ bằng bàn phím | Chưa làm |
+| FR-742 | `web/board`, `web/settings` | — | `user_settings` | M5 | T:e | Chưa làm |
+
+## 9. Admin và vận hành
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-800 | `srv/admin`, `web/admin` | REST `/api/v1/admin/*` | nhiều | M7 | T:i RBAC | Chưa làm |
+| FR-801 | `srv/settings` | REST `/admin/settings` | `system_settings`, `audit_logs` | M7 | T:i đổi cấu hình có audit, phiên bản | Chưa làm |
+| FR-802 | `srv/admin/permissions` | REST `/admin/moderators/:id/permissions` | `moderator_permissions` | M7 | T:i từng quyền | Chưa làm |
+| FR-803 | `srv/admin/releases` | REST `/admin/releases` | `releases` | M7 | T:i | Chưa làm |
+| FR-804 | `srv/admin/maintenance` | REST `/admin/maintenance`, WS `system:maintenance` | `maintenance_windows` | M7 | T:i chặn trận mới, trận cũ tiếp tục | Chưa làm |
+| FR-805 | `ops/backup`, `wrk/backup`, `web/admin/backups` | REST `/admin/backups` | `backups` | M3 script, M7 UI | T:i backup → restore DB trống → so checksum | Chưa làm |
+| FR-806 | `srv/audit`, logger | REST `/admin/logs` | `audit_logs`, `security_events` | M3 ghi, M7 UI | T:i Moderator không xoá được log | Chưa làm |
+| FR-807 | `srv/flags` | REST `/admin/flags` | `feature_flags` | M7 | T:i trận đang chơi không đổi | Chưa làm |
+| FR-808 | `srv/ops/quota` | WS `admin:alert` | `resource_usage` | M5 | T:u ngưỡng cảnh báo | Chưa làm |
+
+## 10. Help center, feedback, cộng đồng, giải đấu, cosmetic, tài sản, pháp lý
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| FR-900 | `srv/help`, `web/help` | REST `/help/*` | `help_articles`, `support_requests` | M7 | T:i tìm kiếm full-text | Chưa làm |
+| FR-901 | `srv/feedback` | REST `/feedback` | `feedback`, `feedback_votes` | M7 | T:i ẩn danh, chống spam | Chưa làm |
+| FR-902 | `srv/community` | REST `/community/*` | `posts`, `comments` | M7 | T:i quyền xem | Chưa làm |
+| FR-903 | `srv/tournament` | REST `/tournaments` | `tournaments`, `tournament_participants`, `tournament_rounds` | M7 | T:u tạo bracket; T:i vắng mặt | Chưa làm |
+| FR-904 | `srv/cosmetics` | REST `/cosmetics` | `cosmetic_items`, `user_cosmetics` | M7 | T:i không ảnh hưởng gameplay | Chưa làm |
+| FR-905 | `srv/assets`, `web/assets` | — | `assets` | M5 cơ bản, M7 quản trị | T:e fallback khi asset lỗi | Chưa làm |
+| FR-906 | `srv/legal` | REST `/legal/:doc`, `POST /legal/consent` | `legal_documents`, `user_consents` | M5 (đồng ý), M7 (quản trị) | T:i yêu cầu đồng ý lại | Chưa làm |
+
+## 11. Phi chức năng
+| Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
+|--------|--------|-------------|---------|------------------|------|------------|
+| NFR-001 | `srv/match`, `srv/vote`, `srv/clock` | mọi WS game | `match_events` | M3 | T:i bộ test "client ác ý" | Chưa làm |
+| NFR-002 | `rt` (idempotency, seq), `srv/match` | mọi WS game (kèm `clientActionId`, `expectedVersion`) | `match_events` unique | M3 | T:i gửi trùng/gửi lại/sai version | Chưa làm |
+| NFR-003 | `srv/anticheat` | — | `suspicion_flags` | M7 | T:u heuristic | Chưa làm |
+| NFR-004 | middleware rate limit, ALTCHA | — | `rate_limits` (bộ nhớ) | M3 rate limit, M5 CAPTCHA | T:i vượt ngưỡng → 429 | Chưa làm |
+| NFR-005 | middleware auth/validation (zod), `rt` handshake | mọi API | — | M3 | T:i CSRF, XSS escaping, Origin WS, SQL param | Chưa làm |
+| NFR-006 | `ops/` (Caddy TLS, firewall, Compose network) | — | — | M3 deploy | Checklist hardening + quét cổng | Chưa làm |
+| NFR-007 | `srv/auth/admin` | — | `users.totp_secret` | M7 | T:i | Chưa làm |
+| NFR-008 | `srv/assets/image-pipeline` | — | `assets` | M5 | T:u | Chưa làm |
+| NFR-009 | `srv/room` | — | `rooms` | M3 | T:u entropy, T:i rate limit | Chưa làm |
+| NFR-020 | `srv/match/eventlog` | — | `match_events` (PK match_id+seq, event_id UUID) | M3 | T:i trùng/thiếu/sai thứ tự bị phát hiện | Chưa làm |
+| NFR-021 | `db/migrations` (Drizzle), `eng` version | `/api/v1` | `schema_migrations` | M1 (engine), M3 (DB) | CI chạy migrate up trên DB trống | Chưa làm |
+| NFR-022 | `eng` version, `srv/history/replay` | — | `matches.engine_version`, `config_snapshot` | M3 | T:i replay trận cũ sau khi đổi luật | Chưa làm |
+| NFR-023 | `wrk/integrity` | — | `integrity_issues` | M5 | T:i dữ liệu hỏng cố ý bị phát hiện | Chưa làm |
+| NFR-024 | `wrk/integrity`, `srv/admin/integrity` | REST `/admin/integrity` | `integrity_issues`, `quarantine` | M7 | T:i | Chưa làm |
+| NFR-025 | `wrk/retention`, `wrk/archive` | — | `matches` | M5 | T:i | Chưa làm |
+| NFR-026 | `srv/users/privacy` | REST `/me/export`, `DELETE /me` | — | M5 | T:i | Chưa làm |
+| NFR-027 | `srv/users/privacy`, `i18n` | — | `privacy_settings` | M5 | Review mặc định | Chưa làm |
+| NFR-028 | logger (redact) | — | — | M3 | T:u log không chứa mật khẩu/token/email | Chưa làm |
+| NFR-030 | `srv/match/actor` (hàng đợi tuần tự mỗi trận), transaction DB | — | `match_events` | M3 | T:i 2 nước đồng thời, nước sát giờ hết | Chưa làm |
+| NFR-031 | `rt`, `srv/match` | WS `match:sync` | — | M3 | T:i | Chưa làm |
+| NFR-032 | `apps/server/test/chaos` | — | — | M3 | T:i mô phỏng ngắt, trễ, trùng gói | Chưa làm |
+| NFR-033 | `apps/worker` tách process, giới hạn CPU Compose | — | — | M4 | Load test có worker chạy | Chưa làm |
+| NFR-034 | `srv/match`, metrics | — | — | M3 đo | Benchmark + k6/autocannon | Chưa làm |
+| NFR-040 | `srv/audit` | — | `audit_logs` (append-only, hash chain, quyền DB chỉ INSERT) | M5 | T:i sửa 1 dòng → kiểm chuỗi hash báo lỗi | Chưa làm |
+| NFR-050 | `apps/worker` (pg-boss) | — | `pgboss.*` | M4 | T:i job retry | Chưa làm |
+| NFR-060 | `ops/backup` | — | — | M3 script, M5 diễn tập | Diễn tập restore ghi vào STATUS | Chưa làm |
+| NFR-070 | `/healthz`, `/metrics` (prom-client), Uptime Kuma | — | — | M3 health, M5 metrics | T:i health endpoint | Chưa làm |
+| NFR-071 | rate limit, hàng đợi, `srv/ops/quota` | — | `resource_usage` | M5 | Load test | Chưa làm |
+| NFR-072 | Grafana / dashboard | — | — | M7 | Review | Chưa làm |
+| NFR-073 | `wrk/*` cron | — | — | M7 | T:i | Chưa làm |
+| NFR-080 | `.env.*`, Compose profiles | — | DB riêng mỗi môi trường | M1 dev/test, M3 prod | Review cấu hình prod | Chưa làm |
+| NFR-081 | `.github/workflows` | — | — | M1 (khi có remote GitHub) | CI xanh | Chưa làm |
+| NFR-082 | `CHANGELOG.md`, `ops/deploy` | `/healthz` | — | M3 | Diễn tập rollback | Chưa làm |
+| NFR-083 | ESLint, Prettier, `tsconfig` strict | — | — | M1 | CI lint + typecheck | Chưa làm |
+| NFR-084 | `docs/` | — | — | Mọi M | Review cuối mỗi M | Đang làm |
+| NFR-085 | `docs/STATUS.md`, GitHub Issues | — | — | Mọi M | Review | Đang làm |
+| NFR-086 | Vitest, Playwright, k6 | — | — | Mọi M | `docs/TESTING.md` | Chưa làm |
+| NFR-087 | RNG có seed, ghi seed vào báo cáo test | — | `matches.rng_seed` | M1 | T:u cùng seed → cùng kết quả | Chưa làm |
+| NFR-088 | Playwright (Chromium/Firefox/WebKit, mobile viewport) | — | — | M5 | Ma trận tương thích | Chưa làm |
+| NFR-089 | quy trình QA | — | — | M7 | Báo cáo UX | Chưa làm |
+| NFR-090 | `docs/DEPENDENCIES.md`, `docs/LICENSES.md`, SBOM (CycloneDX) | — | — | M1, mọi M | CI kiểm license | Chưa làm |
+| NFR-091 | `docs/ACCEPTANCE.md` | — | — | Cuối dự án | — | Chưa làm |
+| NFR-092 | `docs/` | — | — | Mọi M | — | Đang làm |
+| NFR-093 | Dependabot, `npm audit` | — | — | M3+ | CI | Chưa làm |
