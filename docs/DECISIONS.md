@@ -153,7 +153,7 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
 
 ### D-019: Luật mới luôn bắt đầu ở lượt Trắng — đánh giá lợi thế và đề xuất cân bằng
 - Ngày: 2026-12-21
-- Trạng thái: **Đề xuất — chờ chủ dự án duyệt.** M2 đang cài đúng quy tắc đã duyệt (kích hoạt ngay, G-01).
+- Trạng thái: **Đã duyệt phương án A (2026-12-21) — đã cài** (engine, tuỳ chọn `announceRounds`, mặc định 1). Ở M4 chạy AI–AI đo lại tỉ lệ thắng của Trắng.
 - Bối cảnh: Vote diễn ra sau nước của Đen kết thúc lượt 5, 10, 15… nên luật mới luôn có hiệu lực khi **Trắng** sắp đi. Hai bên có cùng số nước đi trong thời gian luật hoạt động (G-01).
 - Đánh giá:
   - **Có lợi thế cho Trắng, và lợi thế này lặp lại ở mọi lần vote.**
@@ -175,3 +175,9 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
   - C — Mở rộng G-05c: loại luật cho Trắng nước ăn quân mới có lợi (tính bằng trao đổi quân tĩnh). Giảm đa dạng luật, chỉ chặn lợi ích vật chất, không chặn lợi thế thế cờ. Có thể dùng **kèm** A nếu số liệu M4 cho thấy vẫn lệch.
   - D — Bù thời gian cho Đen. Không giải quyết lợi thế trên bàn cờ. Không khuyến nghị.
 - Ảnh hưởng nếu duyệt A: thêm trạng thái "luật chờ hiệu lực" trong engine và giao thức M3 (sự kiện `law:announced`, `law:activated`). Ước tính nửa ngày công. Engine M2 đã tách bước "chọn luật" và "kích hoạt" để thêm A không phải sửa lõi.
+- Cài đặt (2026-12-21):
+  - Sau vote: sự kiện `law_announced` (kèm `activatesAfterRound`). Hết lượt chờ: `law_activated` với đủ thời hạn. Luật đang chờ tính vào giới hạn 4 luật và nằm trong khoá lặp thế cờ.
+  - Nước của Đen kết thúc lượt chờ phải giữ vua an toàn theo luật sắp có hiệu lực (tính cả luật hết hạn cùng lúc). Nếu Đen không có nước nào như vậy, Đen được đi nước thường.
+  - Lúc có hiệu lực, luật bị **huỷ** (sự kiện `law_cancelled`, luật trả lại pool) nếu có hiệu lực sẽ làm bên vừa đi bị chiếu, hoặc làm ván kết thúc ngay (giữ nguyên tinh thần G-05 b/b2 đã duyệt). Đo trên 2.000 ván ngẫu nhiên: 27 / 40.911 lần công bố bị huỷ (0,07%), đều vì kết thúc ván ngay.
+  - `announceRounds: 0` giữ cách cũ (có hiệu lực ngay), để Admin/test dùng nếu cần.
+  - Lệch khỏi SPEC §14 đã được chủ dự án chấp nhận: luật có hiệu lực từ lượt thứ hai sau vote; lượt trước vote và lượt chờ đều không tính vào thời hạn.

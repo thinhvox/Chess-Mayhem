@@ -77,7 +77,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-109 | `eng/laws/vote`, `srv/vote` | WS `vote:result` | `match_events` | M2, M3 | packages/engine/test/votes.test.ts (hết giờ → random, hòa phiếu → random, phiếu không đổi) | Backend (engine) — timer server ở M3 |
 | FR-110 | `eng/laws/selection` | — | `match_events` | M2 | packages/engine/test/votes.test.ts (không lặp luật đã dùng, làm mới pool khi < 4) | Test tự động pass (M2) |
 | FR-111 | `eng/laws/selection` | WS `vote:skipped` | `match_events` | M2 | packages/engine/test/votes.test.ts (0 ứng viên → bỏ qua vote) + property test (không treo) | Test tự động pass (M2) |
-| FR-112 | `eng/laws/duration` | WS `law:expired` | `match_events` | M2 | packages/engine/test/votes.test.ts (lượt trước vote không tính, hết hạn đúng lượt) | Test tự động pass (M2) |
+| FR-112 | `eng/laws/duration` | WS `law:expired` | `match_events` | M2 | packages/engine/test/votes.test.ts (lượt trước vote và lượt chờ D-019 không tính, hết hạn đúng lượt; công bố → có hiệu lực → huỷ) | Test tự động pass (M2) |
 | FR-113 | `web/game/active-laws` | WS `match:state` | — | M3 | T:e hiện số lượt còn lại | Chưa làm |
 | FR-114 | `eng/laws/schedule` | WS `vote:skipped` | — | M2 | packages/engine/test/votes.test.ts (đủ 4 luật → bỏ qua vote) | Test tự động pass (M2) |
 | FR-115 | `eng/laws/resolver` | — | — | M2 | packages/engine/test/laws.test.ts (G-09, tổ hợp), property.test.ts (tổ hợp 1–4 luật) | Test tự động pass (M2) |

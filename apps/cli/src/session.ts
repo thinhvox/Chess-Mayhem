@@ -107,6 +107,16 @@ export class CliSession {
             description: this.t(lawDescriptionKey(e.lawId)),
           }),
         ];
+      case 'law_announced':
+        return [
+          this.t('cli.lawAnnounced', {
+            name: this.lawName(e.lawId),
+            round: e.activatesAfterRound,
+            description: this.t(lawDescriptionKey(e.lawId)),
+          }),
+        ];
+      case 'law_cancelled':
+        return [this.t('cli.lawCancelled', { name: this.lawName(e.lawId) })];
       case 'law_expired':
         return [this.t('cli.lawExpired', { name: this.lawName(e.lawId) })];
       case 'vote_skipped':
@@ -121,8 +131,18 @@ export class CliSession {
   private lawLines(): string[] {
     if (!this.game.lawsEnabled) return [this.t('cli.lawsOff')];
     const active = this.game.activeLaws;
-    if (active.length === 0) return [this.t('cli.noActiveLaws')];
+    const pending = this.game.pendingLaw;
+    const pendingLines = pending
+      ? [
+          this.t('cli.pendingLine', {
+            name: this.lawName(pending.id),
+            round: pending.activatesAfterRound,
+          }),
+        ]
+      : [];
+    if (active.length === 0) return [this.t('cli.noActiveLaws'), ...pendingLines];
     return [
+      ...pendingLines,
       this.t('cli.activeLaws'),
       ...active.map((a) =>
         this.t('cli.lawLine', {

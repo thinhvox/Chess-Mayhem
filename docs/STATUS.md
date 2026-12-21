@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-12-21
 
 ## Giai đoạn hiện tại
-**Milestone 2 (Special Law Engine): xong phần code và test tự động, chờ nghiệm thu.** Engine 0.2.0 (D-017/D-018). D-019 (cân bằng lợi thế của Trắng khi luật bắt đầu) chờ duyệt.
+**Milestone 2 đã nghiệm thu (2026-12-21); D-019 phương án A đã cài.** Đang trình bày kế hoạch Milestone 3 (chạy local bằng Docker, chưa chọn hosting) — chờ duyệt, chưa code M3.
 
 ## Đã xong
 ### Giai đoạn 0
@@ -29,7 +29,7 @@ Cập nhật lần cuối: 2026-12-21
 - Quá 30 giây (tuỳ chọn `firstMoveTimeoutMs`) chưa đi nước đầu → huỷ ván (kết quả `*`, lý do `first_move_timeout`).
 - `flagDeadline()` đổi thành `nextDeadline()` (mốc gần nhất: vote, nước đầu, hết giờ).
 
-### Milestone 2 — Special Law Engine (chờ nghiệm thu)
+### Milestone 2 — Special Law Engine (đã nghiệm thu 2026-12-21)
 - `src/core/ruleset.ts` + điểm móc trong `movegen`, `position`, `rules`, `notation`: nước thêm (dải 100) → nước bị cấm (dải 200) → kiểm tra an toàn của vua theo tấn công chuẩn + tấn công luật thêm (G-03). Không có luật thì chạy đúng đường cũ: perft và đối chiếu chess.js không đổi.
 - `src/laws/`: `types.ts` (LawDefinition), `catalog/` (10 luật L-001 → L-010 đã duyệt), `compile.ts` (luật đang hoạt động → RuleSet theo thứ tự ưu tiên), `selection.ts` (G-05a–d, làm mới pool, lấy mẫu có trọng số Efraimidis–Spirakis), `vote.ts` (phiếu công khai, không đổi, random khi hết giờ, hòa phiếu random), `invariants.ts`.
 - `Game` có tuỳ chọn `laws` (seed, catalog, chu kỳ vote, 15 s, tối đa 4, 300 lượt G-08):
@@ -38,33 +38,34 @@ Cập nhật lần cuối: 2026-12-21
   - Điều kiện thắng của luật (L-010); khoá lặp thế cờ có tính luật (G-07); nhật ký sự kiện luật `lawEvents`.
 - CLI: luật bật mặc định (`--no-laws` để chơi cờ chuẩn, `--seed N`); lệnh `vote w|b <số>` và `laws`; hiện lựa chọn, đếm giờ vote, kết quả, luật hết hạn.
 - i18n: tên + mô tả 10 luật, lỗi vote, lý do kết thúc mới (109 khoá mỗi ngôn ngữ).
+- D-019 phương án A (sau nghiệm thu): luật thắng vote được công bố, có hiệu lực sau 1 lượt chờ; nước của Đen kết thúc lượt chờ phải an toàn theo luật sắp tới; luật bị huỷ nếu có hiệu lực sẽ làm thế cờ sai hoặc kết thúc ván ngay. Sự kiện mới `law_announced`, `law_cancelled`; `Game.pendingLaw`, `Game.legalUci()`. CLI hiện "sắp có hiệu lực".
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật)
+## Kết quả test gần nhất (đã chạy thật, sau khi cài D-019 A)
 - Ngày: 2026-12-21, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2.
-- `npm run check` (typecheck + lint + format:check + i18n:check + test): typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 109 khoá) · **12 file test, 214 test pass, 0 fail**, ~45 s.
-  - Perft 7 vị trí chuẩn và đối chiếu 100 ván với chess.js vẫn khớp hoàn toàn sau khi thêm điểm móc luật.
-  - `laws.test.ts` (58 test): mỗi luật 4–6 test theo LAWS.md, G-05b/c, G-07, G-09, tổ hợp L-004 + L-008.
-  - `votes.test.ts` (18 test): lịch vote, đồng hồ dừng khi vote, phiếu sai/trùng, hòa phiếu, hết giờ → random, timer trễ không làm mất giờ, thời hạn đúng số lượt, tối đa 4, không có ứng viên, G-08, làm mới pool, phân phối trọng số khớp LAWS.md (±1,5 điểm).
-  - `property.test.ts`: 500 ván chế độ vote + 500 ván chế độ combo (chạy ngoài Vitest cho nhanh).
-- `npm run test:property` (bản lớn):
-  - **Chế độ vote:** 10.000 ván, 3.406.385 nước đi, luật chỉ đến từ vote thật. 0 vi phạm bất biến, mọi ván kết thúc, 1.000/1.000 replay khớp. 101 s.
-  - **Chế độ combo:** 10.000 ván, 3.294.128 nước đi, 1–4 luật ngẫu nhiên hoạt động từ nước đầu (đã có lúc 4 luật cùng lúc). 0 vi phạm, mọi ván kết thúc, 1.000/1.000 replay khớp. 109 s.
-  - Kết thúc ván (chế độ vote): thiếu quân 5.311, luật 50 nước 1.999, chiếu hết 1.629, hết nước 618, lặp 3 lần 193, vua chiếm đỉnh 191, giới hạn 300 lượt 59. Đây là ván đi ngẫu nhiên nên không phản ánh ván thật.
+- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 112 khoá) · **12 file test, 218 test pass, 0 fail**, ~35 s.
+  - Perft 7 vị trí chuẩn và đối chiếu 100 ván với chess.js vẫn khớp hoàn toàn.
+  - `laws.test.ts` (58 test): mỗi luật 4–6 test theo LAWS.md, G-05b/c, G-07, G-09, tổ hợp.
+  - `votes.test.ts` (22 test): lịch vote, đồng hồ dừng khi vote, phiếu sai/trùng, hòa phiếu, hết giờ → random, timer trễ không mất giờ, công bố → có hiệu lực sau 1 lượt, nước chờ của Đen phải an toàn, huỷ luật làm kết thúc ván, `announceRounds: 0`, thời hạn đúng số lượt, tối đa 4, không có ứng viên, G-08, làm mới pool, phân phối trọng số.
+  - `property.test.ts`: 500 ván chế độ vote + 500 ván chế độ combo.
+- `npm run test:property`:
+  - **Chế độ vote:** 10.000 ván, 3.409.912 nước đi. 0 vi phạm bất biến, mọi ván kết thúc, 1.000/1.000 replay khớp. 76 s.
+  - **Chế độ combo:** 10.000 ván, 3.295.165 nước đi, tối đa 4 luật cùng lúc. 0 vi phạm, 1.000/1.000 replay khớp. 103 s.
+- Đo thêm (2.000 ván chế độ vote): 40.911 luật được công bố, 27 bị huỷ lúc sắp có hiệu lực (0,07%, đều vì làm ván kết thúc ngay).
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- Chờ nghiệm thu M2 và quyết định D-019.
+- Kế hoạch Milestone 3: `docs/PLAN-M3.md` — chờ duyệt.
 
 ## Câu hỏi mở
-- **D-019**: cân bằng lợi thế của Trắng khi luật mới luôn bắt đầu ở lượt Trắng. Khuyến nghị phương án A: báo trước 1 lượt.
-- Các điểm "làm rõ khi cài đặt" trong LAWS.md (G-05 b2, L-005 và thiếu quân, khoảng cách L-010, SAN của tốt, chọn luật khi thiếu ứng viên) — cần chủ dự án xác nhận.
+- Các quyết định trong `docs/PLAN-M3.md` (P-01 → P-06).
 - Xử lý đồng hồ khi khôi phục sau sự cố server (ARCHITECTURE §6) — còn chờ duyệt.
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 
 ## Việc tiếp theo
-1. Chủ dự án nghiệm thu M2 (có thể chơi thử: `npm run cli`) và quyết định D-019. Nếu duyệt phương án A, thêm trạng thái "luật chờ hiệu lực" (ước tính nửa ngày công).
-2. Milestone 3: trình bày kế hoạch chi tiết trước khi code (server Fastify + Socket.IO, phòng riêng, event log PostgreSQL, đồng hồ server, reconnect, chọn hosting).
+1. Chủ dự án duyệt kế hoạch M3 (`docs/PLAN-M3.md`).
+2. Code M3 theo các bước M3.1 → M3.6 trong kế hoạch, chạy local bằng Docker Compose.
+3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 3. Khi có repo GitHub (chủ dự án tạo): CI chạy `npm run check`.
 
 ## Milestone
@@ -72,8 +73,8 @@ Cập nhật lần cuối: 2026-12-21
 |---|----------|------------|
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
-| 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Code + test tự động pass; chờ nghiệm thu |
-| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Chưa bắt đầu |
+| 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
+| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Kế hoạch chờ duyệt |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
@@ -95,5 +96,5 @@ Node v24.22.1, npm 11.19.1, Docker 29.9.2, Git 2.56. Repo chưa có remote.
 
 ## Hạn chế đã biết (không phải bug)
 - Test đối xứng màu (FR-117) mới làm một phần: một số test luật cho Đen + property test cả hai màu; chưa có test "gương" cho từng luật.
-- Lợi thế của Trắng khi luật bắt đầu (D-019) chưa đo được bằng số; cần AI tự đấu (M4).
+- Lợi thế của Trắng khi luật bắt đầu: đã giảm bằng D-019 A, nhưng chưa đo được bằng số; đo ở M4 bằng AI tự đấu.
 - Ở chế độ vote, tối đa chỉ có 2 luật cùng lúc, vì thời hạn 3–6 lượt còn vote mỗi 5 lượt. Trường hợp 3–4 luật cùng lúc mới được thử ở chế độ combo và unit test.

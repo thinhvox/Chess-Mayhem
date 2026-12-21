@@ -4,10 +4,8 @@ import {
   Game,
   LAW_CATALOG,
   createRng,
-  generateLegalMoves,
   getLaw,
   ineligibleReason,
-  moveToUci,
   parseFen,
   resolveVote,
   selectLaws,
@@ -30,8 +28,8 @@ function play(g: Game, moves: string[], now: number): void {
 }
 /** Plays one deterministic pseudo-random legal move. */
 function randomMove(g: Game, rng: ReturnType<typeof createRng>, now: number): void {
-  const legal = generateLegalMoves(g.position(), g.rules);
-  const r = g.move(moveToUci(legal[rng.int(legal.length)]!), now);
+  const legal = g.legalUci();
+  const r = g.move(legal[rng.int(legal.length)]!, now);
   if (!r.ok) throw new Error(r.error);
 }
 
@@ -78,7 +76,7 @@ describe('vote schedule', () => {
     expect(g.remainingMs('w', 15_000)).toBe(before.w! - 1_000);
   });
 
-  it('both votes for the same law: it wins with its full duration', () => {
+  it('both votes for the same law: it is announced, then takes effect after one round (D-019)', () => {
     const g = newGame();
     play(g, FIVE_ROUNDS, 0);
     const id = g.currentVote!.options[2]!;
@@ -86,13 +84,20 @@ describe('vote schedule', () => {
     expect(g.currentVote?.votes).toEqual({ w: id });
     expect(g.vote('b', id, 2).ok).toBe(true);
     expect(g.currentVote).toBeNull();
-    expect(g.activeLaws).toEqual([{ id, remaining: getLaw(id)!.duration }]);
+    expect(g.activeLaws).toEqual([]);
+    expect(g.pendingLaw).toEqual({ id, activatesAfterRound: 6 });
     expect(g.lawEvents.slice(-4).map((e) => e.type)).toEqual([
       'vote_cast',
       'vote_cast',
       'vote_resolved',
-      'law_activated',
+      'law_announced',
     ]);
+    play(g, ['Nd4'], 3);
+    expect(g.activeLaws).toEqual([]);
+    play(g, [g.legalUci().find((m) => m.startsWith('h7'))!], 4);
+    expect(g.pendingLaw).toBeNull();
+    expect(g.activeLaws).toEqual([{ id, remaining: getLaw(id)!.duration }]);
+    expect(g.lawEvents.at(-1)).toMatchObject({ type: 'law_activated', ply: 12, lawId: id });
   });
 
   it('rejects invalid, repeated and out-of-vote ballots', () => {
@@ -117,8 +122,8 @@ describe('vote schedule', () => {
       g.vote('b', b!, 1);
       const resolved = g.lawEvents.find((e) => e.type === 'vote_resolved')!;
       expect(resolved).toMatchObject({ tieBreak: true });
-      expect([a, b]).toContain(g.activeLaws[0]!.id);
-      winners.add(g.activeLaws[0]!.id === a ? 'first' : 'second');
+      expect([a, b]).toContain(g.pendingLaw!.id);
+      winners.add(g.pendingLaw!.id === a ? 'first' : 'second');
     }
     expect(winners).toEqual(new Set(['first', 'second']));
   });
@@ -134,7 +139,7 @@ describe('vote schedule', () => {
     expect(g.currentVote).toBeNull();
     const randomVote = g.lawEvents.find((e) => e.type === 'vote_cast' && e.random);
     expect(randomVote).toMatchObject({ color: 'b' });
-    expect(g.activeLaws).toHaveLength(1);
+    expect(g.pendingLaw).not.toBeNull();
   });
 
   it('a late timer never costs time: the clock resumes from the vote deadline', () => {
@@ -149,7 +154,7 @@ describe('vote schedule', () => {
 });
 
 describe('duration and expiry', () => {
-  it('a law lasts exactly its duration in complete rounds, counted after the vote', () => {
+  it('a law lasts exactly its duration, counted from the end of the announcement round', () => {
     const checked = new Set<number>();
     for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
       const g = newGame({ seed, voteEveryRounds: 5 });
@@ -160,6 +165,9 @@ describe('duration and expiry', () => {
       const duration = getLaw(id)!.duration;
       const rng = createRng(seed);
       const seen: number[] = [];
+      randomMove(g, rng, 0); // announcement round (D-019)
+      if (!g.isOver) randomMove(g, rng, 0);
+      if (g.isOver || !g.activeLaws.some((a) => a.id === id)) continue; // ended or cancelled
       while (g.activeLaws.some((a) => a.id === id) && !g.isOver) {
         seen.push(g.activeLaws.find((a) => a.id === id)!.remaining);
         randomMove(g, rng, 0);
@@ -172,11 +180,11 @@ describe('duration and expiry', () => {
       }
       if (g.isOver) continue; // a random game may end early; other seeds cover the rest
       expect(seen).toEqual(Array.from({ length: duration }, (_, i) => duration - i));
-      expect(g.roundsCompleted).toBe(5 + duration);
+      expect(g.roundsCompleted).toBe(6 + duration);
       checked.add(duration);
       expect(g.lawEvents).toContainEqual({
         type: 'law_expired',
-        ply: 2 * (5 + duration),
+        ply: 2 * (6 + duration),
         lawId: id,
       });
     }
@@ -288,5 +296,70 @@ describe('selection', () => {
     const none = resolveVote(state, createRng(1));
     expect(none.randomFor).toEqual(['w', 'b']);
     expect(state.options).toContain(none.winner);
+  });
+});
+
+describe('D-019: announced one round before taking effect', () => {
+  /** A one-law catalog and a vote after every round, so the scenario is fully determined. */
+  function scenario(fen: string, lawId: string): Game {
+    const g = new Game({
+      fen,
+      laws: { seed: 1, voteEveryRounds: 1, catalog: [getLaw(lawId)!] },
+    });
+    return g;
+  }
+  function voteBoth(g: Game, at: number): void {
+    const id = g.currentVote!.options[0]!;
+    g.vote('w', id, at);
+    g.vote('b', id, at);
+  }
+
+  it('the law does not apply during the announcement round, then applies', () => {
+    // L-007: the e5 pawn could capture the d5 knight sideways.
+    const g = scenario('8/7p/6k1/3nP3/8/8/8/K7 w - - 0 1', 'L-007');
+    play(g, ['Ka2', 'h6'], 0);
+    voteBoth(g, 1);
+    expect(g.pendingLaw?.id).toBe('L-007');
+    expect(g.legalUci()).not.toContain('e5d5');
+    play(g, ['Ka1', 'Kg7'], 2);
+    expect(g.activeLaws.map((a) => a.id)).toEqual(['L-007']);
+    expect(g.legalUci()).toContain('e5d5');
+  });
+
+  it('Black’s last move before the law takes effect must keep its king safe under the law', () => {
+    // f5 is attacked sideways by the e5 pawn once L-007 applies.
+    const g = scenario('8/7p/6k1/4P3/8/8/8/K7 w - - 0 1', 'L-007');
+    play(g, ['Ka2', 'h6'], 0);
+    voteBoth(g, 1);
+    play(g, ['Ka1'], 2);
+    expect(g.legalUci()).not.toContain('g6f5');
+    expect(g.move('g6f5', 3)).toEqual({ ok: false, error: 'MOVE_ILLEGAL' });
+    expect(new Game({ fen: '8/7p/6k1/4P3/8/8/8/K7 b - - 0 1' }).legalUci()).toContain('g6f5');
+  });
+
+  it('a law that would end the game when taking effect is cancelled and can come back', () => {
+    // Black checks with Ng3; under L-002 hxg3 would be forbidden, so taking effect = mate.
+    const g = scenario('k7/p7/8/8/4n3/8/P5PP/6RK w - - 0 1', 'L-002');
+    play(g, ['a3', 'a6'], 0);
+    voteBoth(g, 1);
+    play(g, ['a4', 'Ng3+'], 2);
+    expect(g.lawEvents).toContainEqual({
+      type: 'law_cancelled',
+      ply: 4,
+      lawId: 'L-002',
+      reason: 'ends_game',
+    });
+    expect(g.activeLaws).toEqual([]);
+    expect(g.isOver).toBe(false);
+    expect(g.legalUci()).toEqual(['h2g3']);
+  });
+
+  it('announceRounds: 0 keeps the immediate activation', () => {
+    const g = newGame({ announceRounds: 0 });
+    play(g, FIVE_ROUNDS, 0);
+    const id = g.currentVote!.options[0]!;
+    g.vote('w', id, 0);
+    g.vote('b', id, 0);
+    expect(g.activeLaws).toEqual([{ id, remaining: getLaw(id)!.duration }]);
   });
 });

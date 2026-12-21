@@ -131,9 +131,17 @@ describe('CLI session with special laws', () => {
     const done = s.handle('vote b 2').lines;
     expect(done.some((l) => l.startsWith('The vote is won by'))).toBe(true);
     expect(done).toContain('White to move.');
+    expect(done.some((l) => l.includes('takes effect after round 6'))).toBe(true);
+    expect(s.game.pendingLaw?.id).toBe(option);
+    expect(s.handle('laws').lines).toEqual([
+      'No special law is active.',
+      expect.stringMatching(/^Taking effect after round 6: /),
+    ]);
+    s.handle('h3');
+    const activated = s.handle('h6').lines;
+    expect(activated.some((l) => l.includes('is active for'))).toBe(true);
     expect(s.game.activeLaws.map((a) => a.id)).toEqual([option]);
     expect(s.handle('laws').lines[0]).toBe('Active laws:');
-    // Play until the law expires: the expiry is announced once, before a single status block.
     const rounds = s.game.activeLaws[0]!.remaining;
     const moves = [
       'a4',
@@ -151,11 +159,13 @@ describe('CLI session with special laws', () => {
     ];
     let lines: string[] = [];
     for (const m of moves.slice(0, 2 * rounds)) lines = s.handle(m).lines;
+    // The law expires after round 10, together with the next vote: the expiry is shown once,
+    // before a single status block (here the vote screen).
+    const expired = lines.findIndex((l) => l.endsWith('has expired.'));
+    const vote = (l: string): boolean => l.startsWith('Special-law vote after round');
     expect(lines.filter((l) => l.endsWith('has expired.'))).toHaveLength(1);
-    expect(lines.filter((l) => l === 'White to move.')).toHaveLength(1);
-    expect(lines.indexOf('White to move.')).toBeGreaterThan(
-      lines.findIndex((l) => l.endsWith('has expired.')),
-    );
+    expect(lines.filter(vote)).toHaveLength(1);
+    expect(lines.findIndex(vote)).toBeGreaterThan(expired);
   });
 
   it('a missing vote is chosen at random when the time is up', () => {

@@ -98,7 +98,10 @@
     "lawsOff": "This game is standard chess (no special laws).",
     "lawsOn": "Special laws: ON — after every 5 rounds both players vote for 1 of 4 laws (type \"laws\" to see the active ones).",
     "invalidVote": "To vote: \"vote w 2\" (White picks option 2) or \"vote b 3\".",
-    "invalidSeedArg": "Invalid --seed value (must be an integer)."
+    "invalidSeedArg": "Invalid --seed value (must be an integer).",
+    "lawAnnounced": "{{name}} won the vote and takes effect after round {{round}} (each side plays one more move first): {{description}}",
+    "lawCancelled": "{{name}} is cancelled: taking effect now would make the position invalid or end the game at once.",
+    "pendingLine": "Taking effect after round {{round}}: {{name}}"
   },
   "laws": {
     "L-001": {

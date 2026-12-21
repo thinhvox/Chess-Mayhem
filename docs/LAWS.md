@@ -10,13 +10,13 @@ Ngày: 2026-12-21
 - Chọn ngẫu nhiên 4 luật hợp lệ, có trọng số theo độ hiếm.
 - Hết 15 giây chưa vote → hệ thống vote ngẫu nhiên thay người chơi đó. Hòa phiếu → chọn ngẫu nhiên.
 - Tối đa 4 luật hoạt động cùng lúc; nếu đã đủ 4 thì bỏ qua lượt vote.
-- Thời hạn tính bằng lượt đầy đủ, bắt đầu đếm từ lượt sau khi vote xong.
+- Thời hạn tính bằng lượt đầy đủ. Luật thắng vote được **công bố ngay** nhưng chỉ có hiệu lực sau **1 lượt chờ** (D-019); thời hạn đếm từ lượt kế tiếp sau lượt chờ.
 - Mỗi luật chỉ kích hoạt 1 lần mỗi trận; còn dưới 4 luật chưa dùng thì làm mới pool (trừ luật đang hoạt động).
 
 ### Quy tắc chung bổ sung (đề xuất cùng bộ luật này)
 Các quy tắc G-xx áp dụng cho **mọi** luật, để luật đặc biệt không bao giờ tạo ra thế cờ sai. Mục có dấu ★ là thay đổi hành vi đã được duyệt riêng (2026-12-21).
 
-- **G-01 Thời điểm và công bằng lượt.** (Đánh giá lợi thế của Trắng và phương án cân bằng: DECISIONS D-019, chờ duyệt.) Vote diễn ra sau nước của Đen kết thúc lượt 5, 10, 15… nên luật luôn bắt đầu khi **Trắng** sắp đi. Thời hạn đếm theo lượt đầy đủ, nên trong thời gian luật hoạt động **mỗi bên có đúng cùng số nước đi**. Luật hết hạn ngay sau nước của Đen kết thúc lượt cuối.
+- **G-01 Thời điểm và công bằng lượt.** Vote diễn ra sau nước của Đen kết thúc lượt 5, 10, 15… Luật thắng vote được công bố, rồi hai bên mỗi bên đi 1 nước khi đã biết luật (lượt chờ, D-019 đã duyệt). Luật có hiệu lực khi **Trắng** sắp đi. Nước của Đen kết thúc lượt chờ phải giữ vua an toàn theo luật sắp có hiệu lực. Nếu lúc có hiệu lực luật làm bên vừa đi bị chiếu hoặc làm ván kết thúc ngay, luật bị huỷ và trả lại pool. Thời hạn đếm theo lượt đầy đủ, nên trong thời gian luật hoạt động **mỗi bên có đúng cùng số nước đi**. Luật hết hạn ngay sau nước của Đen kết thúc lượt cuối.
 - **G-02 Luật chuẩn là mặc định.** Luật chỉ thay đổi đúng những gì ghi trong "Hiệu ứng chính xác". Mọi thứ khác giữ nguyên luật cờ chuẩn (engine M1).
 - **G-03 ★ Nguyên tắc "khống chế ô".** Khi kiểm tra chiếu, kiểm tra ô vua được đi, và kiểm tra điều kiện nhập thành, một ô bị tấn công nếu nó bị tấn công **theo luật chuẩn**, **hoặc** theo các nước ăn quân mà luật đang hoạt động **thêm vào**. Luật chỉ **hạn chế** nước đi (ví dụ cấm tốt ăn quân, cấm ăn quân ở vùng nào đó) thì **không** làm mất khả năng chiếu và khống chế ô của quân đó.
   - Lý do: khi một luật hết hạn, các ô bị tấn công chỉ có thể **giảm** (luật thêm hết hạn) hoặc giữ nguyên (luật hạn chế hết hạn). Vì vậy sẽ **không bao giờ** xảy ra cảnh vua của bên không đến lượt đang bị chiếu, tức một thế cờ không hợp lệ. Cờ chuẩn cũng vậy: quân bị ghim vẫn chiếu được vua đối phương.
@@ -419,13 +419,13 @@ Test tổ hợp ở M2: property test chạy mọi tập con hợp lệ (tối �
 - Ván luôn kết thúc (G-08).
 - Replay từ event log ra đúng trạng thái.
 
-## Làm rõ khi cài đặt (M2, 2026-12-21)
+## Làm rõ khi cài đặt (M2, 2026-12-21 — chủ dự án đã đồng ý)
 Những điểm sau không đổi tinh thần các luật đã duyệt. Chúng chỉ ghi lại cách engine xử lý các trường hợp mà đặc tả chưa nói rõ:
 - **Kích hoạt không làm ván kết thúc ngay** (G-05 b2), **L-005 và thiếu quân**, **khoảng cách L-010**: xem tại mục tương ứng ở trên.
 - **Ký hiệu nước đi (SAN):** với L-001, L-003, L-007, hai tốt có thể đi tới cùng một ô. Khi đó SAN ghi đủ ô xuất phát, ví dụ `e4e3` (tốt e4 lùi) và `e2e3` (tốt e2 tiến), hoặc `e4xd4`. Khi không trùng thì SAN giữ như cờ chuẩn.
 - **Dấu chiếu `+` / `#`** của nước đi được tính theo luật mà đối phương sẽ phải đi: tức là **sau** khi các luật hết hạn ở cuối lượt. Điều kiện thắng của luật (L-010) thì xét theo luật còn hiệu lực lúc đi nước đó.
 - **Chọn luật khi thiếu ứng viên:** pool chỉ được làm mới khi còn dưới 4 luật *chưa dùng*, đúng SPEC §13. Nếu còn đủ 4 luật chưa dùng nhưng ít hơn 4 luật hợp lệ ở thế cờ hiện tại, vote đưa ra ít lựa chọn hơn (1–3). Nếu không còn luật nào hợp lệ thì bỏ qua vote. Engine không lấy thêm luật đã dùng để bù cho đủ 4.
-- **Sự kiện luật:** engine ghi `vote_started`, `vote_cast` (kèm cờ `random`), `vote_resolved`, `law_activated`, `law_expired`, `vote_skipped` (`max_active` / `no_candidates`) và `pool_refreshed`. M3 sẽ ghi các sự kiện này vào `match_events`.
+- **Sự kiện luật:** engine ghi `vote_started`, `vote_cast` (kèm cờ `random`), `vote_resolved`, `law_announced`, `law_activated`, `law_cancelled`, `law_expired`, `vote_skipped` (`max_active` / `no_candidates`) và `pool_refreshed`. M3 sẽ ghi các sự kiện này vào `match_events`.
 
 ## Ghi chú cho lập trình (M2 — đã cài, `packages/engine/src/laws/catalog`)
 | Luật | Hook | Thay đổi tấn công (G-03) | Trạng thái riêng |

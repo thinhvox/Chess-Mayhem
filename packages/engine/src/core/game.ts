@@ -23,7 +23,15 @@ import { EngineError, type EngineErrorCode } from './errors.js';
 import { START_FEN, parseFen, toFen } from './fen.js';
 import { generateLegalMoves, hasLegalMove } from './movegen.js';
 import { moveToSan, moveToUci, parseMove } from './notation.js';
-import { clonePosition, isInCheck, kingSquare, makeMove, type Position } from './position.js';
+import {
+  clonePosition,
+  isInCheck,
+  kingSquare,
+  makeMove,
+  unmakeMove,
+  type Move,
+  type Position,
+} from './position.js';
 import type { RuleSet } from './ruleset.js';
 import { cannotCheckmate, positionStatus, repetitionKey } from './rules.js';
 
@@ -67,6 +75,11 @@ export interface LawOptions {
   /** Draw after this many complete rounds (default 300, G-08); null disables. */
   readonly maxRounds?: number | null;
   readonly weights?: Readonly<Record<Rarity, number>>;
+  /**
+   * Rounds between winning the vote and taking effect (D-019, default 1): the law is announced,
+   * both players make one move knowing it, then it takes effect. 0 = takes effect at once.
+   */
+  readonly announceRounds?: 0 | 1;
   /** Laws already active at the start (tests, restoring a match), in activation order. */
   readonly initialActive?: ReadonlyArray<{ readonly id: string; readonly remaining: number }>;
 }
@@ -144,6 +157,20 @@ export type LawEvent =
     }
   | { readonly type: 'law_expired'; readonly ply: number; readonly lawId: string }
   | {
+      readonly type: 'law_announced';
+      readonly ply: number;
+      readonly lawId: string;
+      /** Takes effect once this round is complete. */
+      readonly activatesAfterRound: number;
+    }
+  | {
+      readonly type: 'law_cancelled';
+      readonly ply: number;
+      readonly lawId: string;
+      /** Taking effect would have left the side that just moved in check, or ended the game. */
+      readonly reason: 'opponent_in_check' | 'ends_game';
+    }
+  | {
       readonly type: 'vote_skipped';
       readonly ply: number;
       readonly round: number;
@@ -172,7 +199,10 @@ interface LawRuntime {
   readonly optionsPerVote: number;
   readonly maxRounds: number | null;
   readonly weights: Readonly<Record<Rarity, number>>;
+  readonly announceRounds: 0 | 1;
   active: Array<{ law: LawDefinition; remaining: number }>;
+  /** Law that won the vote and takes effect after `activatesAfterRound` (D-019). */
+  pending: { law: LawDefinition; activatesAfterRound: number } | null;
   used: Set<string>;
   vote: VoteState | null;
   readonly events: LawEvent[];
@@ -264,6 +294,11 @@ export class Game {
   get activeLaws(): readonly ActiveLaw[] {
     return this.laws?.active.map((a) => ({ id: a.law.id, remaining: a.remaining })) ?? [];
   }
+  /** Law announced by the last vote that has not taken effect yet (D-019), or null. */
+  get pendingLaw(): { readonly id: string; readonly activatesAfterRound: number } | null {
+    const p = this.laws?.pending;
+    return p ? { id: p.law.id, activatesAfterRound: p.activatesAfterRound } : null;
+  }
   /** The vote in progress (options, deadline, public votes), or null. */
   get currentVote(): VoteState | null {
     return this.laws?.vote ?? null;
@@ -305,10 +340,44 @@ export class Game {
     return this.inCheck ? squareName(kingSquare(this.pos, this.pos.turn)) : null;
   }
 
+  /**
+   * Legal moves of the side to move as internal moves. While a law is announced (D-019), the move
+   * that completes the announcement round (Black's) must also keep the own king safe under the
+   * rules that will apply once the law takes effect; if no move can, the normal moves stay legal
+   * (and the law is cancelled when it would take effect).
+   */
+  private currentLegal(): Move[] {
+    const legal = generateLegalMoves(this.pos, this.ruleSet);
+    const laws = this.laws;
+    const pending = laws?.pending;
+    if (!laws || !pending || this.pos.turn !== BLACK) return legal;
+    if (this.rounds + 1 < pending.activatesAfterRound) return legal;
+    const next = compileRules(this.rulesAfterRoundEnd(pending.law));
+    const safe = legal.filter((m) => {
+      const undo = makeMove(this.pos, m);
+      const ok = !isInCheck(this.pos, BLACK, next);
+      unmakeMove(this.pos, m, undo);
+      return ok;
+    });
+    return safe.length > 0 ? safe : legal;
+  }
+
+  /** Laws in force after the current round ends: active ones that do not expire, plus `extra`. */
+  private rulesAfterRoundEnd(extra: LawDefinition): LawDefinition[] {
+    const staying = this.laws!.active.filter((a) => a.remaining > 1).map((a) => a.law);
+    return [...staying, extra];
+  }
+
+  /** Legal moves of the side to move in UCI (cheaper than `legalMoves`: no SAN). */
+  legalUci(): string[] {
+    if (this.isOver || this.currentVote) return [];
+    return this.currentLegal().map(moveToUci);
+  }
+
   /** Legal moves of the side to move (empty when the game is over or a vote is in progress). */
   legalMoves(): Array<{ uci: string; san: string; from: string; to: string }> {
     if (this.isOver || this.currentVote) return [];
-    const legal = generateLegalMoves(this.pos, this.ruleSet);
+    const legal = this.currentLegal();
     return legal.map((m) => ({
       uci: moveToUci(m),
       san: moveToSan(this.pos, m, legal, this.ruleSet),
@@ -349,11 +418,12 @@ export class Game {
     if (this.laws?.vote) return fail('VOTE_IN_PROGRESS');
     if (!/^[\w=+#!?-]{2,10}$/.test(input.trim())) return fail('MOVE_INVALID_FORMAT');
     const rules = this.ruleSet;
-    const move = parseMove(this.pos, input, rules);
+    const legal = this.currentLegal();
+    const move = parseMove(this.pos, input, rules, legal);
     if (!move) return fail('MOVE_ILLEGAL');
 
     const mover = this.turn;
-    const sanBody = moveToSan(this.pos, move, undefined, rules).replace(/[+#]$/, '');
+    const sanBody = moveToSan(this.pos, move, legal, rules).replace(/[+#]$/, '');
     makeMove(this.pos, move);
 
     let spentMs: number | undefined;
@@ -388,6 +458,7 @@ export class Game {
     if (roundEnds) {
       this.rounds++;
       this.expireLaws(this.moves.length + 1);
+      this.activatePending(this.moves.length + 1);
     }
     // Check / mate are shown for the rules the opponent will move under (after expiries).
     const checked = isInCheck(this.pos, this.pos.turn, this.ruleSet);
@@ -517,6 +588,33 @@ export class Game {
     }
   }
 
+  /**
+   * End of the announcement round (D-019): the announced law takes effect with its full duration.
+   * It is cancelled instead (and may be offered again) if taking effect would leave the side that
+   * just moved in check or end the game at once (LAWS.md G-05 b/b2).
+   */
+  private activatePending(ply: number): void {
+    const laws = this.laws;
+    const pending = laws?.pending;
+    if (!laws || !pending || this.rounds < pending.activatesAfterRound) return;
+    laws.pending = null;
+    const law = pending.law;
+    const next = compileRules([...laws.active.map((a) => a.law), law]);
+    const reason = isInCheck(this.pos, (this.pos.turn ^ 8) as 0 | 8, next)
+      ? 'opponent_in_check'
+      : positionStatus(this.pos, next) !== 'ongoing'
+        ? 'ends_game'
+        : null;
+    if (reason) {
+      laws.used.delete(law.id);
+      laws.events.push({ type: 'law_cancelled', ply, lawId: law.id, reason });
+      return;
+    }
+    laws.active.push({ law, remaining: law.duration });
+    laws.events.push({ type: 'law_activated', ply, lawId: law.id, remaining: law.duration });
+    this.ruleSet = next;
+  }
+
   /** After a complete round: move limit (G-08), then the vote every N rounds (SPEC §12, §15). */
   private afterRound(now: number): void {
     const laws = this.laws!;
@@ -526,7 +624,7 @@ export class Game {
     }
     if (this.rounds % laws.voteEveryRounds !== 0) return;
     const ply = this.moves.length;
-    if (laws.active.length >= laws.maxActive) {
+    if (laws.active.length + (laws.pending ? 1 : 0) >= laws.maxActive) {
       laws.events.push({ type: 'vote_skipped', ply, round: this.rounds, reason: 'max_active' });
       return;
     }
@@ -576,19 +674,33 @@ export class Game {
       tieBreak: outcome.tieBreak,
     });
     const law = laws.byId.get(outcome.winner)!;
-    // The round that ended before the vote does not count (SPEC §14): full duration from now.
-    laws.active.push({ law, remaining: law.duration });
     laws.used.add(law.id);
     laws.vote = null;
-    laws.events.push({ type: 'law_activated', ply, lawId: law.id, remaining: law.duration });
-    this.ruleSet = compileRules(laws.active.map((a) => a.law));
+    if (laws.announceRounds === 1) {
+      // D-019: announced now, takes effect after one more complete round.
+      const activatesAfterRound = this.rounds + 1;
+      laws.pending = { law, activatesAfterRound };
+      laws.events.push({ type: 'law_announced', ply, lawId: law.id, activatesAfterRound });
+    } else {
+      // The round that ended before the vote does not count (SPEC §14): full duration from now.
+      laws.active.push({ law, remaining: law.duration });
+      laws.events.push({ type: 'law_activated', ply, lawId: law.id, remaining: law.duration });
+      this.ruleSet = compileRules(laws.active.map((a) => a.law));
+    }
     if (this.clockState) this.clockState = resumeClock(this.clockState, at);
     this.countRepetition();
     this.evaluatePosition(at);
   }
 
-  private countRepetition(): void {
+  /** Repetition key (G-07), including a law that has been announced but is not in force yet. */
+  private positionKey(): string {
     const key = repetitionKey(this.pos, this.ruleSet);
+    const pending = this.laws?.pending;
+    return pending ? `${key} +${pending.law.id}` : key;
+  }
+
+  private countRepetition(): void {
+    const key = this.positionKey();
     this.repetitions.set(key, (this.repetitions.get(key) ?? 0) + 1);
   }
 
@@ -600,7 +712,7 @@ export class Game {
       this.finish(this.turn === 'w' ? '0-1' : '1-0', 'checkmate', now);
     } else if (status !== 'ongoing') {
       this.finish('1/2-1/2', status, now);
-    } else if ((this.repetitions.get(repetitionKey(this.pos, this.ruleSet)) ?? 0) >= 3) {
+    } else if ((this.repetitions.get(this.positionKey()) ?? 0) >= 3) {
       this.finish('1/2-1/2', 'threefold_repetition', now);
     }
   }
@@ -623,10 +735,12 @@ function createLawRuntime(options: LawOptions): LawRuntime {
   const maxActive = options.maxActive ?? 4;
   const optionsPerVote = options.optionsPerVote ?? 4;
   const maxRounds = options.maxRounds === undefined ? 300 : options.maxRounds;
+  const announceRounds = options.announceRounds ?? 1;
   const valid =
     Number.isSafeInteger(options.seed) &&
     [voteEveryRounds, voteTimeoutMs, maxActive, optionsPerVote].every(positiveInt) &&
-    (maxRounds === null || positiveInt(maxRounds));
+    (maxRounds === null || positiveInt(maxRounds)) &&
+    (announceRounds === 0 || announceRounds === 1);
   if (!valid) throw new EngineError('LAW_OPTIONS_INVALID');
   const active = (options.initialActive ?? []).map(({ id, remaining }) => {
     const law = byId.get(id);
@@ -643,6 +757,8 @@ function createLawRuntime(options: LawOptions): LawRuntime {
     optionsPerVote,
     maxRounds,
     weights: options.weights ?? DEFAULT_RARITY_WEIGHTS,
+    announceRounds,
+    pending: null,
     active,
     used: new Set(active.map((a) => a.law.id)),
     vote: null,

@@ -93,9 +93,14 @@ function normalizeSan(san: string): string {
  * Finds the legal move matching a UCI ("e2e4", "e7e8q") or SAN ("Nf3", "exd5", "O-O", "e8=Q+")
  * string. Returns null if the text is not a legal move in this position.
  */
-export function parseMove(pos: Position, text: string, rules?: RuleSet): Move | null {
+export function parseMove(
+  pos: Position,
+  text: string,
+  rules?: RuleSet,
+  legalMoves?: readonly Move[],
+): Move | null {
   const input = text.trim();
-  const legal = generateLegalMoves(pos, rules);
+  const legal = legalMoves ?? generateLegalMoves(pos, rules);
   const uci = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i.exec(input);
   if (uci) {
     const from = parseSquare(uci[1]!.toLowerCase());

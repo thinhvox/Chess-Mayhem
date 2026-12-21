@@ -98,7 +98,10 @@
     "lawsOff": "Ván này chơi cờ chuẩn (không có luật đặc biệt).",
     "lawsOn": "Luật đặc biệt: BẬT — sau mỗi 5 lượt hai bên vote 1 trong 4 luật (gõ \"laws\" để xem luật đang hoạt động).",
     "invalidVote": "Cách vote: \"vote w 2\" (Trắng chọn lựa chọn 2) hoặc \"vote b 3\".",
-    "invalidSeedArg": "Giá trị --seed không hợp lệ (phải là số nguyên)."
+    "invalidSeedArg": "Giá trị --seed không hợp lệ (phải là số nguyên).",
+    "lawAnnounced": "Luật {{name}} thắng vote và sẽ có hiệu lực sau lượt {{round}} (hai bên đi thêm 1 nước trước): {{description}}",
+    "lawCancelled": "Luật {{name}} bị huỷ: nếu có hiệu lực lúc này, ván cờ sẽ rơi vào thế không hợp lệ hoặc kết thúc ngay.",
+    "pendingLine": "Sắp có hiệu lực (sau lượt {{round}}): {{name}}"
   },
   "laws": {
     "L-001": {

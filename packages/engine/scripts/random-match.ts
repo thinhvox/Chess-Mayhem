@@ -3,15 +3,7 @@
  * move and every vote (ARCHITECTURE §5 property test). Shared by the Vitest test and the large
  * batch script (law-property.ts).
  */
-import {
-  Game,
-  LAW_CATALOG,
-  createRng,
-  generateLegalMoves,
-  getLaw,
-  invariantViolations,
-  moveToUci,
-} from '../src/index.js';
+import { Game, LAW_CATALOG, createRng, getLaw, invariantViolations } from '../src/index.js';
 
 export type Action =
   | { readonly kind: 'move'; readonly uci: string; readonly at: number }
@@ -65,7 +57,7 @@ function check(g: Game, where: string, out: string[], initial: ReadonlyMap<strin
       if (law.conflictsWith.includes(b.id)) out.push(`${where}: conflict ${a.id} + ${b.id}`);
     }
   }
-  if (!g.isOver && !g.currentVote && generateLegalMoves(g.position(), g.rules).length === 0) {
+  if (!g.isOver && !g.currentVote && g.legalUci().length === 0) {
     out.push(`${where}: no legal move but the game is not over`);
   }
 }
@@ -114,8 +106,8 @@ export function playRandomMatch(seed: number, combo = false): MatchReport {
       check(g, `after vote (round ${g.roundsCompleted})`, violations, initialMap);
       continue;
     }
-    const legal = generateLegalMoves(g.position(), g.rules);
-    run({ kind: 'move', uci: moveToUci(legal[rng.int(legal.length)]!), at: now });
+    const legal = g.legalUci();
+    run({ kind: 'move', uci: legal[rng.int(legal.length)]!, at: now });
     check(g, `ply ${g.history.length}`, violations, initialMap);
     maxSimultaneous = Math.max(maxSimultaneous, g.activeLaws.length);
   }
