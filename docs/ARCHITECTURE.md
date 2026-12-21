@@ -188,7 +188,7 @@ Luật = **dữ liệu + handler code**, đăng ký vào registry → thêm lu�
 2. **Thứ tự tất định**: hook chạy theo `(priority, thứ tự kích hoạt)`.
 3. **Bất biến sau mỗi nước**: mỗi bên đúng 1 vua; không tốt ở hàng cuối chưa phong; vua bên vừa đi không bị chiếu (trừ luật được phép ghi đè `kingSafety` có kiểm soát); luật 50/75 nước vẫn hoạt động để mọi trận đều kết thúc được.
 4. **Hết hạn**: gọi `onExpire`, khôi phục luật mặc định, tính lại trạng thái (chiếu/hết nước) ngay; sự kiện `law:expired` vào log.
-5. **Property test**: hàng nghìn ván ngẫu nhiên với tổ hợp luật ngẫu nhiên (fast-check, seed ghi lại) → không vi phạm bất biến, không treo, trận luôn kết thúc.
+5. **Property test**: hàng nghìn ván ngẫu nhiên với tổ hợp luật ngẫu nhiên (driver riêng dùng RNG có seed của engine, không thêm thư viện; seed ghi lại — đã cài ở M2: 2×10.000 ván) → không vi phạm bất biến, không treo, trận luôn kết thúc.
 
 ### Lịch vote và chọn luật (FR-105..114)
 - Lượt đầy đủ thứ `n` xong và `n % 5 == 0` → nếu số luật hoạt động < 4 thì vào pha `VOTING`, ngược lại sự kiện `vote:skipped`.

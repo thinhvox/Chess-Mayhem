@@ -5,6 +5,9 @@ export {
   DEFAULT_FIRST_MOVE_TIMEOUT_MS,
   Game,
   type ActionResult,
+  type ActiveLaw,
+  type LawEvent,
+  type LawOptions,
   type EndReason,
   type GameOptions,
   type GameResult,
@@ -26,11 +29,48 @@ export {
   type Color,
   type TimeControl,
 } from './core/clock.js';
-export { generateLegalMoves, generatePseudoMoves, hasLegalMove } from './core/movegen.js';
+export {
+  generateLegalMoves,
+  generatePseudoMoves,
+  generateRuleMoves,
+  hasLegalMove,
+} from './core/movegen.js';
+export type { MaterialRule, RuleSet } from './core/ruleset.js';
+export { LAW_CATALOG, getLaw } from './laws/catalog/index.js';
+export { compileRules } from './laws/compile.js';
+export { invariantViolations } from './laws/invariants.js';
+export {
+  ineligibleReason,
+  selectLaws,
+  weightedSample,
+  winningMoves,
+  type IneligibleReason,
+  type SelectionInput,
+  type SelectionResult,
+} from './laws/selection.js';
+export {
+  DEFAULT_RARITY_WEIGHTS,
+  lawDescriptionKey,
+  lawNameKey,
+  type LawCategory,
+  type LawDefinition,
+  type LawEffects,
+  type Rarity,
+} from './laws/types.js';
+export {
+  castVote,
+  resolveVote,
+  voteComplete,
+  type VoteError,
+  type VoteOutcome,
+  type VoteState,
+} from './laws/vote.js';
+export { createRng, type Rng } from './rng.js';
 export { moveToSan, moveToUci, parseMove } from './core/notation.js';
 export { perft, perftDivide, perftStats, type PerftStats } from './core/perft.js';
 export {
   clonePosition,
+  isAttacked,
   isInCheck,
   isSquareAttacked,
   makeMove,

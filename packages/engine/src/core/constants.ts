@@ -33,6 +33,8 @@ export const FLAG_EN_PASSANT = 4;
 export const FLAG_CASTLE_KING = 8;
 export const FLAG_CASTLE_QUEEN = 16;
 export const FLAG_PROMOTION = 32;
+/** A pawn move that does not reset the fifty-move counter (L-003 pawn retreat). */
+export const FLAG_KEEP_HALFMOVE = 64;
 
 export const KNIGHT_OFFSETS = [33, 31, 18, 14, -14, -18, -31, -33] as const;
 export const KING_OFFSETS = [17, 16, 15, 1, -1, -15, -16, -17] as const;

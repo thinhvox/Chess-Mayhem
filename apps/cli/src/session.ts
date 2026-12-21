@@ -1,4 +1,13 @@
-import { Game, type Color, type EndReason, type TimeControl } from '@chess/engine';
+import {
+  Game,
+  getLaw,
+  lawDescriptionKey,
+  lawNameKey,
+  type Color,
+  type EndReason,
+  type LawEvent,
+  type TimeControl,
+} from '@chess/engine';
 import { isLocale, translate, type Locale } from '@chess/i18n';
 
 export interface SessionOptions {
@@ -7,6 +16,8 @@ export interface SessionOptions {
   timeControl?: TimeControl;
   /** Time source (injected so tests can control time). */
   now: () => number;
+  /** Special laws on (with this RNG seed) or off (standard chess). */
+  laws?: { seed: number };
 }
 
 export interface Reply {
@@ -24,6 +35,8 @@ const HELP_KEYS = [
   'accept',
   'decline',
   'resign',
+  'vote',
+  'laws',
   'lang',
   'quit',
 ] as const;
@@ -46,6 +59,8 @@ export class CliSession {
   private locale: Locale;
   private flipped = false;
   private readonly now: () => number;
+  /** Law events already shown. */
+  private eventsShown = 0;
 
   constructor(options: SessionOptions) {
     this.locale = options.locale;
@@ -53,7 +68,110 @@ export class CliSession {
     this.game = new Game({
       ...(options.fen !== undefined ? { fen: options.fen } : {}),
       ...(options.timeControl ? { timeControl: options.timeControl, now: options.now() } : {}),
+      ...(options.laws ? { laws: { seed: options.laws.seed } } : {}),
     });
+  }
+
+  private lawName(id: string): string {
+    return this.t(lawNameKey(id));
+  }
+
+  /** Lines for the law events that happened since the last reply. */
+  private newEventLines(): string[] {
+    const events = this.game.lawEvents.slice(this.eventsShown);
+    this.eventsShown = this.game.lawEvents.length;
+    return events.flatMap((e) => this.eventLines(e));
+  }
+
+  private eventLines(e: LawEvent): string[] {
+    switch (e.type) {
+      case 'vote_cast':
+        return e.random
+          ? [
+              this.t('cli.voteRandom', {
+                color: this.colorName(e.color),
+                name: this.lawName(e.lawId),
+              }),
+            ]
+          : [];
+      case 'vote_resolved':
+        return [
+          this.t('cli.voteResolved', { name: this.lawName(e.lawId) }) +
+            (e.tieBreak ? ` ${this.t('cli.voteTie')}` : ''),
+        ];
+      case 'law_activated':
+        return [
+          this.t('cli.lawActivated', {
+            name: this.lawName(e.lawId),
+            rounds: e.remaining,
+            description: this.t(lawDescriptionKey(e.lawId)),
+          }),
+        ];
+      case 'law_expired':
+        return [this.t('cli.lawExpired', { name: this.lawName(e.lawId) })];
+      case 'vote_skipped':
+        return [this.t(e.reason === 'max_active' ? 'cli.voteSkippedMax' : 'cli.voteSkippedNone')];
+      case 'pool_refreshed':
+        return [this.t('cli.poolRefreshed')];
+      case 'vote_started':
+        return []; // shown by status()
+    }
+  }
+
+  private lawLines(): string[] {
+    if (!this.game.lawsEnabled) return [this.t('cli.lawsOff')];
+    const active = this.game.activeLaws;
+    if (active.length === 0) return [this.t('cli.noActiveLaws')];
+    return [
+      this.t('cli.activeLaws'),
+      ...active.map((a) =>
+        this.t('cli.lawLine', {
+          name: this.lawName(a.id),
+          rounds: a.remaining,
+          description: this.t(lawDescriptionKey(a.id)),
+        }),
+      ),
+    ];
+  }
+
+  private voteLines(): string[] {
+    const vote = this.game.currentVote;
+    if (!vote) return [];
+    const seconds = Math.max(0, Math.ceil((vote.deadline - this.now()) / 1000));
+    const voted = (c: Color): string => {
+      const id = vote.votes[c];
+      return id === undefined ? '—' : this.lawName(id);
+    };
+    return [
+      this.t('cli.voteHeader', { round: vote.round, seconds }),
+      ...vote.options.map((id, i) =>
+        this.t('cli.voteOption', {
+          n: i + 1,
+          name: this.lawName(id),
+          description: this.t(lawDescriptionKey(id)),
+          rounds: getLaw(id)?.duration ?? 0,
+        }),
+      ),
+      this.t('cli.votesSoFar', { white: voted('w'), black: voted('b') }),
+      this.t('cli.voteHint'),
+    ];
+  }
+
+  private castVote(colorArg: string | undefined, nArg: string | undefined): Reply {
+    const vote = this.game.currentVote;
+    const n = Number(nArg);
+    if (!vote) return this.error('VOTE_NOT_ACTIVE');
+    if ((colorArg !== 'w' && colorArg !== 'b') || !Number.isInteger(n)) {
+      return { lines: [this.t('cli.invalidVote')], quit: false };
+    }
+    const id = vote.options[n - 1];
+    if (id === undefined) return this.error('VOTE_INVALID_OPTION');
+    const r = this.game.vote(colorArg, id, this.now());
+    if (!r.ok) return this.result(r);
+    return {
+      lines: [this.t('cli.voteCast', { color: this.colorName(colorArg), name: this.lawName(id) })],
+      quit: false,
+    };
   }
 
   private t(key: string, params?: Record<string, string | number>): string {
@@ -75,9 +193,21 @@ export class CliSession {
   }
 
   handle(input: string): Reply {
+    const reply = this.dispatch(input);
+    const events = this.newEventLines();
+    if (events.length === 0) return reply;
+    // Law events go just before the status block (added if the reply has none).
+    const status = this.status();
+    const tail = reply.lines.slice(-status.length);
+    const hasStatus = status.length > 0 && tail.join('\n') === status.join('\n');
+    const body = hasStatus ? reply.lines.slice(0, -status.length) : reply.lines;
+    return { ...reply, lines: [...body, ...events, ...status] };
+  }
+
+  private dispatch(input: string): Reply {
     const line = input.trim();
-    const [command = '', arg] = line.split(/\s+/);
-    const timedOut = this.game.checkTime(this.game.clock ? this.now() : undefined);
+    const [command = '', arg, arg2] = line.split(/\s+/);
+    const timedOut = this.game.checkTime(this.timestamp());
     if (timedOut) return { lines: this.status(), quit: false };
 
     switch (command.toLowerCase()) {
@@ -95,6 +225,10 @@ export class CliSession {
         return { lines: [this.t('cli.flipped'), ...this.boardLines()], quit: false };
       case 'fen':
         return { lines: [this.game.fen], quit: false };
+      case 'laws':
+        return { lines: this.lawLines(), quit: false };
+      case 'vote':
+        return this.castVote(arg, arg2);
       case 'moves': {
         const moves = this.game.legalMoves().map((m) => m.san);
         return {
@@ -155,7 +289,7 @@ export class CliSession {
   }
 
   private timestamp(): number | undefined {
-    return this.game.clock ? this.now() : undefined;
+    return this.game.clock || this.game.lawsEnabled ? this.now() : undefined;
   }
 
   private error(code: string): Reply {
@@ -202,6 +336,7 @@ export class CliSession {
       );
       return lines;
     }
+    if (this.game.currentVote) return [...lines, ...this.voteLines()];
     if (this.game.inCheck) lines.push(this.t('cli.check'));
     lines.push(this.t('cli.toMove', { color: this.colorName(this.game.turn) }));
     return lines;

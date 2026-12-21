@@ -26,9 +26,10 @@ import {
   rankOf,
   typeOf,
 } from './constants.js';
+import type { RuleSet } from './ruleset.js';
 import {
+  isAttacked,
   isInCheck,
-  isSquareAttacked,
   makeMove,
   unmakeMove,
   type Move,
@@ -69,7 +70,7 @@ function addStep(out: Move[], b: Int8Array, from: number, to: number, piece: num
  * Generates pseudo-legal moves for the side to move: moves that follow piece movement rules
  * but may leave the own king in check. Castling is generated only when fully legal.
  */
-export function generatePseudoMoves(pos: Position, out: Move[] = []): Move[] {
+export function generatePseudoMoves(pos: Position, out: Move[] = [], rules?: RuleSet): Move[] {
   const b = pos.board;
   const us = pos.turn;
   const them = opposite(us);
@@ -160,14 +161,20 @@ export function generatePseudoMoves(pos: Position, out: Move[] = []): Move[] {
           const t = sq + o;
           if (onBoard(t)) addStep(out, b, sq, t, piece);
         }
-        generateCastling(pos, sq, piece, out);
+        generateCastling(pos, sq, piece, out, rules);
         break;
     }
   }
   return out;
 }
 
-function generateCastling(pos: Position, kingSq: number, king: number, out: Move[]): void {
+function generateCastling(
+  pos: Position,
+  kingSq: number,
+  king: number,
+  out: Move[],
+  rules: RuleSet | undefined,
+): void {
   const us = pos.turn;
   const them = opposite(us);
   const b = pos.board;
@@ -176,15 +183,15 @@ function generateCastling(pos: Position, kingSq: number, king: number, out: Move
   const queenSide = us === WHITE ? CASTLE_WQ : CASTLE_BQ;
   const rook = us | ROOK;
   if (kingSq !== base + 4 || (pos.castling & (kingSide | queenSide)) === 0) return;
-  if (isSquareAttacked(b, kingSq, them)) return;
+  if (isAttacked(b, kingSq, them, rules)) return;
 
   if (
     pos.castling & kingSide &&
     b[base + 7] === rook &&
     b[base + 5] === 0 &&
     b[base + 6] === 0 &&
-    !isSquareAttacked(b, base + 5, them) &&
-    !isSquareAttacked(b, base + 6, them)
+    !isAttacked(b, base + 5, them, rules) &&
+    !isAttacked(b, base + 6, them, rules)
   ) {
     out.push({
       from: kingSq,
@@ -201,8 +208,8 @@ function generateCastling(pos: Position, kingSq: number, king: number, out: Move
     b[base + 1] === 0 &&
     b[base + 2] === 0 &&
     b[base + 3] === 0 &&
-    !isSquareAttacked(b, base + 3, them) &&
-    !isSquareAttacked(b, base + 2, them)
+    !isAttacked(b, base + 3, them, rules) &&
+    !isAttacked(b, base + 2, them, rules)
   ) {
     out.push({
       from: kingSq,
@@ -215,25 +222,53 @@ function generateCastling(pos: Position, kingSq: number, king: number, out: Move
   }
 }
 
-/** Generates all legal moves for the side to move. */
-export function generateLegalMoves(pos: Position): Move[] {
-  const pseudo = generatePseudoMoves(pos);
+const moveKey = (m: Move): number => m.from | (m.to << 7) | (m.promotion << 14);
+
+/**
+ * Pseudo-legal moves under the rules in force. Pipeline (ARCHITECTURE §4, LAWS G-09):
+ * standard moves → moves added by laws (band 100, duplicates dropped) → moves forbidden by laws
+ * removed (band 200). King safety is checked afterwards by the callers.
+ */
+export function generateRuleMoves(pos: Position, rules?: RuleSet): Move[] {
+  const moves = generatePseudoMoves(pos, [], rules);
+  if (!rules) return moves;
+  if (rules.addMoves.length > 0) {
+    const standardCount = moves.length;
+    for (const add of rules.addMoves) add(pos, moves);
+    if (moves.length > standardCount) {
+      const seen = new Set<number>();
+      let w = 0;
+      for (const m of moves) {
+        const k = moveKey(m);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        moves[w++] = m;
+      }
+      moves.length = w;
+    }
+  }
+  if (rules.allowMove.length === 0) return moves;
+  return moves.filter((m) => rules.allowMove.every((allow) => allow(pos, m)));
+}
+
+/** Generates all legal moves for the side to move (under `rules`, standard chess if omitted). */
+export function generateLegalMoves(pos: Position, rules?: RuleSet): Move[] {
   const legal: Move[] = [];
   const us = pos.turn;
-  for (const move of pseudo) {
+  for (const move of generateRuleMoves(pos, rules)) {
     const undo = makeMove(pos, move);
-    if (!isInCheck(pos, us)) legal.push(move);
+    if (!isInCheck(pos, us, rules)) legal.push(move);
     unmakeMove(pos, move, undo);
   }
   return legal;
 }
 
 /** True if the side to move has at least one legal move. */
-export function hasLegalMove(pos: Position): boolean {
+export function hasLegalMove(pos: Position, rules?: RuleSet): boolean {
   const us = pos.turn;
-  for (const move of generatePseudoMoves(pos)) {
+  for (const move of generateRuleMoves(pos, rules)) {
     const undo = makeMove(pos, move);
-    const ok = !isInCheck(pos, us);
+    const ok = !isInCheck(pos, us, rules);
     unmakeMove(pos, move, undo);
     if (ok) return true;
   }

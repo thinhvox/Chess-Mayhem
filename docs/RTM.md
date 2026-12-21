@@ -65,34 +65,34 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 ## 2. Luật đặc biệt và vote
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
-| FR-100 | `eng/laws/effects` | — | — | M2 | T:u từng luật thay đổi tập nước hợp lệ | Chưa làm |
-| FR-101 | `eng/laws/registry`, `docs/LAWS.md` | — | `law_definitions` (M7) | M2 | T:u registry.test (schema đủ trường) | Chưa làm |
-| FR-102 | `eng/laws/catalog` | — | — | M2 (5–10), M6 (50) | T:u catalog.test (đếm, ID duy nhất, có VI/EN) | Đặc tả 10 luật đề xuất (LAWS.md), chờ duyệt |
-| FR-103 | `eng/laws/catalog` | — | — | M2 | T:u + T:sim không có trận kẹt | Chưa làm |
-| FR-104 | `eng/laws/registry` | — | — | M2 | T:u đăng ký luật giả trong test không sửa lõi | Chưa làm |
-| FR-105 | `eng/laws/schedule` | WS `vote:open` | `match_events` | M2, M3 | T:u vote mở đúng sau lượt 5,10,15… | Chưa làm |
-| FR-106 | `eng/laws/schedule`, `srv/clock` | WS `vote:open`, `clock:paused` | — | M2, M3 | T:u nước đi bị từ chối khi vote; T:i đồng hồ không trừ khi vote | Chưa làm |
-| FR-107 | `eng/laws/selection` | WS `vote:open` (4 luật) | `match_events` | M2 | T:u selection.test (seed cố định, phân phối theo trọng số) | Chưa làm |
+| FR-100 | `eng/laws/effects` | — | — | M2 | packages/engine/test/laws.test.ts (từng luật thay đổi tập nước hợp lệ, so với cờ chuẩn) | Test tự động pass (M2) |
+| FR-101 | `eng/laws/registry`, `docs/LAWS.md` | — | `law_definitions` (M7) | M2 | packages/engine/test/laws.test.ts (catalog: đủ trường, thời hạn/độ hiếm/ưu tiên đúng LAWS.md) | Test tự động pass (M2) |
+| FR-102 | `eng/laws/catalog` | — | — | M2 (5–10), M6 (50) | packages/engine/test/laws.test.ts (catalog 10 luật), apps/cli/test/session.test.ts (mọi luật có tên + mô tả VI/EN) | Test tự động pass — 10 luật L-001..L-010 (M2) |
+| FR-103 | `eng/laws/catalog` | — | — | M2 | packages/engine/test/property.test.ts + `npm run test:property` (20.000 ván: không vi phạm bất biến, ván nào cũng kết thúc) | Test tự động pass (M2) |
+| FR-104 | `eng/laws/registry` | — | — | M2 | Luật = dữ liệu + hook trong `src/laws/catalog`; `catalog` truyền qua `LawOptions` (votes.test.ts dùng catalog rút gọn) | Test tự động pass (M2) |
+| FR-105 | `eng/laws/schedule` | WS `vote:open` | `match_events` | M2, M3 | packages/engine/test/votes.test.ts (vote mở sau lượt 5, không sớm hơn) | Backend (engine) — online ở M3 |
+| FR-106 | `eng/laws/schedule`, `srv/clock` | WS `vote:open`, `clock:paused` | — | M2, M3 | packages/engine/test/votes.test.ts (nước đi/xin hòa bị từ chối khi vote; đồng hồ dừng và chạy lại) | Backend (engine) — online ở M3 |
+| FR-107 | `eng/laws/selection` | WS `vote:open` (4 luật) | `match_events` | M2 | packages/engine/test/votes.test.ts (seed cố định, phân phối trọng số khớp LAWS.md ±1,5 điểm) | Test tự động pass (M2) |
 | FR-108 | `srv/vote`, `web/vote` | WS `vote:cast`, `vote:update` | `match_events` | M3 | T:i hai client thấy phiếu nhau | Chưa làm |
-| FR-109 | `eng/laws/vote`, `srv/vote` | WS `vote:result` | `match_events` | M2, M3 | T:u timeout→random, hòa phiếu; T:i timer 15 s (fake clock) | Chưa làm |
-| FR-110 | `eng/laws/selection` | — | `match_events` | M2 | T:u không lặp luật, làm mới pool khi < 4 | Chưa làm |
-| FR-111 | `eng/laws/selection` | WS `vote:skipped` | `match_events` | M2 | T:u 0/1/3 ứng viên, fuzz không treo | Chưa làm |
-| FR-112 | `eng/laws/duration` | WS `law:expired` | `match_events` | M2 | T:u duration.test (lượt trước vote không tính) | Chưa làm |
+| FR-109 | `eng/laws/vote`, `srv/vote` | WS `vote:result` | `match_events` | M2, M3 | packages/engine/test/votes.test.ts (hết giờ → random, hòa phiếu → random, phiếu không đổi) | Backend (engine) — timer server ở M3 |
+| FR-110 | `eng/laws/selection` | — | `match_events` | M2 | packages/engine/test/votes.test.ts (không lặp luật đã dùng, làm mới pool khi < 4) | Test tự động pass (M2) |
+| FR-111 | `eng/laws/selection` | WS `vote:skipped` | `match_events` | M2 | packages/engine/test/votes.test.ts (0 ứng viên → bỏ qua vote) + property test (không treo) | Test tự động pass (M2) |
+| FR-112 | `eng/laws/duration` | WS `law:expired` | `match_events` | M2 | packages/engine/test/votes.test.ts (lượt trước vote không tính, hết hạn đúng lượt) | Test tự động pass (M2) |
 | FR-113 | `web/game/active-laws` | WS `match:state` | — | M3 | T:e hiện số lượt còn lại | Chưa làm |
-| FR-114 | `eng/laws/schedule` | WS `vote:skipped` | — | M2 | T:u đủ 4 luật → bỏ qua, kiểm lại sau 5 lượt | Chưa làm |
-| FR-115 | `eng/laws/resolver` | — | — | M2 | T:u resolver.test, T:prop (fast-check) tổ hợp ngẫu nhiên: vua luôn hợp lệ, có kết thúc | Chưa làm |
-| FR-116 | `eng/laws/resolver` | — | — | M2 | T:u ma trận xung đột × (nhập thành, en passant, phong cấp, chiếu, hòa) | Chưa làm |
-| FR-117 | `eng/laws/effects` | — | — | M2 | T:u mỗi luật chạy với Trắng & Đen (đối xứng gương) | Chưa làm |
+| FR-114 | `eng/laws/schedule` | WS `vote:skipped` | — | M2 | packages/engine/test/votes.test.ts (đủ 4 luật → bỏ qua vote) | Test tự động pass (M2) |
+| FR-115 | `eng/laws/resolver` | — | — | M2 | packages/engine/test/laws.test.ts (G-09, tổ hợp), property.test.ts (tổ hợp 1–4 luật) | Test tự động pass (M2) |
+| FR-116 | `eng/laws/resolver` | — | — | M2 | packages/engine/test/laws.test.ts (nhập thành, bắt tốt qua đường, phong cấp, chiếu; xung đột L-002/L-007) | Test tự động pass (M2) |
+| FR-117 | `eng/laws/effects` | — | — | M2 | packages/engine/test/laws.test.ts (một số case cho Đen) + property test (cả hai màu) | Một phần — chưa có test đối xứng gương cho từng luật |
 | FR-118 | `eng/ai/sim`, script báo cáo | — | — | M4 | T:sim báo cáo cân bằng | Chưa làm |
-| FR-119 | `eng/laws/resolver`, `eng/core/rules` | WS `law:expired` | `match_events` | M2 | T:u hết hạn → khôi phục, kiểm lại chiếu/hết nước | Chưa làm |
+| FR-119 | `eng/laws/resolver`, `eng/core/rules` | WS `law:expired` | `match_events` | M2 | packages/engine/test/laws.test.ts (L-006 hết hạn → hòa thiếu quân; L-010 hết hạn), votes.test.ts | Test tự động pass (M2) |
 | FR-120 | `web/game/law-announce`, `i18n` | WS `vote:result` | — | M3 (nội dung), M5 (hiệu ứng) | T:e hiện thông tin luật VI/EN | Chưa làm |
 | FR-121 | `srv/admin/laws`, `web/admin/laws` | REST `/api/v1/admin/laws` | `law_definitions`, `law_versions` | M7 | T:i CRUD + audit | Chưa làm |
 | FR-122 | `srv/admin/laws` | REST `.../laws/:id/approve` | `law_versions.status` | M7 | T:i luật chưa duyệt không vào pool | Chưa làm |
-| FR-123 | `srv/match`, `eng/laws/registry` | — | `matches.config_snapshot`, `matches.engine_version` | M2 (snapshot từ code), M7 (từ DB) | T:i đổi cấu hình không ảnh hưởng trận đang chơi | Chưa làm |
+| FR-123 | `srv/match`, `eng/laws/registry` | — | `matches.config_snapshot`, `matches.engine_version` | M2 (snapshot từ code), M7 (từ DB) | `LawOptions` (seed, catalog, tham số) truyền vào Game lúc tạo trận | Một phần — snapshot DB ở M3/M7 |
 | FR-124 | `eng/ai/vote` | — | — | M4 | T:u AI chọn luật có lợi hơn theo độ khó | Chưa làm |
 | FR-125 | `srv/vote`, `shared` | WS `vote:cast` (kèm `voteId`, `seq`) | `match_events` | M3 | T:i trùng / sai người / quá hạn / đổi phiếu bị từ chối | Chưa làm |
-| FR-126 | `packages/engine/test/laws/*` | — | — | M2 | Mỗi luật ≥ 2 test case trong LAWS.md | Chưa làm |
-| FR-127 | `packages/engine/test/laws/*` | — | — | M2 | Như FR-105..119 | Chưa làm |
+| FR-126 | `packages/engine/test/laws/*` | — | — | M2 | packages/engine/test/laws.test.ts (mỗi luật 4–6 test theo LAWS.md) | Test tự động pass (M2) |
+| FR-127 | `packages/engine/test/laws/*` | — | — | M2 | packages/engine/test/votes.test.ts, laws.test.ts, property.test.ts | Test tự động pass (M2) |
 | FR-128 | `apps/server/test/replay`, `.../reconnect` | — | `match_events` | M3, M5 | T:i replay event log = trạng thái cuối; reconnect | Chưa làm |
 | FR-129 | `eng/ai/sim` | — | — | M4 | T:sim N ván tự chơi, seed ghi lại | Chưa làm |
 | FR-130 | `srv/admin/laws/sandbox`, `wrk/law-test` | REST `.../laws/:id/test` | `law_test_runs` | M7 | T:i chạy test luật từ admin | Chưa làm |
@@ -287,7 +287,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | NFR-084 | `docs/` | — | — | Mọi M | Review cuối mỗi M | Đang làm |
 | NFR-085 | `docs/STATUS.md`, GitHub Issues | — | — | Mọi M | Review | Đang làm |
 | NFR-086 | Vitest, Playwright, k6 | — | — | Mọi M | `docs/TESTING.md` | Chưa làm |
-| NFR-087 | RNG có seed, ghi seed vào báo cáo test | — | `matches.rng_seed` | M1 | packages/engine/test/oracle.test.ts (seed 20261221), src/rng.ts | Một phần: RNG có seed; dùng cho chọn luật ở M2 |
+| NFR-087 | RNG có seed, ghi seed vào báo cáo test | — | `matches.rng_seed` | M1 | packages/engine/test/oracle.test.ts, votes.test.ts, property.test.ts (replay theo seed khớp 100%) | Test tự động pass: RNG có seed dùng cho chọn luật, vote ngẫu nhiên, hòa phiếu |
 | NFR-088 | Playwright (Chromium/Firefox/WebKit, mobile viewport) | — | — | M5 | Ma trận tương thích | Chưa làm |
 | NFR-089 | quy trình QA | — | — | M7 | Báo cáo UX | Chưa làm |
 | NFR-090 | `docs/DEPENDENCIES.md`, `docs/LICENSES.md`, SBOM (CycloneDX) | — | — | M1, mọi M | docs/DEPENDENCIES.md | Một phần: danh mục dependency trực tiếp; SBOM/CI chưa có |

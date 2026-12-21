@@ -19,7 +19,9 @@
     "timeout": "hết giờ",
     "timeout_vs_insufficient_material": "hết giờ nhưng đối thủ không đủ quân để chiếu hết",
     "draw_agreement": "hai bên đồng ý hòa",
-    "first_move_timeout": "một bên không đi nước đầu tiên kịp thời gian"
+    "first_move_timeout": "một bên không đi nước đầu tiên kịp thời gian",
+    "king_of_the_hill": "vua chiếm đỉnh",
+    "move_limit": "đủ giới hạn số lượt của ván"
   },
   "errors": {
     "FEN_INVALID_FORMAT": "FEN phải có 4 hoặc 6 trường.",
@@ -37,7 +39,12 @@
     "DRAW_OFFER_PENDING": "Đang có một lời xin hòa chờ trả lời.",
     "DRAW_OFFER_LIMIT": "Bạn đã dùng hết số lần xin hòa trong ván này.",
     "DRAW_OFFER_NONE": "Không có lời xin hòa nào của đối thủ để trả lời.",
-    "TIME_CONTROL_INVALID": "Thể thức thời gian không hợp lệ."
+    "TIME_CONTROL_INVALID": "Thể thức thời gian không hợp lệ.",
+    "VOTE_IN_PROGRESS": "Đang vote luật đặc biệt, chưa thể làm việc này.",
+    "VOTE_NOT_ACTIVE": "Hiện không có vote nào.",
+    "VOTE_INVALID_OPTION": "Luật này không nằm trong các lựa chọn của lượt vote.",
+    "VOTE_ALREADY_CAST": "Bạn đã vote rồi, phiếu không đổi được.",
+    "LAW_OPTIONS_INVALID": "Cấu hình luật đặc biệt không hợp lệ."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
@@ -53,7 +60,9 @@
       "decline": "decline       từ chối lời xin hòa của đối thủ",
       "resign": "resign        bên đang đi đầu hàng",
       "lang": "lang vi|en    đổi ngôn ngữ",
-      "quit": "quit          thoát"
+      "quit": "quit          thoát",
+      "vote": "vote w|b <số>  vote luật trong lượt vote, ví dụ \"vote w 2\"",
+      "laws": "laws          xem các luật đặc biệt đang hoạt động"
     },
     "toMove": "{{color}} đi.",
     "check": "Chiếu!",
@@ -69,6 +78,68 @@
     "flipped": "Đã xoay bàn cờ.",
     "bye": "Tạm biệt!",
     "invalidTimeArg": "Giá trị --time không hợp lệ. Dùng phút+giây, ví dụ 5+3 hoặc 10+0.",
-    "unknownArg": "Tuỳ chọn không hợp lệ: {{arg}}"
+    "unknownArg": "Tuỳ chọn không hợp lệ: {{arg}}",
+    "voteHeader": "Vote luật đặc biệt sau lượt {{round}} — còn {{seconds}} giây:",
+    "voteOption": "  {{n}}. {{name}} ({{rounds}} lượt) — {{description}}",
+    "votesSoFar": "Đã vote: Trắng {{white}} | Đen {{black}}",
+    "voteHint": "Gõ \"vote w <số>\" và \"vote b <số>\". Hết giờ, hệ thống vote ngẫu nhiên thay bên chưa vote.",
+    "voteCast": "{{color}} vote {{name}}.",
+    "voteRandom": "{{color}} không vote kịp — hệ thống chọn ngẫu nhiên: {{name}}.",
+    "voteResolved": "Luật thắng vote: {{name}}.",
+    "voteTie": "(Hòa phiếu — chọn ngẫu nhiên.)",
+    "lawActivated": "Luật {{name}} có hiệu lực trong {{rounds}} lượt: {{description}}",
+    "lawExpired": "Luật {{name}} đã hết hạn.",
+    "voteSkippedMax": "Bỏ qua vote: đã có 4 luật đang hoạt động.",
+    "voteSkippedNone": "Bỏ qua vote: không có luật nào hợp lệ ở thế cờ này.",
+    "poolRefreshed": "Các luật đã dùng gần hết — làm mới danh sách luật.",
+    "activeLaws": "Luật đang hoạt động:",
+    "lawLine": "  {{name}} — còn {{rounds}} lượt: {{description}}",
+    "noActiveLaws": "Chưa có luật đặc biệt nào hoạt động.",
+    "lawsOff": "Ván này chơi cờ chuẩn (không có luật đặc biệt).",
+    "lawsOn": "Luật đặc biệt: BẬT — sau mỗi 5 lượt hai bên vote 1 trong 4 luật (gõ \"laws\" để xem luật đang hoạt động).",
+    "invalidVote": "Cách vote: \"vote w 2\" (Trắng chọn lựa chọn 2) hoặc \"vote b 3\".",
+    "invalidSeedArg": "Giá trị --seed không hợp lệ (phải là số nguyên)."
+  },
+  "laws": {
+    "L-001": {
+      "name": "Tốt Xung Phong",
+      "description": "Tốt được tiến thẳng 2 ô từ bất kỳ hàng nào, không chỉ ở hàng xuất phát."
+    },
+    "L-002": {
+      "name": "Tốt Đình Chiến",
+      "description": "Tốt không được ăn quân, nhưng vẫn khống chế các ô chéo phía trước."
+    },
+    "L-003": {
+      "name": "Tốt Lui Binh",
+      "description": "Tốt được lùi thẳng 1 ô vào ô trống."
+    },
+    "L-004": {
+      "name": "Thánh Địa Trung Tâm",
+      "description": "Quân (trừ vua) đứng ở 4 ô trung tâm d4, e4, d5, e5 không thể bị ăn."
+    },
+    "L-005": {
+      "name": "Mã Lạc Đà",
+      "description": "Mã có thêm bước nhảy \"lạc đà\": 3 ô theo một hướng rồi 1 ô theo hướng vuông góc."
+    },
+    "L-006": {
+      "name": "Tượng Đổi Màu",
+      "description": "Tượng được đi 1 ô theo hàng ngang hoặc hàng dọc vào ô trống, nhờ đó đổi màu ô."
+    },
+    "L-007": {
+      "name": "Tốt Đánh Ngang",
+      "description": "Tốt được ăn quân đối phương đứng ngay bên trái hoặc bên phải nó (cùng hàng)."
+    },
+    "L-008": {
+      "name": "Cận Vệ Hoàng Gia",
+      "description": "Quân (trừ tốt) đứng ngay cạnh vua của mình không thể bị ăn."
+    },
+    "L-009": {
+      "name": "Bàn Cờ Vòng",
+      "description": "Xe và Hậu đi theo hàng ngang được đi xuyên mép bàn: từ cột h sang cột a và ngược lại."
+    },
+    "L-010": {
+      "name": "Vua Chiếm Đỉnh",
+      "description": "Bên nào đưa vua lên một trong 4 ô trung tâm (d4, e4, d5, e5) thì thắng ngay."
+    }
   }
 }

@@ -7,6 +7,7 @@ import {
   FLAG_CASTLE_QUEEN,
   FLAG_DOUBLE_PUSH,
   FLAG_EN_PASSANT,
+  FLAG_KEEP_HALFMOVE,
   KING,
   KING_OFFSETS,
   KNIGHT,
@@ -22,6 +23,7 @@ import {
   typeOf,
   type ColorCode,
 } from './constants.js';
+import type { RuleSet } from './ruleset.js';
 
 /** A move in internal (0x88) form. */
 export interface Move {
@@ -127,13 +129,28 @@ export function isSquareAttacked(board: Int8Array, sq: number, by: ColorCode): b
   return false;
 }
 
+/**
+ * True if `sq` is attacked by `by` under the rules in force: standard attacks plus the attacks
+ * added by active laws (G-03). Laws that only restrict moves never remove attacks.
+ */
+export function isAttacked(
+  board: Int8Array,
+  sq: number,
+  by: ColorCode,
+  rules: RuleSet | undefined,
+): boolean {
+  if (isSquareAttacked(board, sq, by)) return true;
+  if (rules) for (const extra of rules.extraAttacks) if (extra(board, sq, by)) return true;
+  return false;
+}
+
 /** Square of the king of `color`. */
 export function kingSquare(pos: Position, color: ColorCode): number {
   return color === WHITE ? pos.kings[0] : pos.kings[1];
 }
 
-export function isInCheck(pos: Position, color: ColorCode = pos.turn): boolean {
-  return isSquareAttacked(pos.board, kingSquare(pos, color), opposite(color));
+export function isInCheck(pos: Position, color: ColorCode = pos.turn, rules?: RuleSet): boolean {
+  return isAttacked(pos.board, kingSquare(pos, color), opposite(color), rules);
 }
 
 function castleRookSquares(move: Move): [number, number] {
@@ -161,7 +178,9 @@ export function makeMove(pos: Position, move: Move): Undo {
 
   pos.castling &= CASTLE_MASK[move.from]! & CASTLE_MASK[move.to]!;
   pos.ep = move.flags & FLAG_DOUBLE_PUSH ? (move.from + move.to) >> 1 : -1;
-  pos.halfmove = typeOf(move.piece) === PAWN || move.captured !== 0 ? 0 : pos.halfmove + 1;
+  const resets =
+    (typeOf(move.piece) === PAWN && (move.flags & FLAG_KEEP_HALFMOVE) === 0) || move.captured !== 0;
+  pos.halfmove = resets ? 0 : pos.halfmove + 1;
   if (us === BLACK) pos.fullmove++;
   pos.turn = opposite(us);
   return undo;

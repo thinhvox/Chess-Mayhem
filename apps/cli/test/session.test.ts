@@ -1,4 +1,10 @@
-import { ENGINE_ERROR_CODES, type EndReason } from '@chess/engine';
+import {
+  ENGINE_ERROR_CODES,
+  LAW_CATALOG,
+  lawDescriptionKey,
+  lawNameKey,
+  type EndReason,
+} from '@chess/engine';
 import { LOCALES, hasKey } from '@chess/i18n';
 import { describe, expect, it } from 'vitest';
 import { CliSession, formatClock, parseTimeArg } from '../src/session.js';
@@ -13,6 +19,9 @@ const END_REASONS: EndReason[] = [
   'timeout',
   'timeout_vs_insufficient_material',
   'draw_agreement',
+  'first_move_timeout',
+  'king_of_the_hill',
+  'move_limit',
 ];
 
 describe('every engine code is translated in every language', () => {
@@ -21,6 +30,7 @@ describe('every engine code is translated in every language', () => {
       const missing = [
         ...ENGINE_ERROR_CODES.map((c) => `errors.${c}`),
         ...END_REASONS.map((r) => `endReason.${r}`),
+        ...LAW_CATALOG.flatMap((l) => [lawNameKey(l.id), lawDescriptionKey(l.id)]),
       ].filter((k) => !hasKey(locale, k));
       expect(missing).toEqual([]);
     });
@@ -94,6 +104,69 @@ describe('CLI session', () => {
     expect(s.handle('e4').lines).toContain(
       'Game over: Game aborted (a player did not make their first move in time).',
     );
+  });
+});
+
+describe('CLI session with special laws', () => {
+  const FIVE_ROUNDS = ['Nf3', 'Nf6', 'Nc3', 'Nc6', 'e3', 'e6', 'Be2', 'Be7', 'a3', 'a6'];
+
+  it('shows the vote, takes both votes and announces the law', () => {
+    let now = 0;
+    const s = new CliSession({ locale: 'en', now: () => now, laws: { seed: 3 } });
+    expect(s.handle('laws').lines).toEqual(['No special law is active.']);
+    let last: string[] = [];
+    for (const m of FIVE_ROUNDS) last = s.handle(m).lines;
+    expect(last).toContain('Special-law vote after round 5 — 15 s left:');
+    expect(last.filter((l) => /^ {2}\d\. /.test(l))).toHaveLength(4);
+    expect(s.handle('e4').lines).toEqual([
+      'A special-law vote is in progress; this is not possible now.',
+    ]);
+    expect(s.handle('vote x 1').lines[0]).toMatch(/^To vote/);
+    expect(s.handle('vote w 9').lines[0]).toBe(
+      'This law is not one of the options of the current vote.',
+    );
+    now = 3_000;
+    const option = s.game.currentVote!.options[1]!;
+    expect(s.handle('vote w 2').lines[0]).toMatch(/^White votes for /);
+    const done = s.handle('vote b 2').lines;
+    expect(done.some((l) => l.startsWith('The vote is won by'))).toBe(true);
+    expect(done).toContain('White to move.');
+    expect(s.game.activeLaws.map((a) => a.id)).toEqual([option]);
+    expect(s.handle('laws').lines[0]).toBe('Active laws:');
+    // Play until the law expires: the expiry is announced once, before a single status block.
+    const rounds = s.game.activeLaws[0]!.remaining;
+    const moves = [
+      'a4',
+      'a5',
+      'Ra2',
+      'Ra7',
+      'Ra1',
+      'Ra8',
+      'Ra2',
+      'Ra6',
+      'Ra1',
+      'Ra8',
+      'Ra3',
+      'Ra7',
+    ];
+    let lines: string[] = [];
+    for (const m of moves.slice(0, 2 * rounds)) lines = s.handle(m).lines;
+    expect(lines.filter((l) => l.endsWith('has expired.'))).toHaveLength(1);
+    expect(lines.filter((l) => l === 'White to move.')).toHaveLength(1);
+    expect(lines.indexOf('White to move.')).toBeGreaterThan(
+      lines.findIndex((l) => l.endsWith('has expired.')),
+    );
+  });
+
+  it('a missing vote is chosen at random when the time is up', () => {
+    let now = 0;
+    const s = new CliSession({ locale: 'vi', now: () => now, laws: { seed: 3 } });
+    for (const m of FIVE_ROUNDS) s.handle(m);
+    s.handle('vote w 1');
+    now = 15_000;
+    const lines = s.handle('board').lines;
+    expect(lines.some((l) => l.startsWith('Đen không vote kịp'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('Luật thắng vote'))).toBe(true);
   });
 });
 

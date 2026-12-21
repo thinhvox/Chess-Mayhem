@@ -14,6 +14,7 @@ import {
 import { castlingString, placementString } from './fen.js';
 import { generateLegalMoves, hasLegalMove } from './movegen.js';
 import { isInCheck, type Position } from './position.js';
+import type { RuleSet } from './ruleset.js';
 
 export type PositionStatus =
   'ongoing' | 'checkmate' | 'stalemate' | 'insufficient_material' | 'fifty_move_rule';
@@ -23,9 +24,9 @@ export type PositionStatus =
  * Order of precedence: checkmate, stalemate, insufficient material, fifty-move rule.
  * Checkmate on the move that reaches the 50-move limit therefore still counts as checkmate.
  */
-export function positionStatus(pos: Position): PositionStatus {
-  if (!hasLegalMove(pos)) return isInCheck(pos) ? 'checkmate' : 'stalemate';
-  if (isInsufficientMaterial(pos)) return 'insufficient_material';
+export function positionStatus(pos: Position, rules?: RuleSet): PositionStatus {
+  if (!hasLegalMove(pos, rules)) return isInCheck(pos, pos.turn, rules) ? 'checkmate' : 'stalemate';
+  if (isInsufficientMaterial(pos, rules)) return 'insufficient_material';
   if (pos.halfmove >= 100) return 'fifty_move_rule';
   return 'ongoing';
 }
@@ -38,7 +39,7 @@ interface Material {
   bishopSquareColors: Set<number>;
 }
 
-function material(pos: Position, color: ColorCode): Material {
+function material(pos: Position, color: ColorCode, rules: RuleSet | undefined): Material {
   const m: Material = {
     kings: 0,
     knights: 0,
@@ -61,6 +62,16 @@ function material(pos: Position, color: ColorCode): Material {
       m.bishopSquareColors.add((fileOf(sq) + rankOf(sq)) & 1);
     } else m.others++;
   }
+  // G-10: laws that make minor pieces stronger change what counts as mating material.
+  if (rules?.material.knightsAsMajor) {
+    m.others += m.knights;
+    m.knights = 0;
+  }
+  if (rules?.material.bishopsAsKnights) {
+    m.knights += m.bishops;
+    m.bishops = 0;
+    m.bishopSquareColors.clear();
+  }
   return m;
 }
 
@@ -74,9 +85,9 @@ function material(pos: Position, color: ColorCode): Material {
  * - King + bishops all on one square color (no knights/pawns/rooks/queens): cannot mate only if
  *   the opponent has nothing but a king and bishops on that same square color.
  */
-export function cannotCheckmate(pos: Position, color: ColorCode): boolean {
-  const us = material(pos, color);
-  const them = material(pos, (color ^ 8) as ColorCode);
+export function cannotCheckmate(pos: Position, color: ColorCode, rules?: RuleSet): boolean {
+  const us = material(pos, color, rules);
+  const them = material(pos, (color ^ 8) as ColorCode, rules);
   if (us.others > 0) return false;
   if (us.knights === 0 && us.bishops === 0) return true;
   const themBare = them.others === 0 && them.knights === 0 && them.bishops === 0;
@@ -91,21 +102,25 @@ export function cannotCheckmate(pos: Position, color: ColorCode): boolean {
 }
 
 /** Neither side can checkmate: automatic draw. */
-export function isInsufficientMaterial(pos: Position): boolean {
-  return cannotCheckmate(pos, WHITE) && cannotCheckmate(pos, (WHITE ^ 8) as ColorCode);
+export function isInsufficientMaterial(pos: Position, rules?: RuleSet): boolean {
+  return (
+    cannotCheckmate(pos, WHITE, rules) && cannotCheckmate(pos, (WHITE ^ 8) as ColorCode, rules)
+  );
 }
 
 /**
  * Key identifying a position for repetition (FIDE 9.2): piece placement, side to move,
- * castling rights and en passant square — the latter only if an en passant capture is legal.
+ * castling rights and en passant square — the latter only if an en passant capture is legal —
+ * plus the active special laws (G-07; their remaining duration is not part of the key).
  */
-export function repetitionKey(pos: Position): string {
+export function repetitionKey(pos: Position, rules?: RuleSet): string {
   let ep = '-';
   if (pos.ep >= 0) {
-    const canCapture = generateLegalMoves(pos).some(
+    const canCapture = generateLegalMoves(pos, rules).some(
       (m) => m.to === pos.ep && typeOf(m.piece) === PAWN && m.captured !== 0,
     );
     if (canCapture) ep = squareName(pos.ep);
   }
-  return `${placementString(pos)} ${pos.turn === WHITE ? 'w' : 'b'} ${castlingString(pos.castling)} ${ep}`;
+  const base = `${placementString(pos)} ${pos.turn === WHITE ? 'w' : 'b'} ${castlingString(pos.castling)} ${ep}`;
+  return rules ? `${base} ${rules.key}` : base;
 }

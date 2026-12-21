@@ -12,6 +12,7 @@ import {
 } from './constants.js';
 import { generateLegalMoves, hasLegalMove } from './movegen.js';
 import { isInCheck, makeMove, unmakeMove, type Move, type Position } from './position.js';
+import type { RuleSet } from './ruleset.js';
 
 /** UCI long algebraic notation, e.g. "e2e4", "e7e8q". */
 export function moveToUci(move: Move): string {
@@ -22,8 +23,15 @@ export function moveToUci(move: Move): string {
 /**
  * Standard Algebraic Notation for a legal move in `pos`.
  * `legal` may be passed to avoid regenerating the legal move list.
+ * With special laws two pawns can reach the same square (L-001, L-003, L-007); such pawn moves
+ * are disambiguated by the full origin square, e.g. "e4e3" or "e4xd4".
  */
-export function moveToSan(pos: Position, move: Move, legal?: readonly Move[]): string {
+export function moveToSan(
+  pos: Position,
+  move: Move,
+  legal?: readonly Move[],
+  rules?: RuleSet,
+): string {
   let san: string;
   if (move.flags & FLAG_CASTLE_KING) {
     san = 'O-O';
@@ -33,12 +41,25 @@ export function moveToSan(pos: Position, move: Move, legal?: readonly Move[]): s
     const type = typeOf(move.piece);
     const capture = (move.flags & FLAG_CAPTURE) !== 0;
     if (type === PAWN) {
-      san = capture ? `${squareName(move.from)[0]}x` : '';
+      const from = squareName(move.from);
+      const twins = rules
+        ? (legal ?? generateLegalMoves(pos, rules)).filter(
+            (m) =>
+              m.piece === move.piece &&
+              m.to === move.to &&
+              m.from !== move.from &&
+              m.promotion === move.promotion &&
+              (m.flags & FLAG_CAPTURE) === (move.flags & FLAG_CAPTURE) &&
+              (!capture || fileOf(m.from) === fileOf(move.from)),
+          )
+        : [];
+      if (twins.length > 0) san = capture ? `${from}x` : from;
+      else san = capture ? `${from[0]}x` : '';
       san += squareName(move.to);
       if (move.promotion) san += `=${PIECE_CHARS[move.promotion]!.toUpperCase()}`;
     } else {
       san = PIECE_CHARS[type]!.toUpperCase();
-      const others = (legal ?? generateLegalMoves(pos)).filter(
+      const others = (legal ?? generateLegalMoves(pos, rules)).filter(
         (m) => m.piece === move.piece && m.to === move.to && m.from !== move.from,
       );
       if (others.length > 0) {
@@ -54,7 +75,7 @@ export function moveToSan(pos: Position, move: Move, legal?: readonly Move[]): s
     }
   }
   const undo = makeMove(pos, move);
-  if (isInCheck(pos)) san += hasLegalMove(pos) ? '+' : '#';
+  if (isInCheck(pos, pos.turn, rules)) san += hasLegalMove(pos, rules) ? '+' : '#';
   unmakeMove(pos, move, undo);
   return san;
 }
@@ -72,9 +93,9 @@ function normalizeSan(san: string): string {
  * Finds the legal move matching a UCI ("e2e4", "e7e8q") or SAN ("Nf3", "exd5", "O-O", "e8=Q+")
  * string. Returns null if the text is not a legal move in this position.
  */
-export function parseMove(pos: Position, text: string): Move | null {
+export function parseMove(pos: Position, text: string, rules?: RuleSet): Move | null {
   const input = text.trim();
-  const legal = generateLegalMoves(pos);
+  const legal = generateLegalMoves(pos, rules);
   const uci = /^([a-h][1-8])([a-h][1-8])([qrbn])?$/i.exec(input);
   if (uci) {
     const from = parseSquare(uci[1]!.toLowerCase());
@@ -89,7 +110,7 @@ export function parseMove(pos: Position, text: string): Move | null {
   const wanted = normalizeSan(input);
   if (wanted === '') return null;
   for (const m of legal) {
-    if (normalizeSan(moveToSan(pos, m, legal)) === wanted) return m;
+    if (normalizeSan(moveToSan(pos, m, legal, rules)) === wanted) return m;
   }
   return null;
 }

@@ -19,6 +19,11 @@ export const ENGINE_ERROR_CODES = [
   'DRAW_OFFER_LIMIT',
   'DRAW_OFFER_NONE',
   'TIME_CONTROL_INVALID',
+  'VOTE_IN_PROGRESS',
+  'VOTE_NOT_ACTIVE',
+  'VOTE_INVALID_OPTION',
+  'VOTE_ALREADY_CAST',
+  'LAW_OPTIONS_INVALID',
 ] as const;
 
 export type EngineErrorCode = (typeof ENGINE_ERROR_CODES)[number];

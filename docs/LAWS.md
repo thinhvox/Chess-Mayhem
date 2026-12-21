@@ -26,7 +26,8 @@ Các quy tắc G-xx áp dụng cho **mọi** luật, để luật đặc biệt 
 - **G-05 Điều kiện hợp lệ chung.** Ngoài điều kiện riêng, một luật chỉ được đưa vào 4 lựa chọn khi đủ cả 3 điều kiện sau:
   - (a) Không xung đột với luật đang hoạt động.
   - (b) Nếu luật được kích hoạt ở thế cờ hiện tại, vua Đen (bên vừa đi) không bị tấn công.
-  - (c) ★ Nếu luật được kích hoạt, Trắng **không** có nước chiếu hết ngay lập tức mà trước khi kích hoạt không có. Mục đích: tránh luật trao chiến thắng tức thì cho bên đi trước. Chi phí tính toán nhỏ (kiểm tra chiếu hết trong 1 nước).
+  - (c) ★ Nếu luật được kích hoạt, Trắng **không** có nước chiếu hết ngay lập tức mà trước khi kích hoạt không có. Mục đích: tránh luật trao chiến thắng tức thì cho bên đi trước. Chi phí tính toán nhỏ (kiểm tra chiếu hết trong 1 nước). "Thắng ngay" gồm cả điều kiện thắng của luật (L-010).
+  - (b2) *Làm rõ khi cài đặt M2:* kích hoạt luật không được làm ván kết thúc ngay: Trắng vẫn còn nước đi hợp lệ, và không phát sinh hòa vì thiếu quân. Ví dụ: L-002 không được đưa vào vote khi Trắng đang bị chiếu và cách thoát duy nhất là tốt ăn quân, vì như vậy luật trao chiến thắng ngay cho Đen.
 - **G-06 Nước đi do luật tạo ra.**
   - Không tạo ô bắt tốt qua đường, trừ khi luật ghi rõ.
   - Tốt đến hàng cuối bằng bất kỳ cách nào đều phải phong cấp.
@@ -42,7 +43,7 @@ Các quy tắc G-xx áp dụng cho **mọi** luật, để luật đặc biệt 
   - Dải 200: luật **hạn chế** nước đi. Chạy sau dải 100, nên hạn chế thắng thêm. Ví dụ: một nước ăn quân do luật thêm vào vẫn bị cấm nếu quân bị ăn đang được luật bảo vệ.
   - Dải 300: luật về điều kiện thắng/hòa.
   - Cùng dải: theo thứ tự kích hoạt. Mọi thứ đều tất định.
-- **G-10 Thiếu quân:** dùng quy tắc chuẩn của engine, trừ khi luật ghi khác (L-006). Khi một luật kích hoạt hoặc hết hạn, engine tính lại trạng thái ván ngay: chiếu hết, hết nước, thiếu quân.
+- **G-10 Thiếu quân:** dùng quy tắc chuẩn của engine, trừ khi luật ghi khác (L-006, L-005). Khi một luật kích hoạt hoặc hết hạn, engine tính lại trạng thái ván ngay: chiếu hết, hết nước, thiếu quân.
 
 ## Độ hiếm
 | Độ hiếm | Trọng số mặc định |
@@ -236,6 +237,7 @@ Phân bố: 4 Common, 3 Uncommon, 2 Rare, 1 Very Rare. Thời hạn từ 3 đế
   - Bước nhảy lạc đà nhảy qua quân như mã thường, ăn quân đối phương ở ô đích.
   - Bước lạc đà luôn giữ mã trên cùng màu ô.
   - Bước lạc đà **tạo thêm ô bị tấn công** (G-03): mã chiếu được bằng bước lạc đà.
+  - *Làm rõ khi cài đặt M2:* trong lúc luật hoạt động, mã được tính là quân đủ sức chiếu hết khi xét thiếu quân. Ví dụ: vua + mã đấu vua trơ **không** hòa tự động. Đây là cách làm thận trọng: chưa chứng minh được mã có bước lạc đà không thể chiếu hết, nên không kết thúc ván oan.
 - **Thời hạn:** 4 lượt
 - **Sức mạnh:** 3
 - **Độ hiếm:** Uncommon
@@ -384,6 +386,7 @@ Phân bố: 4 Common, 3 Uncommon, 2 Rare, 1 Very Rare. Thời hạn từ 3 đế
   - G-05.
   - Khoảng cách vua (số nước vua) từ **mỗi** vua tới ô trung tâm gần nhất ≥ 3, nên không bên nào thắng ngay trong 2 nước đầu.
   - Chênh lệch khoảng cách giữa hai vua ≤ 1, để không bên nào có lợi thế áp đảo khi đua về trung tâm.
+  - *Làm rõ khi cài đặt M2:* trên bàn 8×8, khoảng cách lớn nhất tới trung tâm là 3 (ví dụ từ a1 tới d4). Vì vậy điều kiện "≥ 3" nghĩa là **cả hai vua đều ở vòng ngoài cùng** (hàng 1, hàng 8, cột a hoặc cột h), và điều kiện chênh lệch ≤ 1 luôn tự thoả. Engine vẫn giữ kiểm tra này để an toàn nếu sau này đổi ngưỡng.
 - **Điều kiện kích hoạt:** Ngay khi thắng vote.
 - **Tương thích với:** L-001 → L-009. Với L-004: vua đứng trong thánh địa vẫn thắng, vì L-004 không bảo vệ vua.
 - **Xung đột với:** Không (luật sau này thay đổi cách đi của vua phải khai báo xung đột với L-010)
@@ -397,7 +400,7 @@ Phân bố: 4 Common, 3 Uncommon, 2 Rare, 1 Very Rare. Thời hạn từ 3 đế
   1. Luật đang hoạt động, vua trắng e3 đi `e3e4` (e4 không bị khống chế) → Trắng thắng ngay, lý do "vua chiếm đỉnh".
   2. Ô e4 bị tốt đen d5 khống chế → `e3e4` không hợp lệ (luật chuẩn).
   3. Vua trắng cách trung tâm 2 → luật không được đưa vào vote.
-  4. Vua trắng cách 3, vua đen cách 5 → luật không được đưa vào vote (chênh lệch > 1).
+  4. ~~Vua trắng cách 3, vua đen cách 5~~ (không thể xảy ra, xem phần làm rõ ở trên). Thay bằng: vua đen ở c6 (cách 1) → luật không được đưa vào vote. Thêm: Đen đưa vua vào trung tâm ở nước cuối của lượt cuối → Đen vẫn thắng, vì luật còn hiệu lực lúc đi nước đó.
   5. Luật hết hạn → vua vào e4 không kết thúc ván.
 
 ---
@@ -416,18 +419,26 @@ Test tổ hợp ở M2: property test chạy mọi tập con hợp lệ (tối �
 - Ván luôn kết thúc (G-08).
 - Replay từ event log ra đúng trạng thái.
 
-## Ghi chú cho lập trình (M2)
-| Luật | Hook dự kiến | Thay đổi tấn công (G-03) | Trạng thái riêng |
+## Làm rõ khi cài đặt (M2, 2026-12-21)
+Những điểm sau không đổi tinh thần các luật đã duyệt. Chúng chỉ ghi lại cách engine xử lý các trường hợp mà đặc tả chưa nói rõ:
+- **Kích hoạt không làm ván kết thúc ngay** (G-05 b2), **L-005 và thiếu quân**, **khoảng cách L-010**: xem tại mục tương ứng ở trên.
+- **Ký hiệu nước đi (SAN):** với L-001, L-003, L-007, hai tốt có thể đi tới cùng một ô. Khi đó SAN ghi đủ ô xuất phát, ví dụ `e4e3` (tốt e4 lùi) và `e2e3` (tốt e2 tiến), hoặc `e4xd4`. Khi không trùng thì SAN giữ như cờ chuẩn.
+- **Dấu chiếu `+` / `#`** của nước đi được tính theo luật mà đối phương sẽ phải đi: tức là **sau** khi các luật hết hạn ở cuối lượt. Điều kiện thắng của luật (L-010) thì xét theo luật còn hiệu lực lúc đi nước đó.
+- **Chọn luật khi thiếu ứng viên:** pool chỉ được làm mới khi còn dưới 4 luật *chưa dùng*, đúng SPEC §13. Nếu còn đủ 4 luật chưa dùng nhưng ít hơn 4 luật hợp lệ ở thế cờ hiện tại, vote đưa ra ít lựa chọn hơn (1–3). Nếu không còn luật nào hợp lệ thì bỏ qua vote. Engine không lấy thêm luật đã dùng để bù cho đủ 4.
+- **Sự kiện luật:** engine ghi `vote_started`, `vote_cast` (kèm cờ `random`), `vote_resolved`, `law_activated`, `law_expired`, `vote_skipped` (`max_active` / `no_candidates`) và `pool_refreshed`. M3 sẽ ghi các sự kiện này vào `match_events`.
+
+## Ghi chú cho lập trình (M2 — đã cài, `packages/engine/src/laws/catalog`)
+| Luật | Hook | Thay đổi tấn công (G-03) | Trạng thái riêng |
 |------|--------------|--------------------------|------------------|
-| L-001 | `modifyMoves` (thêm) | Không | Không |
-| L-002 | `modifyMoves` (bỏ nước ăn của tốt) | Không (giữ nguyên tấn công chuẩn) | Không |
-| L-003 | `modifyMoves` (thêm) + không reset đếm 50 nước | Không | Không |
-| L-004 | `modifyMoves` (bỏ nước ăn vào 4 ô) | Không | Không |
-| L-005 | `modifyMoves` (thêm) + `extraAttacks` | Có (thêm) | Không |
-| L-006 | `modifyMoves` (thêm) + `materialRule` | Không | Không |
-| L-007 | `modifyMoves` (thêm) + `extraAttacks` | Có (thêm) | Không |
-| L-008 | `modifyMoves` (bỏ nước ăn quân cận vệ) | Không | Không |
-| L-009 | `modifyMoves` (thêm) + `extraAttacks` | Có (thêm) | Không |
-| L-010 | `adjustStatus` (điều kiện thắng) | Không | Không |
+| L-001 | `addMoves` | Không | Không |
+| L-002 | `allowMove` (bỏ nước ăn của tốt) | Không (giữ nguyên tấn công chuẩn) | Không |
+| L-003 | `addMoves` (cờ `FLAG_KEEP_HALFMOVE`: không reset đếm 50 nước) | Không | Không |
+| L-004 | `allowMove` (bỏ nước ăn vào 4 ô) | Không | Không |
+| L-005 | `addMoves` + `extraAttack` + `material.knightsAsMajor` | Có (thêm) | Không |
+| L-006 | `addMoves` + `material.bishopsAsKnights` | Không | Không |
+| L-007 | `addMoves` + `extraAttack` | Có (thêm) | Không |
+| L-008 | `allowMove` (bỏ nước ăn quân cận vệ) | Không | Không |
+| L-009 | `addMoves` + `extraAttack` | Có (thêm) | Không |
+| L-010 | `win` (điều kiện thắng) | Không | Không |
 
 Cả 10 luật đều không cần trạng thái riêng, nên khoá lặp thế cờ chỉ cần thêm danh sách luật đang hoạt động.

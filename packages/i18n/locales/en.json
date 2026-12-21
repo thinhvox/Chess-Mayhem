@@ -19,7 +19,9 @@
     "timeout": "time out",
     "timeout_vs_insufficient_material": "time out, but the opponent cannot checkmate",
     "draw_agreement": "draw by agreement",
-    "first_move_timeout": "a player did not make their first move in time"
+    "first_move_timeout": "a player did not make their first move in time",
+    "king_of_the_hill": "king of the hill",
+    "move_limit": "the game reached its round limit"
   },
   "errors": {
     "FEN_INVALID_FORMAT": "The FEN must have 4 or 6 fields.",
@@ -37,7 +39,12 @@
     "DRAW_OFFER_PENDING": "A draw offer is already pending.",
     "DRAW_OFFER_LIMIT": "You have used all your draw offers for this game.",
     "DRAW_OFFER_NONE": "There is no draw offer from your opponent to answer.",
-    "TIME_CONTROL_INVALID": "The time control is invalid."
+    "TIME_CONTROL_INVALID": "The time control is invalid.",
+    "VOTE_IN_PROGRESS": "A special-law vote is in progress; this is not possible now.",
+    "VOTE_NOT_ACTIVE": "There is no vote in progress.",
+    "VOTE_INVALID_OPTION": "This law is not one of the options of the current vote.",
+    "VOTE_ALREADY_CAST": "You have already voted; votes cannot be changed.",
+    "LAW_OPTIONS_INVALID": "Invalid special-law settings."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",
@@ -53,7 +60,9 @@
       "decline": "decline       decline the opponent's draw offer",
       "resign": "resign        the side to move resigns",
       "lang": "lang vi|en    change language",
-      "quit": "quit          exit"
+      "quit": "quit          exit",
+      "vote": "vote w|b <n>  vote during a law vote, e.g. \"vote w 2\"",
+      "laws": "laws          show the active special laws"
     },
     "toMove": "{{color}} to move.",
     "check": "Check!",
@@ -69,6 +78,68 @@
     "flipped": "Board rotated.",
     "bye": "Goodbye!",
     "invalidTimeArg": "Invalid --time value. Use minutes+seconds, e.g. 5+3 or 10+0.",
-    "unknownArg": "Unknown option: {{arg}}"
+    "unknownArg": "Unknown option: {{arg}}",
+    "voteHeader": "Special-law vote after round {{round}} — {{seconds}} s left:",
+    "voteOption": "  {{n}}. {{name}} ({{rounds}} rounds) — {{description}}",
+    "votesSoFar": "Votes: White {{white}} | Black {{black}}",
+    "voteHint": "Type \"vote w <n>\" and \"vote b <n>\". When time runs out, a missing vote is chosen at random.",
+    "voteCast": "{{color}} votes for {{name}}.",
+    "voteRandom": "{{color}} did not vote in time — chosen at random: {{name}}.",
+    "voteResolved": "The vote is won by: {{name}}.",
+    "voteTie": "(Tie — chosen at random.)",
+    "lawActivated": "{{name}} is active for {{rounds}} rounds: {{description}}",
+    "lawExpired": "{{name}} has expired.",
+    "voteSkippedMax": "Vote skipped: 4 laws are already active.",
+    "voteSkippedNone": "Vote skipped: no law is eligible in this position.",
+    "poolRefreshed": "Almost every law has been used — the law pool is refreshed.",
+    "activeLaws": "Active laws:",
+    "lawLine": "  {{name}} — {{rounds}} rounds left: {{description}}",
+    "noActiveLaws": "No special law is active.",
+    "lawsOff": "This game is standard chess (no special laws).",
+    "lawsOn": "Special laws: ON — after every 5 rounds both players vote for 1 of 4 laws (type \"laws\" to see the active ones).",
+    "invalidVote": "To vote: \"vote w 2\" (White picks option 2) or \"vote b 3\".",
+    "invalidSeedArg": "Invalid --seed value (must be an integer)."
+  },
+  "laws": {
+    "L-001": {
+      "name": "Pawn Charge",
+      "description": "Pawns may advance two squares from any rank, not only from their starting rank."
+    },
+    "L-002": {
+      "name": "Pawn Truce",
+      "description": "Pawns cannot capture, but they still control the diagonal squares in front of them."
+    },
+    "L-003": {
+      "name": "Pawn Retreat",
+      "description": "Pawns may step one square straight back onto an empty square."
+    },
+    "L-004": {
+      "name": "Sanctuary",
+      "description": "Pieces (other than kings) standing on the four centre squares d4, e4, d5, e5 cannot be captured."
+    },
+    "L-005": {
+      "name": "Camel Knights",
+      "description": "Knights gain the \"camel\" leap: three squares in one direction and one square sideways."
+    },
+    "L-006": {
+      "name": "Bishop Shift",
+      "description": "Bishops may step one square orthogonally onto an empty square, switching square colour."
+    },
+    "L-007": {
+      "name": "Pawn Sidestrike",
+      "description": "Pawns may capture an enemy piece directly to their left or right on the same rank."
+    },
+    "L-008": {
+      "name": "Royal Guard",
+      "description": "Pieces (other than pawns) standing next to their own king cannot be captured."
+    },
+    "L-009": {
+      "name": "Wraparound",
+      "description": "Rooks and queens moving along a rank may wrap around the board edge, from the h-file to the a-file and back."
+    },
+    "L-010": {
+      "name": "King of the Hill",
+      "description": "The first side to bring its king onto one of the four centre squares (d4, e4, d5, e5) wins immediately."
+    }
   }
 }

@@ -1,9 +1,17 @@
+import { compileRules } from '../laws/compile.js';
+import { LAW_CATALOG } from '../laws/catalog/index.js';
+import { selectLaws } from '../laws/selection.js';
+import { DEFAULT_RARITY_WEIGHTS, type LawDefinition, type Rarity } from '../laws/types.js';
+import { castVote, resolveVote, voteComplete, type VoteState } from '../laws/vote.js';
+import { createRng, type Rng } from '../rng.js';
 import {
   createClock,
   flagDeadline,
   flaggedSide,
+  pauseClock,
   pressClock,
   remainingAt,
+  resumeClock,
   startClock,
   stopClock,
   type ClockState,
@@ -13,9 +21,10 @@ import {
 import { BLACK, PIECE_CHARS, WHITE, colorOf, squareName, typeOf } from './constants.js';
 import { EngineError, type EngineErrorCode } from './errors.js';
 import { START_FEN, parseFen, toFen } from './fen.js';
-import { generateLegalMoves } from './movegen.js';
+import { generateLegalMoves, hasLegalMove } from './movegen.js';
 import { moveToSan, moveToUci, parseMove } from './notation.js';
 import { clonePosition, isInCheck, kingSquare, makeMove, type Position } from './position.js';
+import type { RuleSet } from './ruleset.js';
 import { cannotCheckmate, positionStatus, repetitionKey } from './rules.js';
 
 /** '*' = aborted: the match does not count as a win, loss or draw (D-018). */
@@ -34,7 +43,33 @@ export type EndReason =
   | 'timeout'
   | 'timeout_vs_insufficient_material'
   | 'draw_agreement'
-  | 'first_move_timeout';
+  | 'first_move_timeout'
+  | 'king_of_the_hill'
+  | 'move_limit';
+
+/** Special-law settings of a match (SPEC §11–16, LAWS.md). */
+export interface LawOptions {
+  /**
+   * Seed of the match RNG (vote options, random votes, tie breaks). The server draws it from a
+   * CSPRNG and keeps it secret until the match ends (D-014); the same seed replays the match.
+   */
+  readonly seed: number;
+  /** Laws that can be offered (default: the full catalog). */
+  readonly catalog?: readonly LawDefinition[];
+  /** A vote after every N complete rounds (default 5, D-004). */
+  readonly voteEveryRounds?: number;
+  /** Vote duration in ms (default 15 s). */
+  readonly voteTimeoutMs?: number;
+  /** Maximum simultaneously active laws (default 4). */
+  readonly maxActive?: number;
+  /** Options per vote (default 4). */
+  readonly optionsPerVote?: number;
+  /** Draw after this many complete rounds (default 300, G-08); null disables. */
+  readonly maxRounds?: number | null;
+  readonly weights?: Readonly<Record<Rarity, number>>;
+  /** Laws already active at the start (tests, restoring a match), in activation order. */
+  readonly initialActive?: ReadonlyArray<{ readonly id: string; readonly remaining: number }>;
+}
 
 export interface GameOptions {
   /** Starting position; defaults to the standard initial position. */
@@ -51,6 +86,8 @@ export interface GameOptions {
   readonly firstMoveTimeoutMs?: number | null;
   /** Maximum draw offers per player per game (default 3). */
   readonly maxDrawOffersPerPlayer?: number;
+  /** Enables special laws. Every move then needs a timestamp (votes have a deadline). */
+  readonly laws?: LawOptions;
 }
 
 export interface MoveRecord {
@@ -69,6 +106,51 @@ export interface PieceOnBoard {
   readonly type: 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
 }
 
+export interface ActiveLaw {
+  readonly id: string;
+  /** Complete rounds left, including the current one. */
+  readonly remaining: number;
+}
+
+/** Special-law events, in order; `ply` = number of moves played when it happened. */
+export type LawEvent =
+  | {
+      readonly type: 'vote_started';
+      readonly ply: number;
+      readonly round: number;
+      readonly options: readonly string[];
+      readonly deadline: number;
+    }
+  | {
+      readonly type: 'vote_cast';
+      readonly ply: number;
+      readonly color: Color;
+      readonly lawId: string;
+      /** Assigned at random because the player did not vote in time. */
+      readonly random: boolean;
+    }
+  | {
+      readonly type: 'vote_resolved';
+      readonly ply: number;
+      readonly lawId: string;
+      readonly votes: Readonly<Record<Color, string>>;
+      readonly tieBreak: boolean;
+    }
+  | {
+      readonly type: 'law_activated';
+      readonly ply: number;
+      readonly lawId: string;
+      readonly remaining: number;
+    }
+  | { readonly type: 'law_expired'; readonly ply: number; readonly lawId: string }
+  | {
+      readonly type: 'vote_skipped';
+      readonly ply: number;
+      readonly round: number;
+      readonly reason: 'max_active' | 'no_candidates';
+    }
+  | { readonly type: 'pool_refreshed'; readonly ply: number };
+
 export type ActionResult<T = undefined> =
   | { readonly ok: true; readonly value: T }
   | { readonly ok: false; readonly error: EngineErrorCode };
@@ -76,10 +158,29 @@ export type ActionResult<T = undefined> =
 const ok = <T>(value: T): ActionResult<T> => ({ ok: true, value });
 const fail = <T>(error: EngineErrorCode): ActionResult<T> => ({ ok: false, error });
 const toColor = (c: number): Color => (c === WHITE ? 'w' : 'b');
+const toCode = (c: Color): 0 | 8 => (c === 'w' ? WHITE : BLACK);
 const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
+const winFor = (c: Color): GameResult => (c === 'w' ? '1-0' : '0-1');
+
+interface LawRuntime {
+  readonly catalog: readonly LawDefinition[];
+  readonly byId: ReadonlyMap<string, LawDefinition>;
+  readonly rng: Rng;
+  readonly voteEveryRounds: number;
+  readonly voteTimeoutMs: number;
+  readonly maxActive: number;
+  readonly optionsPerVote: number;
+  readonly maxRounds: number | null;
+  readonly weights: Readonly<Record<Rarity, number>>;
+  active: Array<{ law: LawDefinition; remaining: number }>;
+  used: Set<string>;
+  vote: VoteState | null;
+  readonly events: LawEvent[];
+}
 
 /**
- * A standard chess game: legal moves, results, draw rules, draw offers, resignation and clock.
+ * A chess game: legal moves, results, draw rules, draw offers, resignation, clock and, when
+ * enabled, special laws with their votes (SPEC §11–16).
  * Clocks start after each side's first move (D-017); the first moves have a time limit (D-018).
  * Time is always supplied by the caller (`now`) — the engine never reads the system clock.
  * Draws by threefold repetition, fifty-move rule and insufficient material are automatic.
@@ -98,12 +199,17 @@ export class Game {
   private pendingDrawOffer: Color | null = null;
   private gameResult: GameResult | null = null;
   private gameEndReason: EndReason | null = null;
+  private rounds = 0;
+  private readonly laws: LawRuntime | null = null;
+  private ruleSet: RuleSet | undefined;
   readonly initialFen: string;
 
   constructor(options: GameOptions = {}) {
     this.pos = parseFen(options.fen ?? START_FEN);
     this.initialFen = toFen(this.pos);
     this.maxDrawOffers = options.maxDrawOffersPerPlayer ?? 3;
+    if (options.laws) this.laws = createLawRuntime(options.laws);
+    this.ruleSet = this.laws ? compileRules(this.laws.active.map((a) => a.law)) : undefined;
     this.countRepetition();
     if (options.timeControl) {
       const now = requireNow(options.now);
@@ -142,10 +248,32 @@ export class Game {
     return this.pendingDrawOffer;
   }
   get inCheck(): boolean {
-    return isInCheck(this.pos);
+    return isInCheck(this.pos, this.pos.turn, this.ruleSet);
   }
   get clock(): ClockState | null {
     return this.clockState;
+  }
+  /** Complete rounds played (one White move + one Black move). */
+  get roundsCompleted(): number {
+    return this.rounds;
+  }
+  get lawsEnabled(): boolean {
+    return this.laws !== null;
+  }
+  /** Active laws in activation order, with the rounds they have left. */
+  get activeLaws(): readonly ActiveLaw[] {
+    return this.laws?.active.map((a) => ({ id: a.law.id, remaining: a.remaining })) ?? [];
+  }
+  /** The vote in progress (options, deadline, public votes), or null. */
+  get currentVote(): VoteState | null {
+    return this.laws?.vote ?? null;
+  }
+  get lawEvents(): readonly LawEvent[] {
+    return this.laws?.events ?? [];
+  }
+  /** The rules in force (undefined = standard chess), for analysis and AI. */
+  get rules(): RuleSet | undefined {
+    return this.ruleSet;
   }
 
   /** A copy of the internal position (safe to mutate). */
@@ -177,13 +305,13 @@ export class Game {
     return this.inCheck ? squareName(kingSquare(this.pos, this.pos.turn)) : null;
   }
 
-  /** Legal moves of the side to move (empty when the game is over). */
+  /** Legal moves of the side to move (empty when the game is over or a vote is in progress). */
   legalMoves(): Array<{ uci: string; san: string; from: string; to: string }> {
-    if (this.isOver) return [];
-    const legal = generateLegalMoves(this.pos);
+    if (this.isOver || this.currentVote) return [];
+    const legal = generateLegalMoves(this.pos, this.ruleSet);
     return legal.map((m) => ({
       uci: moveToUci(m),
-      san: moveToSan(this.pos, m, legal),
+      san: moveToSan(this.pos, m, legal, this.ruleSet),
       from: squareName(m.from),
       to: squareName(m.to),
     }));
@@ -200,11 +328,13 @@ export class Game {
   }
 
   /**
-   * The next moment at which time alone can change the game (first-move limit or flag fall), so a
-   * server can schedule a timer and then call `checkTime`.
+   * The next moment at which time alone can change the game (vote deadline, first-move limit or
+   * flag fall), so a server can schedule a timer and then call `checkTime`.
    */
   nextDeadline(): number | null {
-    if (this.isOver || !this.clockState) return null;
+    if (this.isOver) return null;
+    if (this.laws?.vote) return this.laws.vote.deadline;
+    if (!this.clockState) return null;
     return this.firstMove ? this.firstMoveDeadline() : flagDeadline(this.clockState);
   }
 
@@ -213,14 +343,17 @@ export class Game {
    * In timed games a move arriving after the flag has fallen ends the game on time instead.
    */
   move(input: string, now?: number): ActionResult<MoveRecord> {
+    if (this.laws) requireNow(now);
     if (this.checkTime(now)) return fail('GAME_OVER');
     if (this.isOver) return fail('GAME_OVER');
+    if (this.laws?.vote) return fail('VOTE_IN_PROGRESS');
     if (!/^[\w=+#!?-]{2,10}$/.test(input.trim())) return fail('MOVE_INVALID_FORMAT');
-    const move = parseMove(this.pos, input);
+    const rules = this.ruleSet;
+    const move = parseMove(this.pos, input, rules);
     if (!move) return fail('MOVE_ILLEGAL');
 
     const mover = this.turn;
-    const san = moveToSan(this.pos, move);
+    const sanBody = moveToSan(this.pos, move, undefined, rules).replace(/[+#]$/, '');
     makeMove(this.pos, move);
 
     let spentMs: number | undefined;
@@ -229,7 +362,6 @@ export class Game {
       if (this.firstMove) {
         // First move of this side: recorded but not charged, no increment (D-017).
         spentMs = Math.max(0, t - this.firstMove.since);
-        this.sidesMoved.add(mover);
         const next = other(mover);
         if (this.sidesMoved.has(next)) {
           this.firstMove = null;
@@ -243,26 +375,62 @@ export class Game {
         spentMs = pressed.spentMs;
       }
     }
+    // A round is complete after a Black move that follows a White move.
+    const roundEnds = mover === 'b' && this.sidesMoved.has('w');
+    this.sidesMoved.add(mover);
     // Moving implicitly declines a draw offer made by the opponent.
     if (this.pendingDrawOffer !== null && this.pendingDrawOffer !== mover) {
       this.pendingDrawOffer = null;
     }
 
+    // Band 300: a law's win condition, judged with the laws in force when the move was made.
+    const lawWin = rules?.wins.some((w) => w(this.pos, toCode(mover))) ?? false;
+    if (roundEnds) {
+      this.rounds++;
+      this.expireLaws(this.moves.length + 1);
+    }
+    // Check / mate are shown for the rules the opponent will move under (after expiries).
+    const checked = isInCheck(this.pos, this.pos.turn, this.ruleSet);
+    const suffix = checked ? (hasLegalMove(this.pos, this.ruleSet) ? '+' : '#') : '';
     const record: MoveRecord = {
       ply: this.moves.length + 1,
       color: mover,
       uci: moveToUci(move),
-      san,
+      san: sanBody + suffix,
       fenAfter: toFen(this.pos),
       ...(spentMs !== undefined ? { spentMs } : {}),
     };
     this.moves.push(record);
     this.countRepetition();
+
+    if (lawWin) {
+      this.finish(winFor(mover), suffix === '#' ? 'checkmate' : 'king_of_the_hill', now);
+      return ok(record);
+    }
     this.evaluatePosition(now);
+    if (!this.isOver && roundEnds && this.laws) this.afterRound(requireNow(now));
     return ok(record);
   }
 
-  /** The given side resigns and loses immediately. */
+  /**
+   * Casts `color`'s vote for one of the offered laws. Votes are public and final (Q-15). When both
+   * players have voted the vote resolves at once; otherwise it resolves at the deadline
+   * (`checkTime`), with missing votes chosen at random.
+   */
+  vote(color: Color, lawId: string, now?: number): ActionResult {
+    const t = requireNow(now);
+    if (this.checkTime(t) || this.isOver) return fail('GAME_OVER');
+    const laws = this.laws;
+    if (!laws?.vote) return fail('VOTE_NOT_ACTIVE');
+    const next = castVote(laws.vote, color, lawId);
+    if (typeof next === 'string') return fail(next);
+    laws.vote = next;
+    laws.events.push({ type: 'vote_cast', ply: this.moves.length, color, lawId, random: false });
+    if (voteComplete(next)) this.resolveCurrentVote(t);
+    return ok(undefined);
+  }
+
+  /** The given side resigns and loses immediately (allowed during a vote). */
   resign(color: Color, now?: number): ActionResult {
     if (this.checkTime(now) || this.isOver) return fail('GAME_OVER');
     this.finish(color === 'w' ? '0-1' : '1-0', 'resignation', now);
@@ -271,6 +439,7 @@ export class Game {
 
   offerDraw(color: Color, now?: number): ActionResult {
     if (this.checkTime(now) || this.isOver) return fail('GAME_OVER');
+    if (this.laws?.vote) return fail('VOTE_IN_PROGRESS');
     if (this.pendingDrawOffer !== null) return fail('DRAW_OFFER_PENDING');
     if (this.drawOffersUsed[color] >= this.maxDrawOffers) return fail('DRAW_OFFER_LIMIT');
     this.drawOffersUsed = { ...this.drawOffersUsed, [color]: this.drawOffersUsed[color] + 1 };
@@ -281,6 +450,7 @@ export class Game {
   /** `color` accepts the opponent's pending draw offer. */
   acceptDraw(color: Color, now?: number): ActionResult {
     if (this.checkTime(now) || this.isOver) return fail('GAME_OVER');
+    if (this.laws?.vote) return fail('VOTE_IN_PROGRESS');
     if (this.pendingDrawOffer !== other(color)) return fail('DRAW_OFFER_NONE');
     this.pendingDrawOffer = null;
     this.finish('1/2-1/2', 'draw_agreement', now);
@@ -290,19 +460,29 @@ export class Game {
   /** `color` declines the opponent's pending draw offer. */
   declineDraw(color: Color, now?: number): ActionResult {
     if (this.checkTime(now) || this.isOver) return fail('GAME_OVER');
+    if (this.laws?.vote) return fail('VOTE_IN_PROGRESS');
     if (this.pendingDrawOffer !== other(color)) return fail('DRAW_OFFER_NONE');
     this.pendingDrawOffer = null;
     return ok(undefined);
   }
 
   /**
-   * Ends the game if time has run out. Returns true if this call ended it.
+   * Applies everything that time alone decides. Returns true if this call ended the game.
+   * - A vote past its deadline is resolved (missing votes at random); the clock resumes from the
+   *   deadline, so a late server timer never costs a player time.
    * - A side that does not make its first move in time: the game is aborted (D-018).
    * - A side whose clock runs out loses; it is a draw instead if the opponent cannot checkmate by
    *   any legal sequence.
    */
   checkTime(now?: number): boolean {
-    if (this.isOver || !this.clockState) return false;
+    if (this.isOver) return false;
+    if (this.laws?.vote) {
+      const t = requireNow(now);
+      if (t < this.laws.vote.deadline) return false;
+      this.resolveCurrentVote(this.laws.vote.deadline);
+      if (this.isOver) return true;
+    }
+    if (!this.clockState) return false;
     const t = requireNow(now);
     const firstDeadline = this.firstMoveDeadline();
     if (firstDeadline !== null && t >= firstDeadline) {
@@ -312,29 +492,115 @@ export class Game {
     const flagged = flaggedSide(this.clockState, t);
     if (flagged === null) return false;
     const winner = other(flagged);
-    const winnerCode = winner === 'w' ? WHITE : BLACK;
-    if (cannotCheckmate(this.pos, winnerCode)) {
+    if (cannotCheckmate(this.pos, toCode(winner), this.ruleSet)) {
       this.finish('1/2-1/2', 'timeout_vs_insufficient_material', t);
     } else {
-      this.finish(winner === 'w' ? '1-0' : '0-1', 'timeout', t);
+      this.finish(winFor(winner), 'timeout', t);
     }
     return true;
   }
 
+  /** Round end: every active law loses one round; laws reaching 0 expire (SPEC §14). */
+  private expireLaws(ply: number): void {
+    const laws = this.laws;
+    if (!laws || laws.active.length === 0) return;
+    const kept: LawRuntime['active'] = [];
+    for (const a of laws.active) {
+      if (a.remaining - 1 > 0) kept.push({ law: a.law, remaining: a.remaining - 1 });
+      else laws.events.push({ type: 'law_expired', ply, lawId: a.law.id });
+    }
+    if (kept.length !== laws.active.length) {
+      laws.active = kept;
+      this.ruleSet = compileRules(kept.map((a) => a.law));
+    } else {
+      laws.active = kept;
+    }
+  }
+
+  /** After a complete round: move limit (G-08), then the vote every N rounds (SPEC §12, §15). */
+  private afterRound(now: number): void {
+    const laws = this.laws!;
+    if (laws.maxRounds !== null && this.rounds >= laws.maxRounds) {
+      this.finish('1/2-1/2', 'move_limit', now);
+      return;
+    }
+    if (this.rounds % laws.voteEveryRounds !== 0) return;
+    const ply = this.moves.length;
+    if (laws.active.length >= laws.maxActive) {
+      laws.events.push({ type: 'vote_skipped', ply, round: this.rounds, reason: 'max_active' });
+      return;
+    }
+    const selection = selectLaws({
+      catalog: laws.catalog,
+      pos: this.pos,
+      active: laws.active.map((a) => a.law),
+      used: laws.used,
+      rng: laws.rng,
+      count: laws.optionsPerVote,
+      weights: laws.weights,
+    });
+    if (selection.refreshed) {
+      laws.used = new Set(laws.active.map((a) => a.law.id));
+      laws.events.push({ type: 'pool_refreshed', ply });
+    }
+    if (selection.options.length === 0) {
+      laws.events.push({ type: 'vote_skipped', ply, round: this.rounds, reason: 'no_candidates' });
+      return;
+    }
+    const options = selection.options.map((l) => l.id);
+    const deadline = now + laws.voteTimeoutMs;
+    laws.vote = { round: this.rounds, options, deadline, votes: {} };
+    laws.events.push({ type: 'vote_started', ply, round: this.rounds, options, deadline });
+    if (this.clockState) this.clockState = pauseClock(this.clockState, now);
+  }
+
+  private resolveCurrentVote(at: number): void {
+    const laws = this.laws!;
+    const vote = laws.vote!;
+    const ply = this.moves.length;
+    const outcome = resolveVote(vote, laws.rng);
+    for (const color of outcome.randomFor) {
+      laws.events.push({
+        type: 'vote_cast',
+        ply,
+        color,
+        lawId: outcome.votes[color],
+        random: true,
+      });
+    }
+    laws.events.push({
+      type: 'vote_resolved',
+      ply,
+      lawId: outcome.winner,
+      votes: outcome.votes,
+      tieBreak: outcome.tieBreak,
+    });
+    const law = laws.byId.get(outcome.winner)!;
+    // The round that ended before the vote does not count (SPEC §14): full duration from now.
+    laws.active.push({ law, remaining: law.duration });
+    laws.used.add(law.id);
+    laws.vote = null;
+    laws.events.push({ type: 'law_activated', ply, lawId: law.id, remaining: law.duration });
+    this.ruleSet = compileRules(laws.active.map((a) => a.law));
+    if (this.clockState) this.clockState = resumeClock(this.clockState, at);
+    this.countRepetition();
+    this.evaluatePosition(at);
+  }
+
   private countRepetition(): void {
-    const key = repetitionKey(this.pos);
+    const key = repetitionKey(this.pos, this.ruleSet);
     this.repetitions.set(key, (this.repetitions.get(key) ?? 0) + 1);
   }
 
   private evaluatePosition(now: number | undefined): void {
     if (this.isOver) return;
-    const status = positionStatus(this.pos);
+    const status = positionStatus(this.pos, this.ruleSet);
     if (status === 'checkmate') {
       // The side to move is mated.
       this.finish(this.turn === 'w' ? '0-1' : '1-0', 'checkmate', now);
     } else if (status !== 'ongoing') {
       this.finish('1/2-1/2', status, now);
-    } else if ((this.repetitions.get(repetitionKey(this.pos)) ?? 0) >= 3) {
+    } else if ((this.repetitions.get(repetitionKey(this.pos, this.ruleSet)) ?? 0) >= 3) {
       this.finish('1/2-1/2', 'threefold_repetition', now);
     }
   }
@@ -343,13 +609,50 @@ export class Game {
     this.gameResult = result;
     this.gameEndReason = reason;
     this.pendingDrawOffer = null;
+    if (this.laws) this.laws.vote = null;
     if (this.clockState && now !== undefined) this.clockState = stopClock(this.clockState, now);
   }
 }
 
+function createLawRuntime(options: LawOptions): LawRuntime {
+  const catalog = options.catalog ?? LAW_CATALOG;
+  const byId = new Map(catalog.map((l) => [l.id, l]));
+  const positiveInt = (v: number): boolean => Number.isSafeInteger(v) && v > 0;
+  const voteEveryRounds = options.voteEveryRounds ?? 5;
+  const voteTimeoutMs = options.voteTimeoutMs ?? 15_000;
+  const maxActive = options.maxActive ?? 4;
+  const optionsPerVote = options.optionsPerVote ?? 4;
+  const maxRounds = options.maxRounds === undefined ? 300 : options.maxRounds;
+  const valid =
+    Number.isSafeInteger(options.seed) &&
+    [voteEveryRounds, voteTimeoutMs, maxActive, optionsPerVote].every(positiveInt) &&
+    (maxRounds === null || positiveInt(maxRounds));
+  if (!valid) throw new EngineError('LAW_OPTIONS_INVALID');
+  const active = (options.initialActive ?? []).map(({ id, remaining }) => {
+    const law = byId.get(id);
+    if (!law || !positiveInt(remaining)) throw new EngineError('LAW_OPTIONS_INVALID');
+    return { law, remaining };
+  });
+  return {
+    catalog,
+    byId,
+    rng: createRng(options.seed),
+    voteEveryRounds,
+    voteTimeoutMs,
+    maxActive,
+    optionsPerVote,
+    maxRounds,
+    weights: options.weights ?? DEFAULT_RARITY_WEIGHTS,
+    active,
+    used: new Set(active.map((a) => a.law.id)),
+    vote: null,
+    events: [],
+  };
+}
+
 function requireNow(now: number | undefined): number {
   if (now === undefined || !Number.isFinite(now)) {
-    throw new TypeError('A timestamp (now) is required for timed games');
+    throw new TypeError('A timestamp (now) is required for timed games and games with laws');
   }
   return now;
 }
