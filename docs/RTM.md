@@ -39,27 +39,27 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | CON-008 | quy trình | — | — | Mọi M | `STATUS.md` ghi lệnh test + kết quả thật | Chưa làm |
 | CON-009 | quy trình | — | — | Mọi M | SRS "Mâu thuẫn" | Chưa làm |
 | CON-010 | `docs/ARCHITECTURE.md` | — | — | M0 | Review | Đang làm |
-| CON-011 | `docs/DEPENDENCIES.md`, adapter | — | — | M1 tạo, cập nhật mọi M | CI kiểm license dependency | Chưa làm |
+| CON-011 | `docs/DEPENDENCIES.md`, adapter | — | — | M1 tạo, cập nhật mọi M | docs/DEPENDENCIES.md | Một phần (M1) |
 | CON-012 | `srv/auth`, `srv/admin` | — | `users` | M5, M7 | Review + T:i không có tài khoản seed ở prod | Chưa làm |
 
 ## 1. Chơi cờ chuẩn
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
-| FR-001 | `eng/core/board`, `eng/core/fen` | — | — | M1 | T:u fen.test | Chưa làm |
-| FR-002 | `eng/core/movegen` | — | — | M1 | T:u perft.test (các vị trí perft chuẩn, so với giá trị đã công bố) | Chưa làm |
-| FR-003 | `eng/core/movegen` | — | — | M1 | T:u perft.test (đếm captures) | Chưa làm |
-| FR-004 | `eng/core/rules` | — | — | M1 | T:u check.test, perft (checks) | Chưa làm |
-| FR-005 | `eng/core/rules` | — | — | M1 | T:u result.test (checkmate) | Chưa làm |
-| FR-006 | `eng/core/rules` | — | — | M1 | T:u result.test (stalemate) | Chưa làm |
-| FR-007 | `eng/core/movegen` | — | — | M1 | T:u castling.test, perft "Kiwipete" | Chưa làm |
-| FR-008 | `eng/core/movegen` | — | — | M1 | T:u enpassant.test, perft | Chưa làm |
-| FR-009 | `eng/core/movegen` | — | — | M1 | T:u promotion.test, perft | Chưa làm |
-| FR-010 | `eng/core/rules` (position key) | — | — | M1 | T:u draw.test (3-fold, 50/75, 5-fold, vật chất) | Chưa làm |
-| FR-011 | `eng/core/game`, `srv/match` | WS `match:draw-offer`, `match:draw-respond` | `match_events` | M1 (engine), M3 (online) | T:u, T:i draw-offer | Chưa làm |
-| FR-012 | `eng/core/game`, `srv/match` | WS `match:resign` | `match_events`, `matches` | M1, M3 | T:u, T:i resign | Chưa làm |
-| FR-013 | `eng/core/game`, `srv/clock` | WS `match:ended` | `matches` | M1, M3 | T:u timeout-vs-insufficient.test | Chưa làm |
-| FR-014 | `eng/core/notation` | WS `match:state` | `match_events` | M1 | T:u san.test | Chưa làm |
-| FR-015 | `eng/core/game` | WS `match:ended` | `matches.result`, `matches.end_reason` | M1, M3 | T:u result.test | Chưa làm |
+| FR-001 | `eng/core/board`, `eng/core/fen` | — | — | M1 | packages/engine/test/fen.test.ts | Test tự động pass |
+| FR-002 | `eng/core/movegen` | — | — | M1 | packages/engine/test/perft.test.ts (6 vị trí chuẩn, tới độ sâu 4–5), packages/engine/test/oracle.test.ts | Test tự động pass |
+| FR-003 | `eng/core/movegen` | — | — | M1 | packages/engine/test/perft.test.ts (thống kê captures), oracle.test.ts | Test tự động pass |
+| FR-004 | `eng/core/rules` | — | — | M1 | packages/engine/test/rules.test.ts (check and pins), perft (checks) | Test tự động pass |
+| FR-005 | `eng/core/rules` | — | — | M1 | packages/engine/test/rules.test.ts, game.test.ts, oracle.test.ts | Test tự động pass |
+| FR-006 | `eng/core/rules` | — | — | M1 | packages/engine/test/rules.test.ts, game.test.ts, oracle.test.ts | Test tự động pass |
+| FR-007 | `eng/core/movegen` | — | — | M1 | packages/engine/test/rules.test.ts (castling), perft Kiwipete | Test tự động pass |
+| FR-008 | `eng/core/movegen` | — | — | M1 | packages/engine/test/rules.test.ts (en passant), perft | Test tự động pass |
+| FR-009 | `eng/core/movegen` | — | — | M1 | packages/engine/test/rules.test.ts (promotion), perft | Test tự động pass |
+| FR-010 | `eng/core/rules` (position key) | — | — | M1 | packages/engine/test/rules.test.ts, game.test.ts (3 lần lặp, 50 nước, thiếu quân — tự động) | Test tự động pass |
+| FR-011 | `eng/core/game`, `srv/match` | WS `match:draw-offer`, `match:draw-respond` | `match_events` | M1 (engine), M3 (online) | packages/engine/test/game.test.ts (draw offers) — phần engine; online ở M3 | Backend (engine) — online chưa làm |
+| FR-012 | `eng/core/game`, `srv/match` | WS `match:resign` | `match_events`, `matches` | M1, M3 | packages/engine/test/game.test.ts — phần engine; online ở M3 | Backend (engine) — online chưa làm |
+| FR-013 | `eng/core/game`, `srv/clock` | WS `match:ended` | `matches` | M1, M3 | packages/engine/test/game.test.ts (timeout, ngoại lệ FIDE) — phần engine; timer server ở M3 | Backend (engine) — online chưa làm |
+| FR-014 | `eng/core/notation` | WS `match:state` | `match_events` | M1 | packages/engine/test/notation.test.ts, game.test.ts (history) | Test tự động pass |
+| FR-015 | `eng/core/game` | WS `match:ended` | `matches.result`, `matches.end_reason` | M1, M3 | packages/engine/test/game.test.ts | Test tự động pass |
 | FR-016 | `srv/match`, `rt` | WS `match:move` → `match:state` | `match_events` | M3 | T:i client gửi nước sai/giả bị từ chối, 2 client nhận cùng state | Chưa làm |
 
 ## 2. Luật đặc biệt và vote
@@ -101,7 +101,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
 | FR-200 | `srv/room`, `srv/matchmaking`, `srv/ai-match` | REST `/api/v1/rooms`, `/matchmaking`, `/ai-matches` | `matches.mode` | M3, M4, M6 | T:e mỗi chế độ có vote luật | Chưa làm |
-| FR-201 | `srv/clock`, `eng/core/clock` | WS `match:state.clock` | `matches.time_control` | M1 (logic), M3 | T:u clock.test (increment, 0 increment) | Chưa làm |
+| FR-201 | `srv/clock`, `eng/core/clock` | WS `match:state.clock` | `matches.time_control` | M1 (logic), M3 | packages/engine/test/clock.test.ts, game.test.ts (clock) — logic thuần; đồng hồ server ở M3 | Backend (engine) — online chưa làm |
 | FR-202 | `srv/clock` (timer server) | WS `match:ended` | `match_events` | M3 | T:i flag fall khi không có nước nào (fake timers) | Chưa làm |
 | FR-203 | `srv/clock` | — | — | M3 | T:i client gửi timestamp giả không ảnh hưởng; reconnect không reset đồng hồ | Chưa làm |
 | FR-204 | `srv/room` | REST `POST /rooms`, `POST /rooms/:code/join` | `rooms` | M3 | T:u entropy mã; T:i rate limit dò mã | Chưa làm |
@@ -210,9 +210,9 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-705 | `web/board/input` | — | — | M3 | T:e tap-tap và drag-drop | Chưa làm |
 | FR-706 | `web/settings/board` | REST `PATCH /me/settings` | `user_settings` | M5 | T:i lưu & đồng bộ | Chưa làm |
 | FR-707 | `web/board` | — | `user_settings` | M3 | T:e | Chưa làm |
-| FR-710 | `i18n`, `web`, `srv` (mã thông điệp) | — | `translations` (M7) | M1 khởi tạo, mọi M | T:u không có chuỗi hard-code (lint rule) | Chưa làm |
+| FR-710 | `i18n`, `web`, `srv` (mã thông điệp) | — | `translations` (M7) | M1 khởi tạo, mọi M | packages/i18n/test/i18n.test.ts, apps/cli/test/session.test.ts | Một phần: khung i18n + CLI; web/server chưa có |
 | FR-711 | `shared` (message codes), `web` | — | — | M3 | T:e 2 client khác ngôn ngữ cùng trận | Chưa làm |
-| FR-712 | `i18n/scripts/check` | — | — | M1 | CI: thiếu khoá → fail | Chưa làm |
+| FR-712 | `i18n/scripts/check` | — | — | M1 | packages/i18n/test/i18n.test.ts + `npm run i18n:check` | Test tự động pass |
 | FR-713 | `srv/admin/translations` | REST `/admin/translations` | `translations` | M7 | T:i | Chưa làm |
 | FR-720 | `web/fx` | — | — | M5 | T:e reduced-motion tắt animation | Chưa làm |
 | FR-721 | `web/audio`, asset | — | — | M5 | Review license asset | Chưa làm |
@@ -283,14 +283,14 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | NFR-080 | `.env.*`, Compose profiles | — | DB riêng mỗi môi trường | M1 dev/test, M3 prod | Review cấu hình prod | Chưa làm |
 | NFR-081 | `.github/workflows` | — | — | M1 (khi có remote GitHub) | CI xanh | Chưa làm |
 | NFR-082 | `CHANGELOG.md`, `ops/deploy` | `/healthz` | — | M3 | Diễn tập rollback | Chưa làm |
-| NFR-083 | ESLint, Prettier, `tsconfig` strict | — | — | M1 | CI lint + typecheck | Chưa làm |
+| NFR-083 | ESLint, Prettier, `tsconfig` strict | — | — | M1 | `npm run check` (tsc strict, ESLint, Prettier) | Đã áp dụng cho code M1 (chưa có CI) |
 | NFR-084 | `docs/` | — | — | Mọi M | Review cuối mỗi M | Đang làm |
 | NFR-085 | `docs/STATUS.md`, GitHub Issues | — | — | Mọi M | Review | Đang làm |
 | NFR-086 | Vitest, Playwright, k6 | — | — | Mọi M | `docs/TESTING.md` | Chưa làm |
-| NFR-087 | RNG có seed, ghi seed vào báo cáo test | — | `matches.rng_seed` | M1 | T:u cùng seed → cùng kết quả | Chưa làm |
+| NFR-087 | RNG có seed, ghi seed vào báo cáo test | — | `matches.rng_seed` | M1 | packages/engine/test/oracle.test.ts (seed 20261221), src/rng.ts | Một phần: RNG có seed; dùng cho chọn luật ở M2 |
 | NFR-088 | Playwright (Chromium/Firefox/WebKit, mobile viewport) | — | — | M5 | Ma trận tương thích | Chưa làm |
 | NFR-089 | quy trình QA | — | — | M7 | Báo cáo UX | Chưa làm |
-| NFR-090 | `docs/DEPENDENCIES.md`, `docs/LICENSES.md`, SBOM (CycloneDX) | — | — | M1, mọi M | CI kiểm license | Chưa làm |
+| NFR-090 | `docs/DEPENDENCIES.md`, `docs/LICENSES.md`, SBOM (CycloneDX) | — | — | M1, mọi M | docs/DEPENDENCIES.md | Một phần: danh mục dependency trực tiếp; SBOM/CI chưa có |
 | NFR-091 | `docs/ACCEPTANCE.md` | — | — | Cuối dự án | — | Chưa làm |
 | NFR-092 | `docs/` | — | — | Mọi M | — | Đang làm |
 | NFR-093 | Dependabot, `npm audit` | — | — | M3+ | CI | Chưa làm |

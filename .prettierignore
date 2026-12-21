@@ -1,0 +1,4 @@
+node_modules
+package-lock.json
+# Docs are written by hand; do not reformat them.
+*.md

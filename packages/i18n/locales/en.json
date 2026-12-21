@@ -1,0 +1,72 @@
+{
+  "color": {
+    "w": "White",
+    "b": "Black"
+  },
+  "result": {
+    "whiteWins": "White wins",
+    "blackWins": "Black wins",
+    "draw": "Draw"
+  },
+  "endReason": {
+    "checkmate": "checkmate",
+    "stalemate": "stalemate",
+    "insufficient_material": "insufficient material",
+    "threefold_repetition": "threefold repetition",
+    "fifty_move_rule": "fifty-move rule",
+    "resignation": "resignation",
+    "timeout": "time out",
+    "timeout_vs_insufficient_material": "time out, but the opponent cannot checkmate",
+    "draw_agreement": "draw by agreement"
+  },
+  "errors": {
+    "FEN_INVALID_FORMAT": "The FEN must have 4 or 6 fields.",
+    "FEN_INVALID_PLACEMENT": "The piece placement in the FEN is invalid.",
+    "FEN_INVALID_TURN": "The side to move in the FEN must be \"w\" or \"b\".",
+    "FEN_INVALID_CASTLING": "The castling rights in the FEN are invalid.",
+    "FEN_INVALID_EN_PASSANT": "The en passant square in the FEN is invalid.",
+    "FEN_INVALID_COUNTERS": "The move counters in the FEN are invalid.",
+    "FEN_INVALID_KINGS": "Each side must have exactly one king.",
+    "FEN_PAWN_ON_BACK_RANK": "Pawns cannot stand on the first or last rank.",
+    "FEN_OPPONENT_IN_CHECK": "The side that just moved cannot be in check.",
+    "MOVE_INVALID_FORMAT": "That is not a valid move format. Use e.g. e4, Nf3, O-O or e2e4.",
+    "MOVE_ILLEGAL": "That move is not legal in this position.",
+    "GAME_OVER": "The game is over.",
+    "DRAW_OFFER_PENDING": "A draw offer is already pending.",
+    "DRAW_OFFER_LIMIT": "You have used all your draw offers for this game.",
+    "DRAW_OFFER_NONE": "There is no draw offer from your opponent to answer.",
+    "TIME_CONTROL_INVALID": "The time control is invalid."
+  },
+  "cli": {
+    "welcome": "Chess — two players on one terminal.",
+    "helpHint": "Type \"help\" for commands.",
+    "help": {
+      "move": "<move>        play a move: e4, Nf3, exd5, O-O, e8=Q or UCI e2e4",
+      "moves": "moves         list legal moves",
+      "board": "board         show the board",
+      "flip": "flip          rotate the board 180°",
+      "fen": "fen           show the position as FEN",
+      "draw": "draw          offer a draw (the side to move)",
+      "accept": "accept        accept the opponent's draw offer",
+      "decline": "decline       decline the opponent's draw offer",
+      "resign": "resign        the side to move resigns",
+      "lang": "lang vi|en    change language",
+      "quit": "quit          exit"
+    },
+    "toMove": "{{color}} to move.",
+    "check": "Check!",
+    "moveMade": "{{color}} played {{san}}.",
+    "legalMoves": "Legal moves ({{count}}): {{moves}}",
+    "clock": "Clock — White {{white}} | Black {{black}}",
+    "drawOffered": "{{color}} offers a draw. {{opponent}} can type \"accept\" or \"decline\" (or just move).",
+    "drawDeclined": "{{color}} declined the draw offer.",
+    "gameOver": "Game over: {{result}} ({{reason}}).",
+    "gameOverHint": "Type \"quit\" to exit.",
+    "langChanged": "Language: English.",
+    "unknownLanguage": "Unknown language. Available: vi, en.",
+    "flipped": "Board rotated.",
+    "bye": "Goodbye!",
+    "invalidTimeArg": "Invalid --time value. Use minutes+seconds, e.g. 5+3 or 10+0.",
+    "unknownArg": "Unknown option: {{arg}}"
+  }
+}

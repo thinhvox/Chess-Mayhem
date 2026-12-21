@@ -1,0 +1,72 @@
+{
+  "color": {
+    "w": "Trắng",
+    "b": "Đen"
+  },
+  "result": {
+    "whiteWins": "Trắng thắng",
+    "blackWins": "Đen thắng",
+    "draw": "Hòa"
+  },
+  "endReason": {
+    "checkmate": "chiếu hết",
+    "stalemate": "hết nước đi",
+    "insufficient_material": "không đủ quân để chiếu hết",
+    "threefold_repetition": "lặp lại thế cờ 3 lần",
+    "fifty_move_rule": "luật 50 nước",
+    "resignation": "đầu hàng",
+    "timeout": "hết giờ",
+    "timeout_vs_insufficient_material": "hết giờ nhưng đối thủ không đủ quân để chiếu hết",
+    "draw_agreement": "hai bên đồng ý hòa"
+  },
+  "errors": {
+    "FEN_INVALID_FORMAT": "FEN phải có 4 hoặc 6 trường.",
+    "FEN_INVALID_PLACEMENT": "Vị trí quân trong FEN không hợp lệ.",
+    "FEN_INVALID_TURN": "Bên đi trong FEN phải là \"w\" hoặc \"b\".",
+    "FEN_INVALID_CASTLING": "Quyền nhập thành trong FEN không hợp lệ.",
+    "FEN_INVALID_EN_PASSANT": "Ô bắt tốt qua đường trong FEN không hợp lệ.",
+    "FEN_INVALID_COUNTERS": "Bộ đếm nước đi trong FEN không hợp lệ.",
+    "FEN_INVALID_KINGS": "Mỗi bên phải có đúng một vua.",
+    "FEN_PAWN_ON_BACK_RANK": "Tốt không được đứng ở hàng đầu hoặc hàng cuối.",
+    "FEN_OPPONENT_IN_CHECK": "Bên vừa đi không thể đang bị chiếu.",
+    "MOVE_INVALID_FORMAT": "Định dạng nước đi không hợp lệ. Ví dụ: e4, Nf3, O-O hoặc e2e4.",
+    "MOVE_ILLEGAL": "Nước đi này không hợp lệ ở thế cờ hiện tại.",
+    "GAME_OVER": "Ván cờ đã kết thúc.",
+    "DRAW_OFFER_PENDING": "Đang có một lời xin hòa chờ trả lời.",
+    "DRAW_OFFER_LIMIT": "Bạn đã dùng hết số lần xin hòa trong ván này.",
+    "DRAW_OFFER_NONE": "Không có lời xin hòa nào của đối thủ để trả lời.",
+    "TIME_CONTROL_INVALID": "Thể thức thời gian không hợp lệ."
+  },
+  "cli": {
+    "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
+    "helpHint": "Gõ \"help\" để xem các lệnh.",
+    "help": {
+      "move": "<nước đi>     đi một nước: e4, Nf3, exd5, O-O, e8=Q hoặc UCI e2e4",
+      "moves": "moves         liệt kê các nước hợp lệ",
+      "board": "board         hiện bàn cờ",
+      "flip": "flip          xoay bàn cờ 180°",
+      "fen": "fen           hiện thế cờ dạng FEN",
+      "draw": "draw          xin hòa (bên đang đi)",
+      "accept": "accept        chấp nhận lời xin hòa của đối thủ",
+      "decline": "decline       từ chối lời xin hòa của đối thủ",
+      "resign": "resign        bên đang đi đầu hàng",
+      "lang": "lang vi|en    đổi ngôn ngữ",
+      "quit": "quit          thoát"
+    },
+    "toMove": "{{color}} đi.",
+    "check": "Chiếu!",
+    "moveMade": "{{color}} đi {{san}}.",
+    "legalMoves": "Nước hợp lệ ({{count}}): {{moves}}",
+    "clock": "Đồng hồ — Trắng {{white}} | Đen {{black}}",
+    "drawOffered": "{{color}} xin hòa. {{opponent}} có thể gõ \"accept\" hoặc \"decline\" (hoặc cứ đi tiếp).",
+    "drawDeclined": "{{color}} từ chối hòa.",
+    "gameOver": "Kết thúc: {{result}} ({{reason}}).",
+    "gameOverHint": "Gõ \"quit\" để thoát.",
+    "langChanged": "Ngôn ngữ: Tiếng Việt.",
+    "unknownLanguage": "Không có ngôn ngữ này. Có: vi, en.",
+    "flipped": "Đã xoay bàn cờ.",
+    "bye": "Tạm biệt!",
+    "invalidTimeArg": "Giá trị --time không hợp lệ. Dùng phút+giây, ví dụ 5+3 hoặc 10+0.",
+    "unknownArg": "Tuỳ chọn không hợp lệ: {{arg}}"
+  }
+}

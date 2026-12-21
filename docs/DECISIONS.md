@@ -40,11 +40,11 @@ Mỗi quyết định ghi theo mẫu bên dưới. Không xóa quyết định c
 - Lý do: Chủ dự án yêu cầu thay đổi. Đã sửa SPEC §12, §15, CLAUDE.md, LAWS.md.
 
 ---
-Các quyết định dưới đây là **Đề xuất** (2026-12-21), chi tiết trong `ARCHITECTURE.md`. Chờ chủ dự án duyệt trước khi code.
+Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **chủ dự án đã duyệt cùng ngày**; chi tiết trong `ARCHITECTURE.md`.
 
 ### D-005: TypeScript monorepo (npm workspaces), Node.js 24 LTS
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Bối cảnh: Engine luật phải dùng chung cho server (quyết định), client (gợi ý), AI và replay.
 - Quyết định: Một ngôn ngữ TypeScript strict; `packages/engine`, `packages/shared`, `packages/i18n`, `apps/server`, `apps/worker`, `apps/web`.
 - Lý do: Không viết luật hai lần; một người bảo trì được.
@@ -53,7 +53,7 @@ Các quyết định dưới đây là **Đề xuất** (2026-12-21), chi tiết
 
 ### D-006: Tự viết engine cờ, kiểm bằng perft
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Bối cảnh: Luật đặc biệt phải can thiệp vào sinh nước, an toàn vua, nhập thành, phong cấp, hòa.
 - Quyết định: Engine mailbox tự viết với pipeline có hook cho luật; chess.js chỉ làm oracle trong test.
 - Lý do: chess.js không mở rộng được cho luật; viết riêng cho phép tất định + versioning.
@@ -62,7 +62,7 @@ Các quyết định dưới đây là **Đề xuất** (2026-12-21), chi tiết
 
 ### D-007: PostgreSQL 17 + Drizzle ORM; pg-boss cho job nền; không Redis ở giai đoạn đầu
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Quyết định: Một Postgres cho dữ liệu, event log, hàng đợi job, full-text search.
 - Lý do: Ít dịch vụ nhất trên hạ tầng miễn phí; transaction mạnh cho event log.
 - Phương án khác đã xét: MongoDB; Redis + BullMQ.
@@ -70,7 +70,7 @@ Các quyết định dưới đây là **Đề xuất** (2026-12-21), chi tiết
 
 ### D-008: Realtime bằng Socket.IO + Match Actor trong bộ nhớ + event log ghi trước khi phát
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Quyết định: Mỗi trận một actor xử lý tuần tự; mọi sự kiện có `seq` unique trong `match_events`; lệnh có `clientActionId` + `expectedVersion`.
 - Lý do: Chống race, trùng, mất sự kiện; khôi phục sau crash bằng snapshot + event.
 - Phương án khác đã xét: `ws` thuần; trạng thái hoàn toàn trong DB với khoá hàng.
@@ -78,34 +78,57 @@ Các quyết định dưới đây là **Đề xuất** (2026-12-21), chi tiết
 
 ### D-009: Xác thực tự làm (username/mật khẩu, Argon2id, session server-side), khôi phục bằng mã khôi phục
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Lý do: SPEC §29 không cần OAuth, email tuỳ chọn; không phụ thuộc bên thứ ba.
 - Ảnh hưởng: Email khôi phục chỉ bật khi chủ dự án cấp SMTP miễn phí (Q-13).
 
 ### D-010: AI = search riêng trên engine luật; Stockfish native chỉ cho thế cờ không bị luật thay đổi nước đi
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Lý do: Stockfish không hiểu luật đặc biệt (Q-11). Chạy Stockfish như process riêng qua UCI.
 - Ảnh hưởng: AI Hard yếu hơn Stockfish khi luật hoạt động; cần ghi rõ độ không chắc chắn trong phân tích.
 
 ### D-011: React + Vite SPA, component bàn cờ tự viết, i18next
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Lý do: Cần overlay luật và accessibility đầy đủ; tránh chessground (GPL-3.0).
 
 ### D-012: Đóng gói Docker Compose; hosting chính đề xuất Oracle Cloud Always Free, dự phòng Render + Neon; chốt ở đầu M3
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Bối cảnh: Cần WebSocket lâu dài, đồng hồ server, Stockfish → cần máy không ngủ.
 - Lý do: Oracle A1 (2 OCPU / 12 GB sau đợt giảm 08/2026) là free-tier duy nhất đủ tài nguyên; Compose giúp chuyển nhà cung cấp dễ.
 - Ảnh hưởng: Cần chủ dự án tự đăng ký (có xác minh thẻ); rủi ro VM bị thu hồi khi idle → backup ngoài VM bắt buộc.
 
 ### D-013: CAPTCHA tự host ALTCHA; monitoring tự host (pino, prom-client, Uptime Kuma)
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Lý do: Miễn phí, không gửi dữ liệu người dùng cho bên thứ ba (SPEC §8, §97).
 
 ### D-014: Seed RNG của trận giữ bí mật tới khi trận kết thúc
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất
+- Trạng thái: Đã duyệt (2026-12-21)
 - Lý do: Chọn luật và phiếu ngẫu nhiên phải tái lập được cho replay nhưng không cho client đoán trước.
+
+### D-015: Giải quyết các điểm chưa rõ trong SRS
+- Ngày: 2026-12-21
+- Trạng thái: Đã duyệt
+- Quyết định (theo đề xuất trong SRS):
+  - Q-05: Có xin hòa / chấp nhận / từ chối; giới hạn số lần xin hòa; không xin hòa trong lúc vote.
+  - Q-07: Hết giờ mà đối thủ không đủ quân để chiếu hết → hòa (ngoại lệ FIDE).
+  - Q-08: Cả hai mất kết nối: hết giờ xử lý trước (thua do hết giờ, có cập nhật thống kê); chỉ huỷ khi hết 1 phút mà chưa ai hết giờ và chưa ai quay lại.
+  - Q-12: Admin tạo luật từ các khối hiệu ứng có sẵn (tham số hoá); luật cần logic mới phải qua developer + test.
+  - Q-13: Mã khôi phục (10 mã dùng 1 lần) cấp khi đăng ký; email tuỳ chọn qua adapter SMTP, mặc định tắt.
+  - Q-15: Mỗi người 1 phiếu, gửi là chốt, không đổi phiếu.
+  - Q-16: Chia sẻ phân tích công khai chỉ cho Basic và Advanced; Deep chỉ hai người chơi xem.
+  - Q-17: Dev + Test chạy local (Docker); Production trên VM free; Staging là Compose project riêng trên cùng VM (DB/secret riêng) khi đủ tài nguyên, hoặc chạy local.
+- Hoãn: Q-09 (xử thắng sớm khi đối thủ vắng lâu) — để sau; trong lúc chờ giữ đúng SPEC (chờ hết giờ).
+- Còn chờ duyệt: xử lý đồng hồ khi khôi phục sau sự cố server (ARCHITECTURE §6).
+
+### D-016: Hòa tự động khi lặp 3 lần và luật 50 nước (không cần người chơi "đòi hòa")
+- Ngày: 2026-12-21
+- Trạng thái: Đề xuất — đã cài trong engine M1, chờ chủ dự án xác nhận
+- Bối cảnh: Luật FIDE cho người chơi *đòi* hòa khi lặp 3 lần / 50 nước; chỉ tự động khi lặp 5 lần / 75 nước. SPEC chỉ ghi "draw conditions".
+- Quyết định: Engine kết thúc ván hòa **ngay** khi lặp 3 lần hoặc đủ 50 nước (như nhiều trang cờ online), đơn giản hơn cho người chơi và cho luật đặc biệt.
+- Phương án khác đã xét: Có nút "đòi hòa" + tự động ở 5 lần / 75 nước (đúng FIDE, thêm một nút và một trạng thái).
+- Ảnh hưởng: Nếu chủ dự án chọn phương án FIDE, cần đổi `Game` và tăng `ENGINE_VERSION`.
