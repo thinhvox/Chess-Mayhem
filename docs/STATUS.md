@@ -3,13 +3,13 @@
 Cập nhật lần cuối: 2026-12-21
 
 ## Giai đoạn hiện tại
-**Milestone 1 (engine cờ chuẩn + perft test): xong phần code và test tự động.** Chờ chủ dự án nghiệm thu.
+**Milestone 1 đã nghiệm thu (2026-12-21).** Đang ở bước đặc tả 10 luật đầu (`docs/LAWS.md`) — **chờ duyệt**, chưa code M2.
 
 ## Đã xong
 ### Giai đoạn 0
 - SRS v1.1, RTM, ARCHITECTURE đã duyệt (D-005 → D-015). Q-09 hoãn.
 
-### Milestone 1
+### Milestone 1 (đã nghiệm thu 2026-12-21; D-016 giữ hòa tự động, D-017 đồng hồ chạy sau nước đầu)
 - Monorepo npm workspaces, TypeScript strict, ESLint, Prettier, Vitest (`package.json`, `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`).
 - `packages/engine` (không có dependency runtime):
   - `src/core/constants.ts`, `position.ts` — bàn 0x88, make/unmake, kiểm tra ô bị tấn công
@@ -35,25 +35,26 @@ Cập nhật lần cuối: 2026-12-21
 - Chạy tay: chơi một ván qua CLI bằng tiếng Việt với đồng hồ 5+3 (Scholar's mate) — kết quả "Trắng thắng (chiếu hết)", đồng hồ cộng increment đúng.
 
 ## Đang làm
-- Chờ nghiệm thu M1 và quyết định D-016.
+- `docs/LAWS.md`: 10 luật đề xuất L-001 → L-010 (4 Common, 3 Uncommon, 2 Rare, 1 Very Rare) + quy tắc chung G-01 → G-10. Chờ duyệt.
 
 ## Câu hỏi mở
-- **D-016**: hòa tự động khi lặp 3 lần / 50 nước (đã cài) hay theo FIDE (đòi hòa, tự động ở 5 lần / 75 nước)?
-- **M3**: đồng hồ Trắng chạy ngay khi ván bắt đầu (cách engine hiện làm) hay chỉ bắt đầu sau nước đầu tiên (nhiều trang online làm vậy)?
+- Duyệt 10 luật trong LAWS.md, đặc biệt các quy tắc chung ★: G-03 (luật hạn chế không làm mất khả năng chiếu), G-05c (không đưa ra luật tạo chiếu hết ngay cho Trắng), G-08 (hòa khi đủ 300 lượt).
+- D-018: 30 giây cho nước đầu tiên, quá hạn thì huỷ ván.
 - Xử lý đồng hồ khi khôi phục sau sự cố server (ARCHITECTURE §6) — còn chờ duyệt.
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 
 ## Việc tiếp theo
-1. Đặc tả 5–10 luật đầu trong `docs/LAWS.md` → chờ duyệt.
-2. Milestone 2: Special Law Engine (registry, hook vào sinh nước, resolver, chọn luật có trọng số, vote, thời hạn, tối đa 4 luật) + property test.
+1. Chủ dự án duyệt LAWS.md (và D-018).
+2. Sửa engine theo D-017 (đồng hồ chạy sau nước đầu của mỗi bên) + D-018 nếu duyệt, tăng `ENGINE_VERSION` lên 0.2.0.
+3. Milestone 2: Special Law Engine (registry, hook vào sinh nước, resolver, chọn luật có trọng số, vote, thời hạn, tối đa 4 luật) + property test.
 3. Khi có repo GitHub (chủ dự án tạo): CI chạy `npm run check`.
 
 ## Milestone
 | # | Nội dung | Trạng thái |
 |---|----------|------------|
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
-| 1 | Engine cờ vua chuẩn + test | Code + test tự động pass; chờ nghiệm thu |
-| 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Chưa bắt đầu |
+| 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
+| 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đặc tả luật chờ duyệt; chưa code |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Chưa bắt đầu |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |

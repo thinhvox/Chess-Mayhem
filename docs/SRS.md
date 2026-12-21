@@ -59,7 +59,7 @@ Truy vết sang module / API / DB / milestone / test: `docs/RTM.md`.
 | FR-007 | Nhập thành hai phía, đủ điều kiện (vua/xe chưa đi, ô trống, không đi qua/vào ô bị chiếu, không đang bị chiếu) | §9 | Must | FR-004 | |
 | FR-008 | Bắt tốt qua đường, chỉ ở nước ngay sau khi tốt đối phương đi 2 ô | §9 | Must | FR-002 | |
 | FR-009 | Phong cấp tốt (Hậu/Xe/Tượng/Mã), người chơi chọn quân | §9 | Must | FR-002 | |
-| FR-010 | Hòa do lặp lại 3 lần, luật 50 nước, không đủ quân chiếu hết; (đề xuất) thêm lặp 5 lần và luật 75 nước tự động | §9 | Must | FR-002 | Xem Q-06 về key vị trí khi có luật |
+| FR-010 | Hòa **tự động** khi lặp lại 3 lần, đủ 50 nước, hoặc không đủ quân chiếu hết | §9 | Must | FR-002 | D-016 (đã duyệt); key vị trí khi có luật: Q-06 |
 | FR-011 | Xin hòa / chấp nhận / từ chối hòa; giới hạn số lần xin hòa; không xin hòa trong lúc vote | §9 ("draw conditions") | Must | FR-010 | Đã duyệt Q-05 (D-015) |
 | FR-012 | Đầu hàng (Resign): thua ngay | §9, §27 | Must | — | |
 | FR-013 | Hết giờ: thua ngay, không gia hạn; (theo luật FIDE) hòa nếu bên kia không đủ quân để chiếu hết | §9, §26 | Must | FR-201 | Ngoại lệ FIDE: đã duyệt Q-07 (D-015) |
@@ -108,7 +108,7 @@ Truy vết sang module / API / DB / milestone / test: `docs/RTM.md`.
 | ID | Yêu cầu | Mục SPEC | Ưu tiên | Phụ thuộc | Ghi chú |
 |----|---------|----------|---------|-----------|---------|
 | FR-200 | Ba chế độ: Chơi với bạn (phòng riêng), Ghép ngẫu nhiên, Đấu AI; cả ba đều có hệ thống luật đặc biệt | §22 | Must (phòng riêng) / Should (AI) / Could (ghép ngẫu nhiên) | FR-105 | |
-| FR-201 | Đồng hồ cờ: thời gian ban đầu + increment mỗi nước (cho phép increment 0); trạng thái đồng hồ do server quyết định | §9, §23, §26 | Must | — | |
+| FR-201 | Đồng hồ cờ: thời gian ban đầu + increment mỗi nước (cho phép increment 0); trạng thái đồng hồ do server quyết định; đồng hồ chỉ bắt đầu chạy sau nước đầu tiên của mỗi bên | §9, §23, §26 | Must | — | D-017 (đã duyệt); giới hạn nước đầu tiên: D-018 (đề xuất) |
 | FR-202 | Hết giờ là thua ngay, không gia hạn; server phát hiện hết giờ kể cả khi không có nước đi nào được gửi | §26 | Must | FR-201 | Timer phía server |
 | FR-203 | Chống thao túng đồng hồ qua request của client hoặc qua reconnect | §26, §77 | Must | FR-201 | |
 | FR-204 | Tạo phòng riêng, mã phòng ngẫu nhiên an toàn khó đoán, chia sẻ mã/link để vào | §23 | Must | — | ≥ 8 ký tự từ CSPRNG + rate limit thử mã |

@@ -67,7 +67,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 |--------|--------|-------------|---------|------------------|------|------------|
 | FR-100 | `eng/laws/effects` | — | — | M2 | T:u từng luật thay đổi tập nước hợp lệ | Chưa làm |
 | FR-101 | `eng/laws/registry`, `docs/LAWS.md` | — | `law_definitions` (M7) | M2 | T:u registry.test (schema đủ trường) | Chưa làm |
-| FR-102 | `eng/laws/catalog` | — | — | M2 (5–10), M6 (50) | T:u catalog.test (đếm, ID duy nhất, có VI/EN) | Chưa làm |
+| FR-102 | `eng/laws/catalog` | — | — | M2 (5–10), M6 (50) | T:u catalog.test (đếm, ID duy nhất, có VI/EN) | Đặc tả 10 luật đề xuất (LAWS.md), chờ duyệt |
 | FR-103 | `eng/laws/catalog` | — | — | M2 | T:u + T:sim không có trận kẹt | Chưa làm |
 | FR-104 | `eng/laws/registry` | — | — | M2 | T:u đăng ký luật giả trong test không sửa lõi | Chưa làm |
 | FR-105 | `eng/laws/schedule` | WS `vote:open` | `match_events` | M2, M3 | T:u vote mở đúng sau lượt 5,10,15… | Chưa làm |
@@ -101,7 +101,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
 | FR-200 | `srv/room`, `srv/matchmaking`, `srv/ai-match` | REST `/api/v1/rooms`, `/matchmaking`, `/ai-matches` | `matches.mode` | M3, M4, M6 | T:e mỗi chế độ có vote luật | Chưa làm |
-| FR-201 | `srv/clock`, `eng/core/clock` | WS `match:state.clock` | `matches.time_control` | M1 (logic), M3 | packages/engine/test/clock.test.ts, game.test.ts (clock) — logic thuần; đồng hồ server ở M3 | Backend (engine) — online chưa làm |
+| FR-201 | `srv/clock`, `eng/core/clock` | WS `match:state.clock` | `matches.time_control` | M1 (logic), M3 | packages/engine/test/clock.test.ts, game.test.ts (clock) — logic thuần; đồng hồ server ở M3 | Backend (engine, M1) — cần sửa theo D-017 (đồng hồ chạy sau nước đầu); online chưa làm |
 | FR-202 | `srv/clock` (timer server) | WS `match:ended` | `match_events` | M3 | T:i flag fall khi không có nước nào (fake timers) | Chưa làm |
 | FR-203 | `srv/clock` | — | — | M3 | T:i client gửi timestamp giả không ảnh hưởng; reconnect không reset đồng hồ | Chưa làm |
 | FR-204 | `srv/room` | REST `POST /rooms`, `POST /rooms/:code/join` | `rooms` | M3 | T:u entropy mã; T:i rate limit dò mã | Chưa làm |

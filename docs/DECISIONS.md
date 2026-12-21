@@ -127,8 +127,25 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
 
 ### D-016: Hòa tự động khi lặp 3 lần và luật 50 nước (không cần người chơi "đòi hòa")
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất — đã cài trong engine M1, chờ chủ dự án xác nhận
+- Trạng thái: Đã duyệt (2026-12-21) — giữ hòa tự động như đã cài ở M1
 - Bối cảnh: Luật FIDE cho người chơi *đòi* hòa khi lặp 3 lần / 50 nước; chỉ tự động khi lặp 5 lần / 75 nước. SPEC chỉ ghi "draw conditions".
 - Quyết định: Engine kết thúc ván hòa **ngay** khi lặp 3 lần hoặc đủ 50 nước (như nhiều trang cờ online), đơn giản hơn cho người chơi và cho luật đặc biệt.
 - Phương án khác đã xét: Có nút "đòi hòa" + tự động ở 5 lần / 75 nước (đúng FIDE, thêm một nút và một trạng thái).
 - Ảnh hưởng: Nếu chủ dự án chọn phương án FIDE, cần đổi `Game` và tăng `ENGINE_VERSION`.
+
+### D-017: Đồng hồ chỉ bắt đầu chạy sau nước đi đầu tiên của mỗi bên
+- Ngày: 2026-12-21
+- Trạng thái: Đã duyệt
+- Bối cảnh: Engine M1 cho đồng hồ Trắng chạy ngay khi ván bắt đầu.
+- Quyết định: Nước đi đầu tiên của Trắng và nước đi đầu tiên của Đen không bị trừ thời gian. Đồng hồ chỉ bắt đầu chạy (cho Trắng) sau khi Đen đã đi nước đầu tiên. Increment cũng chỉ bắt đầu cộng từ lúc đó.
+- Lý do: Người chơi kịp vào phòng/tải trang mà không mất giờ (như nhiều trang cờ online).
+- Ảnh hưởng:
+  - Phải sửa `Game` / `clock` trong engine và tăng `ENGINE_VERSION` (0.1.0 → 0.2.0). Chưa sửa; sẽ làm cùng M2 (hoặc đầu M3).
+  - Rủi ro: khi chưa có đồng hồ, một người có thể không đi nước đầu tiên mãi. Cần một giới hạn thời gian cho nước đầu tiên — xem D-018.
+  - Vote luật đầu tiên diễn ra sau lượt 5 nên không bị ảnh hưởng.
+
+### D-018: Giới hạn thời gian cho nước đi đầu tiên (đi kèm D-017)
+- Ngày: 2026-12-21
+- Trạng thái: Đề xuất — chờ chủ dự án duyệt
+- Đề xuất: Mỗi bên có 30 giây (Admin chỉnh được) để đi nước đầu tiên. Quá hạn → **huỷ ván** (không tính thắng/thua/hòa, lịch sử ghi "đã huỷ"), giống cách huỷ ván ở FR-212.
+- Phương án khác: xử thua người không đi (bất lợi khi người đó mất mạng lúc vào phòng).
