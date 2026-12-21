@@ -67,7 +67,8 @@
     "STALE_VERSION": "Bàn cờ đã thay đổi trước khi nước đi của bạn tới server. Hãy xem lại thế cờ rồi đi lại.",
     "CONTROL_LOST": "Trận này đang được điều khiển từ thiết bị khác.",
     "RECOVERY_NOT_PENDING": "Hiện không có gì để chọn.",
-    "RECOVERY_PENDING": "Trận đang tạm dừng sau sự cố server: cả hai người chơi cần chọn tiếp tục."
+    "RECOVERY_PENDING": "Trận đang tạm dừng sau sự cố server: cả hai người chơi cần chọn tiếp tục.",
+    "NETWORK": "Không kết nối được tới server. Kiểm tra mạng rồi thử lại."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
@@ -166,6 +167,151 @@
     "L-010": {
       "name": "Vua Chiếm Đỉnh",
       "description": "Bên nào đưa vua lên một trong 4 ô trung tâm (d4, e4, d5, e5) thì thắng ngay."
+    }
+  },
+  "web": {
+    "appName": "Chess Mayhem",
+    "loading": "Đang tải…",
+    "notFound": "Không tìm thấy trang.",
+    "language": "Ngôn ngữ",
+    "languageNames": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "nav": {
+      "lobby": "Sảnh",
+      "logout": "Đăng xuất",
+      "signedInAs": "Đang đăng nhập: {{username}}"
+    },
+    "auth": {
+      "loginTitle": "Đăng nhập",
+      "registerTitle": "Tạo tài khoản",
+      "username": "Tên đăng nhập",
+      "password": "Mật khẩu",
+      "login": "Đăng nhập",
+      "register": "Tạo tài khoản",
+      "toRegister": "Chưa có tài khoản? Tạo mới",
+      "toLogin": "Đã có tài khoản? Đăng nhập",
+      "usernameHint": "3–20 ký tự: chữ không dấu, số, dấu _",
+      "passwordHint": "Ít nhất 8 ký tự"
+    },
+    "lobby": {
+      "createTitle": "Tạo phòng riêng",
+      "timeControl": "Thời gian",
+      "preset": "{{minutes}} phút + {{seconds}} giây",
+      "color": "Bạn cầm quân",
+      "colorWhite": "Trắng",
+      "colorBlack": "Đen",
+      "colorRandom": "Ngẫu nhiên",
+      "laws": "Chơi với luật đặc biệt (vote sau mỗi 5 lượt)",
+      "create": "Tạo phòng",
+      "joinTitle": "Vào phòng",
+      "code": "Mã phòng",
+      "codeHint": "8 ký tự, do bạn của bạn gửi",
+      "join": "Vào phòng"
+    },
+    "room": {
+      "title": "Đang chờ đối thủ",
+      "code": "Mã phòng",
+      "share": "Gửi link hoặc mã này cho đối thủ:",
+      "copy": "Chép link",
+      "copied": "Đã chép",
+      "expires": "Phòng hết hạn lúc {{time}}.",
+      "details": "{{minutes}} phút + {{seconds}} giây · {{laws}}",
+      "lawsOn": "có luật đặc biệt",
+      "lawsOff": "không có luật đặc biệt",
+      "joining": "Đang vào phòng…"
+    },
+    "match": {
+      "you": "(bạn)",
+      "online": "đang kết nối",
+      "offline": "mất kết nối",
+      "toMove": "{{color}} đi",
+      "yourTurn": "Đến lượt bạn",
+      "waitingFirstMove": "{{color}} cần đi nước đầu: còn {{seconds}} giây",
+      "check": "Chiếu!",
+      "resign": "Đầu hàng",
+      "resignConfirm": "Chắc chắn đầu hàng?",
+      "confirm": "Đồng ý",
+      "cancel": "Thôi",
+      "offerDraw": "Đề nghị hòa",
+      "drawOfferSent": "Đã đề nghị hòa",
+      "drawOfferedBy": "{{name}} đề nghị hòa",
+      "accept": "Đồng ý",
+      "decline": "Từ chối",
+      "moves": "Nước đi",
+      "noMoves": "Chưa có nước đi",
+      "controlLost": "Trận này đang được điều khiển trên một thiết bị khác của bạn.",
+      "takeControl": "Chơi trên thiết bị này",
+      "reconnecting": "Mất kết nối, đang kết nối lại…",
+      "backToLobby": "Về sảnh",
+      "outage": "Đã khôi phục sau sự cố server (ngừng {{seconds}} giây). Thời gian ngừng không bị trừ vào đồng hồ của ai.",
+      "flip": "Lật bàn cờ",
+      "voting": "Đang vote luật đặc biệt"
+    },
+    "result": {
+      "finished": "{{result}} — {{reason}}",
+      "cancelled": "Trận bị huỷ: {{reason}}"
+    },
+    "cancel": {
+      "aborted": "một bên không đi nước đầu kịp",
+      "abandoned": "cả hai người chơi rời trận quá lâu",
+      "recovery_declined": "không tiếp tục sau sự cố server"
+    },
+    "vote": {
+      "title": "Chọn luật đặc biệt (sau lượt {{round}})",
+      "timeLeft": "Còn {{seconds}} giây",
+      "choose": "Chọn",
+      "yourVote": "bạn chọn",
+      "opponentVote": "{{name}} chọn",
+      "waiting": "Đang chờ {{name}}…",
+      "random": "Nếu không chọn kịp, hệ thống sẽ chọn ngẫu nhiên giúp bạn."
+    },
+    "laws": {
+      "title": "Luật đặc biệt",
+      "none": "Chưa có luật đặc biệt nào.",
+      "remaining": "còn {{rounds}} lượt",
+      "pending": "Có hiệu lực sau lượt {{round}}"
+    },
+    "notice": {
+      "vote_started": "Vote luật đặc biệt: chọn 1 trong 4 luật.",
+      "vote_random": "{{color}} không vote kịp: chọn ngẫu nhiên {{law}}.",
+      "law_announced": "{{law}} thắng vote, có hiệu lực sau lượt {{round}}.",
+      "law_activated": "{{law}} có hiệu lực trong {{rounds}} lượt.",
+      "law_expired": "{{law}} đã hết hạn.",
+      "law_cancelled": "{{law}} bị huỷ vì sẽ làm ván kết thúc ngay.",
+      "vote_skipped": "Lần này không vote (hiện không thể thêm luật).",
+      "draw_declined": "Đề nghị hòa bị từ chối.",
+      "left": "{{name}} mất kết nối.",
+      "back": "{{name}} đã kết nối lại."
+    },
+    "recovery": {
+      "title": "Server vừa gặp sự cố",
+      "body": "Server đã ngừng {{minutes}} phút. Hai người chơi chọn tiếp tục hay không; nếu không, trận bị huỷ và không tính kết quả.",
+      "continue": "Tiếp tục trận",
+      "cancelMatch": "Huỷ trận",
+      "waiting": "Đang chờ đối thủ chọn…",
+      "timeLeft": "Còn {{seconds}} giây để chọn"
+    },
+    "pieces": {
+      "wk": "vua trắng",
+      "wq": "hậu trắng",
+      "wr": "xe trắng",
+      "wb": "tượng trắng",
+      "wn": "mã trắng",
+      "wp": "tốt trắng",
+      "bk": "vua đen",
+      "bq": "hậu đen",
+      "br": "xe đen",
+      "bb": "tượng đen",
+      "bn": "mã đen",
+      "bp": "tốt đen"
+    },
+    "board": {
+      "label": "Bàn cờ",
+      "square": "{{square}}, {{piece}}",
+      "empty": "{{square}}, trống",
+      "promotion": "Phong cấp thành"
     }
   }
 }

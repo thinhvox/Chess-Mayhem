@@ -13,7 +13,7 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p apps/web/tsconfig.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -21,7 +21,9 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run i18n:check && npm test",
     "cli": "tsx apps/cli/src/main.ts",
     "test:property": "cd packages/engine && node --import tsx scripts/law-property.ts 10000 1 votes && node --import tsx scripts/law-property.ts 10000 100001 combo",
-    "server": "npm run start -w @chess/server"
+    "server": "npm run start -w @chess/server",
+    "web": "npm run dev -w @chess/web",
+    "build:web": "npm run build -w @chess/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -12,7 +12,7 @@ Cập nhật lần cuối: 2026-12-21
 | M3.2 server, DB, auth | **Xong** | `apps/server`, `docker-compose.yml` (db), CI có Postgres |
 | M3.3 phòng, Match Actor, Socket.IO, timer | **Xong** | `src/match/`, `src/rooms/`, `src/realtime/` |
 | M3.4 reconnect, presence, khôi phục sau restart | **Xong** | actor + `heartbeat.ts` + `recoverAll` |
-| M3.5 web | Chưa | |
+| M3.5 web | **Xong (chưa chạy thử tay trên trình duyệt)** | `apps/web` |
 | M3.6 E2E, client ác ý, Docker Compose đủ | Chưa | |
 
 ## Đã xong
@@ -79,11 +79,12 @@ Cập nhật lần cuối: 2026-12-21
   - Khôi phục sau restart (FR-214, P-01): server ghi heartbeat mỗi 5 s vào `system_settings` (migration `0001`). Lúc khởi động, **trước khi** ghi heartbeat mới: nạp mọi trận `active` từ log, thời gian ngừng = giờ khởi động − heartbeat cuối. Actor chạy trên "giờ trận" = giờ server − tổng thời gian ngừng/tạm dừng, nên đồng hồ, hạn vote, hạn nước đầu không bị trừ. Ngừng > 10 phút → hỏi hai người (`match:recovery-choice`), **cả hai** phải chọn tiếp tục trong 60 s, một người từ chối hoặc hết 60 s → huỷ (`recovery_declined`); thời gian hỏi cũng không bị trừ; crash lần nữa trong lúc hỏi → hỏi lại, phần đã hỏi vẫn không bị trừ. Sau restart không ai quay lại → huỷ sau 60 s. Sự kiện log mới: `presence`, `recovered`, `recovery_choice`, `recovery_resolved`, `cancelled`.
   - Tắt server: `preClose` chờ hàng đợi các actor xong rồi mới đóng WebSocket (sửa lỗi treo khi tắt và lỗi ghi vào DB đã đóng).
   - Test: `presence.test.ts` (7), `recovery.test.ts` (7, hai instance server dùng chung DB, đồng hồ giả: thời gian ngừng/hỏi không bị trừ chính xác tới ms), `restart.process.test.ts` (1, **process server thật bị SIGKILL giữa ván**, process mới khôi phục, đồng hồ không bị trừ thời gian ngừng, chơi tiếp tới hết ván). Đã kiểm độ nhạy: bỏ phần bù thời gian ngừng → 3 test đỏ.
+- **M3.5 (2026-12-22):** `apps/web` — React 19 + Vite 8, router theo hash (`#/login`, `#/register`, `#/` sảnh, `#/room/CODE` chủ phòng chờ, `#/join/CODE` link mời, `#/match/ID`). Bàn cờ tự viết (Unicode, click hoặc kéo thả, phong cấp, lật bàn, nhãn cho trình đọc màn hình), đồng hồ đếm ngược từ số liệu server, khung vote (phiếu công khai), bảng luật đang/sắp có hiệu lực, danh sách nước đi, xin hòa/đầu hàng, kết quả, hộp thoại khôi phục P-01, banner mất kết nối/mất quyền điều khiển/đã khôi phục, thông báo luật. i18n dùng chung `packages/i18n` qua i18next (khoá `web.*`, VI/EN, lưu lựa chọn). ESLint cấm chữ viết thẳng trong JSX và `dangerouslySetInnerHTML` (đã kiểm luật bắt lỗi thật). `npm run web` (dev, proxy tới server :3000), `npm run build:web` (bundle 457 KB, gzip 142 KB). Test: `apps/web/test` (21 test: ghép trạng thái/seq nhảy cóc, đồng hồ, FEN, router, bàn cờ click/kéo thả/phong cấp, vote, đổi ngôn ngữ, thông báo).
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật, sau M3.4)
+## Kết quả test gần nhất (đã chạy thật, sau M3.5)
 - Ngày: 2026-12-21, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2.
-- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · i18n 135 khoá · **20 file test, 292 test pass, 0 fail** (cần Postgres đang chạy: `docker compose up -d db`). Test server (56) chạy thêm 2 lần liên tiếp đều xanh.
+- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · i18n 251 khoá · **22 file test, 313 test pass, 0 fail** (cần Postgres đang chạy: `docker compose up -d db`). Test server (56) chạy thêm 2 lần liên tiếp đều xanh.
   - M3.2 thêm `apps/server/test/auth.test.ts` (17 test: migration, không có cột rating, healthz, 404, JSON hỏng, body quá lớn, CSRF, đăng ký, cookie HttpOnly, hash Argon2id, tên trùng khác hoa thường, body sai, phiên giả, logout thu hồi, phiên hết hạn 30 ngày, rate limit đăng ký, đăng nhập đổi token, sai mật khẩu = không có user, khoá tài khoản 15 phút, log không chứa mật khẩu/token).
   - M3.1 thêm `replay.test.ts` (9 test: khôi phục ván có đồng hồ, xin hòa, đầu hàng, hết giờ, vote hết hạn, mọi tiền tố của ván có luật; log sai → lỗi; snapshot không lộ seed) và `shared.test.ts` (9 test schema + mã lỗi có bản dịch).
   - Perft 7 vị trí chuẩn và đối chiếu 100 ván với chess.js vẫn khớp hoàn toàn.
@@ -97,7 +98,7 @@ Cập nhật lần cuối: 2026-12-21
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- M3.5: `apps/web` (React + Vite): đăng nhập/đăng ký, tạo/vào phòng, bàn cờ, đồng hồ, vote, bảng luật, VI/EN. Xem bảng tiến độ M3 ở đầu file.
+- M3.6: chạy thử tay web + server (`npm run server` + `npm run web`, mở 2 trình duyệt), E2E Playwright (2 trình duyệt chơi hết ván có vote, ngắt mạng), Dockerfile server + Caddy phục vụ `apps/web/dist` ở `localhost:8080`, `docker compose up` đủ 3 service, cập nhật DEPENDENCIES (gói web) và tài liệu.
 
 ## Câu hỏi mở
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
@@ -114,7 +115,7 @@ Cập nhật lần cuối: 2026-12-21
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
-| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1–M3.4 xong) |
+| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1–M3.5 xong, còn M3.6) |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |

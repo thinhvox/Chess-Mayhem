@@ -67,7 +67,8 @@
     "STALE_VERSION": "The board changed before your move arrived. Please check the position and try again.",
     "CONTROL_LOST": "This match is now controlled from another device.",
     "RECOVERY_NOT_PENDING": "There is nothing to choose now.",
-    "RECOVERY_PENDING": "The match is paused after a server fault: both players must choose to continue."
+    "RECOVERY_PENDING": "The match is paused after a server fault: both players must choose to continue.",
+    "NETWORK": "Cannot reach the server. Check your connection and try again."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",
@@ -166,6 +167,151 @@
     "L-010": {
       "name": "King of the Hill",
       "description": "The first side to bring its king onto one of the four centre squares (d4, e4, d5, e5) wins immediately."
+    }
+  },
+  "web": {
+    "appName": "Chess Mayhem",
+    "loading": "Loading…",
+    "notFound": "Page not found.",
+    "language": "Language",
+    "languageNames": {
+      "vi": "Tiếng Việt",
+      "en": "English"
+    },
+    "nav": {
+      "lobby": "Lobby",
+      "logout": "Log out",
+      "signedInAs": "Signed in as {{username}}"
+    },
+    "auth": {
+      "loginTitle": "Log in",
+      "registerTitle": "Create an account",
+      "username": "Username",
+      "password": "Password",
+      "login": "Log in",
+      "register": "Create account",
+      "toRegister": "No account yet? Create one",
+      "toLogin": "Already have an account? Log in",
+      "usernameHint": "3–20 characters: letters without accents, digits, _",
+      "passwordHint": "At least 8 characters"
+    },
+    "lobby": {
+      "createTitle": "Create a private room",
+      "timeControl": "Time control",
+      "preset": "{{minutes}} min + {{seconds}} s",
+      "color": "Your colour",
+      "colorWhite": "White",
+      "colorBlack": "Black",
+      "colorRandom": "Random",
+      "laws": "Play with special laws (a vote every 5 rounds)",
+      "create": "Create room",
+      "joinTitle": "Join a room",
+      "code": "Room code",
+      "codeHint": "8 characters, from your friend",
+      "join": "Join"
+    },
+    "room": {
+      "title": "Waiting for your opponent",
+      "code": "Room code",
+      "share": "Send this link or code to your opponent:",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "expires": "The room expires at {{time}}.",
+      "details": "{{minutes}} min + {{seconds}} s · {{laws}}",
+      "lawsOn": "special laws on",
+      "lawsOff": "no special laws",
+      "joining": "Joining the room…"
+    },
+    "match": {
+      "you": "(you)",
+      "online": "online",
+      "offline": "offline",
+      "toMove": "{{color}} to move",
+      "yourTurn": "Your move",
+      "waitingFirstMove": "{{color}} must make a first move: {{seconds}} s left",
+      "check": "Check!",
+      "resign": "Resign",
+      "resignConfirm": "Really resign?",
+      "confirm": "Yes",
+      "cancel": "No",
+      "offerDraw": "Offer a draw",
+      "drawOfferSent": "Draw offered",
+      "drawOfferedBy": "{{name}} offers a draw",
+      "accept": "Accept",
+      "decline": "Decline",
+      "moves": "Moves",
+      "noMoves": "No moves yet",
+      "controlLost": "This match is now controlled from another device of yours.",
+      "takeControl": "Play on this device",
+      "reconnecting": "Connection lost, reconnecting…",
+      "backToLobby": "Back to the lobby",
+      "outage": "Recovered after a server fault ({{seconds}} s down). The downtime was not taken from anyone's clock.",
+      "flip": "Flip board",
+      "voting": "Special-law vote in progress"
+    },
+    "result": {
+      "finished": "{{result}} — {{reason}}",
+      "cancelled": "Match cancelled: {{reason}}"
+    },
+    "cancel": {
+      "aborted": "a player did not make their first move in time",
+      "abandoned": "both players left for too long",
+      "recovery_declined": "not continued after a server fault"
+    },
+    "vote": {
+      "title": "Choose a special law (after round {{round}})",
+      "timeLeft": "{{seconds}} s left",
+      "choose": "Vote",
+      "yourVote": "your vote",
+      "opponentVote": "{{name}}'s vote",
+      "waiting": "Waiting for {{name}}…",
+      "random": "If you do not vote in time, a law is chosen for you at random."
+    },
+    "laws": {
+      "title": "Special laws",
+      "none": "No special law is active.",
+      "remaining": "{{rounds}} rounds left",
+      "pending": "Takes effect after round {{round}}"
+    },
+    "notice": {
+      "vote_started": "Special-law vote: choose one of 4 laws.",
+      "vote_random": "{{color}} did not vote in time: {{law}} was chosen at random.",
+      "law_announced": "{{law}} won the vote and takes effect after round {{round}}.",
+      "law_activated": "{{law}} is now in force for {{rounds}} rounds.",
+      "law_expired": "{{law}} has expired.",
+      "law_cancelled": "{{law}} was cancelled: it would have ended the game at once.",
+      "vote_skipped": "No vote this time (no law can be added now).",
+      "draw_declined": "The draw offer was declined.",
+      "left": "{{name}} lost connection.",
+      "back": "{{name}} is back."
+    },
+    "recovery": {
+      "title": "The server had a fault",
+      "body": "The server was down for {{minutes}} min. Both players choose whether to continue; if not, the match is cancelled without a result.",
+      "continue": "Continue the match",
+      "cancelMatch": "Cancel the match",
+      "waiting": "Waiting for your opponent to choose…",
+      "timeLeft": "{{seconds}} s to choose"
+    },
+    "pieces": {
+      "wk": "white king",
+      "wq": "white queen",
+      "wr": "white rook",
+      "wb": "white bishop",
+      "wn": "white knight",
+      "wp": "white pawn",
+      "bk": "black king",
+      "bq": "black queen",
+      "br": "black rook",
+      "bb": "black bishop",
+      "bn": "black knight",
+      "bp": "black pawn"
+    },
+    "board": {
+      "label": "Chess board",
+      "square": "{{square}}, {{piece}}",
+      "empty": "{{square}}, empty",
+      "promotion": "Promote to"
     }
   }
 }
