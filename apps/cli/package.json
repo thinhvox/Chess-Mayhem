@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@chess/engine": "0.1.0",
-    "@chess/i18n": "0.1.0"
+    "@chess/engine": "*",
+    "@chess/i18n": "*"
   }
 }
