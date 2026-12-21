@@ -66,7 +66,7 @@ Cập nhật lần cuối: 2026-12-21
 1. Chủ dự án duyệt kế hoạch M3 (`docs/PLAN-M3.md`).
 2. Code M3 theo các bước M3.1 → M3.6 trong kế hoạch, chạy local bằng Docker Compose.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
-3. Khi có repo GitHub (chủ dự án tạo): CI chạy `npm run check`.
+
 
 ## Milestone
 | # | Nội dung | Trạng thái |
@@ -89,7 +89,12 @@ Cập nhật lần cuối: 2026-12-21
 - Luật không có trạng thái riêng (cả 10 luật), nên khoá lặp thế cờ chỉ cần thêm danh sách ID luật đang hoạt động.
 
 ## Môi trường máy dev
-Node v24.22.1, npm 11.19.1, Docker 29.9.2, Git 2.56. Repo chưa có remote.
+Node v24.22.1, npm 11.19.1, Docker 29.9.2, Git 2.56.
+
+## Repo và CI
+- Remote: GitHub `thinhvox/Chess-Mayhem` (private), nhánh `main`. Push sau mỗi milestone.
+- GitHub Actions `.github/workflows/ci.yml`: `npm ci` + `npm run check` (Node 24, Ubuntu) cho mỗi push lên `main` và mỗi pull request.
+- Property test lớn (`npm run test:property`) chỉ chạy khi bấm tay: Actions → CI → Run workflow → tick "property". Lý do: tiết kiệm phút miễn phí (repo private trên gói Free có 2.000 phút/tháng).
 
 ## Bug đã biết
 - Chưa có bug mở. Bug tìm thấy và đã sửa trong M2: sự kiện `law_expired` ghi `ply` lệch 1; CLI in trạng thái 2 lần khi luật hết hạn.

@@ -1,0 +1,49 @@
+# CI: chạy `npm run check` (typecheck, ESLint, Prettier, i18n, toàn bộ test) cho mỗi push và PR.
+# Property test lớn (2 × 10 000 ván, vài phút) chỉ chạy khi bấm tay (Actions → CI → Run workflow)
+# để không tốn phút miễn phí của GitHub Actions cho repo private.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      property:
+        description: 'Chạy thêm property test lớn (npm run test:property)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+  property:
+    if: github.event_name == 'workflow_dispatch' && inputs.property
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run test:property

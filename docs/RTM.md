@@ -281,7 +281,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | NFR-072 | Grafana / dashboard | — | — | M7 | Review | Chưa làm |
 | NFR-073 | `wrk/*` cron | — | — | M7 | T:i | Chưa làm |
 | NFR-080 | `.env.*`, Compose profiles | — | DB riêng mỗi môi trường | M1 dev/test, M3 prod | Review cấu hình prod | Chưa làm |
-| NFR-081 | `.github/workflows` | — | — | M1 (khi có remote GitHub) | CI xanh | Chưa làm |
+| NFR-081 | `.github/workflows` | — | — | M1 (khi có remote GitHub) | `.github/workflows/ci.yml` (npm ci + npm run check mỗi push/PR) | Đã cài (2026-12-21) — chờ lần chạy đầu tiên trên GitHub |
 | NFR-082 | `CHANGELOG.md`, `ops/deploy` | `/healthz` | — | M3 | Diễn tập rollback | Chưa làm |
 | NFR-083 | ESLint, Prettier, `tsconfig` strict | — | — | M1 | `npm run check` (tsc strict, ESLint, Prettier) | Đã áp dụng cho code M1 (chưa có CI) |
 | NFR-084 | `docs/` | — | — | Mọi M | Review cuối mỗi M | Đang làm |
