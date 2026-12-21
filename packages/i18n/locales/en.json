@@ -6,7 +6,8 @@
   "result": {
     "whiteWins": "White wins",
     "blackWins": "Black wins",
-    "draw": "Draw"
+    "draw": "Draw",
+    "aborted": "Game aborted"
   },
   "endReason": {
     "checkmate": "checkmate",
@@ -17,7 +18,8 @@
     "resignation": "resignation",
     "timeout": "time out",
     "timeout_vs_insufficient_material": "time out, but the opponent cannot checkmate",
-    "draw_agreement": "draw by agreement"
+    "draw_agreement": "draw by agreement",
+    "first_move_timeout": "a player did not make their first move in time"
   },
   "errors": {
     "FEN_INVALID_FORMAT": "The FEN must have 4 or 6 fields.",

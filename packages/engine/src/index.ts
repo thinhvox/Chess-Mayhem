@@ -2,6 +2,7 @@ export { ENGINE_VERSION } from './version.js';
 export { ENGINE_ERROR_CODES, EngineError, type EngineErrorCode } from './core/errors.js';
 export { START_FEN, parseFen, toFen } from './core/fen.js';
 export {
+  DEFAULT_FIRST_MOVE_TIMEOUT_MS,
   Game,
   type ActionResult,
   type EndReason,

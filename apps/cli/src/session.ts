@@ -190,7 +190,9 @@ export class CliSession {
           ? 'result.whiteWins'
           : result === '0-1'
             ? 'result.blackWins'
-            : 'result.draw';
+            : result === '*'
+              ? 'result.aborted'
+              : 'result.draw';
       lines.push(
         this.t('cli.gameOver', {
           result: this.t(resultKey),

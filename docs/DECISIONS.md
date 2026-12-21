@@ -135,17 +135,43 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
 
 ### D-017: Đồng hồ chỉ bắt đầu chạy sau nước đi đầu tiên của mỗi bên
 - Ngày: 2026-12-21
-- Trạng thái: Đã duyệt
+- Trạng thái: Đã duyệt — đã cài trong engine 0.2.0
 - Bối cảnh: Engine M1 cho đồng hồ Trắng chạy ngay khi ván bắt đầu.
 - Quyết định: Nước đi đầu tiên của Trắng và nước đi đầu tiên của Đen không bị trừ thời gian. Đồng hồ chỉ bắt đầu chạy (cho Trắng) sau khi Đen đã đi nước đầu tiên. Increment cũng chỉ bắt đầu cộng từ lúc đó.
 - Lý do: Người chơi kịp vào phòng/tải trang mà không mất giờ (như nhiều trang cờ online).
 - Ảnh hưởng:
-  - Phải sửa `Game` / `clock` trong engine và tăng `ENGINE_VERSION` (0.1.0 → 0.2.0). Chưa sửa; sẽ làm cùng M2 (hoặc đầu M3).
+  - Đã sửa `Game` và tăng `ENGINE_VERSION` 0.1.0 → 0.2.0. Ván bắt đầu với Đen đi trước (từ FEN) cũng theo cùng quy tắc: đồng hồ chạy sau khi cả hai bên đã đi nước đầu.
   - Rủi ro: khi chưa có đồng hồ, một người có thể không đi nước đầu tiên mãi. Cần một giới hạn thời gian cho nước đầu tiên — xem D-018.
   - Vote luật đầu tiên diễn ra sau lượt 5 nên không bị ảnh hưởng.
 
 ### D-018: Giới hạn thời gian cho nước đi đầu tiên (đi kèm D-017)
 - Ngày: 2026-12-21
-- Trạng thái: Đề xuất — chờ chủ dự án duyệt
+- Trạng thái: Đã duyệt (2026-12-21) — đã cài trong engine 0.2.0
 - Đề xuất: Mỗi bên có 30 giây (Admin chỉnh được) để đi nước đầu tiên. Quá hạn → **huỷ ván** (không tính thắng/thua/hòa, lịch sử ghi "đã huỷ"), giống cách huỷ ván ở FR-212.
 - Phương án khác: xử thua người không đi (bất lợi khi người đó mất mạng lúc vào phòng).
+- Cài đặt: áp dụng cho ván có đồng hồ. Kết quả ván huỷ là `*`, lý do `first_move_timeout`. Giới hạn chỉnh được qua tuỳ chọn `firstMoveTimeoutMs` (Admin cấu hình ở M7), `null` để tắt. Ván không đồng hồ không có giới hạn này.
+
+### D-019: Luật mới luôn bắt đầu ở lượt Trắng — đánh giá lợi thế và đề xuất cân bằng
+- Ngày: 2026-12-21
+- Trạng thái: **Đề xuất — chờ chủ dự án duyệt.** M2 đang cài đúng quy tắc đã duyệt (kích hoạt ngay, G-01).
+- Bối cảnh: Vote diễn ra sau nước của Đen kết thúc lượt 5, 10, 15… nên luật mới luôn có hiệu lực khi **Trắng** sắp đi. Hai bên có cùng số nước đi trong thời gian luật hoạt động (G-01).
+- Đánh giá:
+  - **Có lợi thế cho Trắng, và lợi thế này lặp lại ở mọi lần vote.**
+    - Nước cuối của Đen trước vote được đi khi chưa biết luật nào sẽ thắng.
+    - Trắng đi ngay sau khi biết luật, nên Trắng là bên **đầu tiên** khai thác cơ hội mà luật vừa tạo ra. Ví dụ: L-007 tạo nước ăn ngang, L-005 tạo nước ăn hoặc đòn đôi bằng bước lạc đà, L-009 tạo nước ăn qua mép, L-010 cho Trắng đi trước trong cuộc đua lên trung tâm.
+    - Đen chỉ được phản ứng sau, khi Trắng có thể đã ăn quân.
+  - Bù lại, Đen là bên đi nước cuối cùng khi luật còn hiệu lực. Nhưng lúc hết hạn hai bên đều biết trước, nên điểm này bù được ít.
+  - Mức độ phụ thuộc sức mạnh luật: nhỏ với luật Common (1–2 tốt thêm nước đi), lớn với L-009 (sức mạnh 4) và L-010 (sức mạnh 5).
+  - G-05b, G-05c và điều kiện khoảng cách của L-010 đã chặn trường hợp nặng nhất (Trắng thắng ngay). Chúng **không** chặn được việc Trắng ăn quân ngay nhờ luật.
+  - Chưa đo được bằng số: cần AI (M4) tự đấu. Đề xuất ở M4: chạy 1.000 ván AI–AI có luật và 1.000 ván không luật, so tỉ lệ điểm của Trắng.
+- Phương án:
+  - **A (khuyến nghị) — Báo trước 1 lượt.**
+    - Luật thắng vote được **công bố ngay**, nhưng chỉ có hiệu lực sau 1 lượt đầy đủ (Trắng đi 1 nước, Đen đi 1 nước, hai bên đều đã biết luật).
+    - Trong lượt chờ đó, nước của Đen phải hợp lệ cả theo luật sắp có hiệu lực: không được để vua mình bị tấn công theo luật mới. Nhờ vậy thế cờ lúc kích hoạt luôn hợp lệ.
+    - Thời hạn luật giữ nguyên và đếm từ lúc có hiệu lực. Luật đang chờ tính vào giới hạn 4 luật.
+    - Ưu điểm: bỏ được bất lợi "đi nước cuối khi chưa biết luật" của Đen; giữ nhịp vote mỗi 5 lượt (D-004); người chơi có thời gian đọc luật. UI hiện "Luật X có hiệu lực sau 1 lượt".
+    - Nhược điểm: luật có hiệu lực chậm 1 lượt. Lệch nhẹ khỏi SPEC §14 ("luật mới bắt đầu đếm từ lượt sau vote"): nay là "có hiệu lực từ lượt thứ hai sau vote".
+  - B — Đổi bên được đi trước luân phiên: vote lần lẻ sau nước của Đen, lần chẵn sau nước của Trắng. Công bằng trên cả ván nhưng không công bằng từng luật, và phá nhịp "đúng 5 lượt đầy đủ" (SPEC §12). Không khuyến nghị.
+  - C — Mở rộng G-05c: loại luật cho Trắng nước ăn quân mới có lợi (tính bằng trao đổi quân tĩnh). Giảm đa dạng luật, chỉ chặn lợi ích vật chất, không chặn lợi thế thế cờ. Có thể dùng **kèm** A nếu số liệu M4 cho thấy vẫn lệch.
+  - D — Bù thời gian cho Đen. Không giải quyết lợi thế trên bàn cờ. Không khuyến nghị.
+- Ảnh hưởng nếu duyệt A: thêm trạng thái "luật chờ hiệu lực" trong engine và giao thức M3 (sự kiện `law:announced`, `law:activated`). Ước tính nửa ngày công. Engine M2 đã tách bước "chọn luật" và "kích hoạt" để thêm A không phải sửa lõi.

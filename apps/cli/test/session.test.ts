@@ -72,11 +72,28 @@ describe('CLI session', () => {
       timeControl: { initialMs: 60_000, incrementMs: 0 },
       now: () => now,
     });
+    // D-017: first moves are free.
     now = 5_000;
-    const r = s.handle('e4');
-    expect(r.lines).toContain('Clock — White 0:55 | Black 1:00');
-    now = 65_001;
-    expect(s.handle('e5').lines).toContain('Game over: White wins (time out).');
+    expect(s.handle('e4').lines).toContain('Clock — White 1:00 | Black 1:00');
+    now = 8_000;
+    s.handle('e5');
+    now = 13_000;
+    expect(s.handle('Nf3').lines).toContain('Clock — White 0:55 | Black 1:00');
+    now = 73_000;
+    expect(s.handle('Nc6').lines).toContain('Game over: White wins (time out).');
+  });
+
+  it('timed game: aborted when the first move is not made in time (D-018)', () => {
+    let now = 0;
+    const s = new CliSession({
+      locale: 'en',
+      timeControl: { initialMs: 60_000, incrementMs: 0 },
+      now: () => now,
+    });
+    now = 30_000;
+    expect(s.handle('e4').lines).toContain(
+      'Game over: Game aborted (a player did not make their first move in time).',
+    );
   });
 });
 

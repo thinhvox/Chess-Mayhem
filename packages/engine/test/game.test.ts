@@ -144,45 +144,103 @@ describe('Game: draw offers', () => {
   });
 });
 
-describe('Game: clock', () => {
+describe('Game: clock (D-017, D-018)', () => {
   const tc = { initialMs: 60_000, incrementMs: 2_000 };
 
-  it('charges thinking time and adds the increment', () => {
+  /** Both first moves played; White's clock starts at t = 9 000. */
+  function started(): Game {
+    const g = new Game({ timeControl: tc, now: 0 });
+    play(g, ['e4'], 5_000);
+    play(g, ['e5'], 9_000);
+    return g;
+  }
+
+  it('the first move of each side is not charged and gets no increment', () => {
     const g = new Game({ timeControl: tc, now: 0 });
     const r = g.move('e4', 5_000);
     expect(r.ok && r.value.spentMs).toBe(5_000);
-    expect(g.remainingMs('w', 5_000)).toBe(57_000);
-    expect(g.remainingMs('b', 10_000)).toBe(55_000);
-    expect(g.flagDeadline()).toBe(65_000);
+    expect(g.remainingMs('w', 5_000)).toBe(60_000);
+    expect(g.clock?.running).toBeNull();
+    g.move('e5', 9_000);
+    expect(g.remainingMs('b', 9_000)).toBe(60_000);
+    expect(g.clock?.running).toBe('w');
+    expect(g.remainingMs('w', 10_000)).toBe(59_000);
+  });
+
+  it('charges thinking time and adds the increment once both sides have moved', () => {
+    const g = started();
+    const r = g.move('Nf3', 12_000);
+    expect(r.ok && r.value.spentMs).toBe(3_000);
+    expect(g.remainingMs('w', 12_000)).toBe(59_000);
+    expect(g.remainingMs('b', 20_000)).toBe(52_000);
+    expect(g.nextDeadline()).toBe(72_000);
   });
 
   it('a move arriving after the flag fell loses on time', () => {
-    const g = new Game({ timeControl: tc, now: 0 });
-    play(g, ['e4'], 1_000);
-    expect(g.move('e5', 61_000)).toEqual({ ok: false, error: 'GAME_OVER' });
-    expect(g.result).toBe('1-0');
+    const g = started();
+    expect(g.move('Nf3', 69_000)).toEqual({ ok: false, error: 'GAME_OVER' });
+    expect(g.result).toBe('0-1');
     expect(g.endReason).toBe('timeout');
-    expect(g.history).toHaveLength(1);
+    expect(g.history).toHaveLength(2);
   });
 
   it('the server can end the game on time without any move (checkTime)', () => {
-    const g = new Game({ timeControl: tc, now: 0 });
-    expect(g.checkTime(59_999)).toBe(false);
-    expect(g.checkTime(60_000)).toBe(true);
+    const g = started();
+    expect(g.nextDeadline()).toBe(69_000);
+    expect(g.checkTime(68_999)).toBe(false);
+    expect(g.checkTime(69_000)).toBe(true);
     expect(g.result).toBe('0-1');
     expect(g.remainingMs('w', 70_000)).toBe(0);
   });
 
+  it('aborts the game if White does not make the first move in time', () => {
+    const g = new Game({ timeControl: tc, now: 1_000 });
+    expect(g.firstMoveDeadline()).toBe(31_000);
+    expect(g.nextDeadline()).toBe(31_000);
+    expect(g.checkTime(30_999)).toBe(false);
+    expect(g.checkTime(31_000)).toBe(true);
+    expect(g.result).toBe('*');
+    expect(g.endReason).toBe('first_move_timeout');
+    expect(g.move('e4', 31_000)).toEqual({ ok: false, error: 'GAME_OVER' });
+  });
+
+  it('aborts the game if Black does not make the first move in time', () => {
+    const g = new Game({ timeControl: tc, now: 0 });
+    play(g, ['e4'], 10_000);
+    expect(g.firstMoveDeadline()).toBe(40_000);
+    expect(g.move('e5', 40_000)).toEqual({ ok: false, error: 'GAME_OVER' });
+    expect(g.result).toBe('*');
+    expect(g.endReason).toBe('first_move_timeout');
+  });
+
+  it('the first-move limit is configurable and can be disabled', () => {
+    const g = new Game({ timeControl: tc, now: 0, firstMoveTimeoutMs: 10_000 });
+    expect(g.nextDeadline()).toBe(10_000);
+    const h = new Game({ timeControl: tc, now: 0, firstMoveTimeoutMs: null });
+    expect(h.nextDeadline()).toBeNull();
+    expect(h.checkTime(10_000_000)).toBe(false);
+    expect(h.move('e4', 10_000_000).ok).toBe(true);
+    expect(() => new Game({ timeControl: tc, now: 0, firstMoveTimeoutMs: -1 })).toThrow();
+  });
+
+  it('a game starting with Black to move: the clock starts with Black after both first moves', () => {
+    const g = new Game({ fen: '4k3/8/8/8/8/8/8/R3K3 b - - 0 1', timeControl: tc, now: 0 });
+    play(g, ['Kd7'], 1_000);
+    expect(g.clock?.running).toBeNull();
+    play(g, ['Ke2'], 2_000);
+    expect(g.clock?.running).toBe('b');
+    expect(g.checkTime(62_000)).toBe(true);
+    expect(g.result).toBe('1-0');
+    expect(g.endReason).toBe('timeout');
+  });
+
   it('timeout is a draw if the opponent cannot checkmate (FIDE exception, D-015)', () => {
     const g = new Game({ fen: '4k3/8/8/8/8/8/8/R3K3 w - - 0 1', timeControl: tc, now: 0 });
-    g.checkTime(60_000);
+    play(g, ['Ke2'], 1_000);
+    play(g, ['Kd7'], 2_000);
+    g.checkTime(62_000);
     expect(g.result).toBe('1/2-1/2');
     expect(g.endReason).toBe('timeout_vs_insufficient_material');
-
-    const h = new Game({ fen: '4k3/8/8/8/8/8/8/R3K3 b - - 0 1', timeControl: tc, now: 0 });
-    h.checkTime(60_000);
-    expect(h.result).toBe('1-0');
-    expect(h.endReason).toBe('timeout');
   });
 
   it('stops the clock when the game ends', () => {
@@ -192,7 +250,7 @@ describe('Game: clock', () => {
     play(g, ['g4'], 3_000);
     play(g, ['Qh4#'], 4_000);
     expect(g.clock?.running).toBeNull();
-    expect(g.flagDeadline()).toBeNull();
+    expect(g.nextDeadline()).toBeNull();
     expect(g.checkTime(1_000_000)).toBe(false);
     expect(g.result).toBe('0-1');
   });
@@ -203,10 +261,11 @@ describe('Game: clock', () => {
     expect(() => new Game({ timeControl: tc })).toThrow(TypeError);
   });
 
-  it('untimed games need no timestamp', () => {
+  it('untimed games need no timestamp and have no first-move limit', () => {
     const g = new Game();
     expect(g.move('e4').ok).toBe(true);
     expect(g.remainingMs('w', 0)).toBeNull();
     expect(g.checkTime()).toBe(false);
+    expect(g.nextDeadline()).toBeNull();
   });
 });

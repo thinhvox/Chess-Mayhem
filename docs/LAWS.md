@@ -2,7 +2,7 @@
 
 Mục tiêu: 50 luật (làm 5–10 luật trước). Mỗi luật điền đủ theo mẫu (SPEC §11).
 
-Trạng thái bộ 10 luật đầu (L-001 → L-010): **ĐỀ XUẤT — chờ chủ dự án duyệt.** Chưa code (M2 chưa bắt đầu).
+Trạng thái bộ 10 luật đầu (L-001 → L-010): **ĐÃ DUYỆT (2026-12-21)**, cùng các quy tắc chung G-03, G-05c, G-08. Cài đặt ở M2.
 Ngày: 2026-12-21
 
 ## Quy tắc chung
@@ -14,9 +14,9 @@ Ngày: 2026-12-21
 - Mỗi luật chỉ kích hoạt 1 lần mỗi trận; còn dưới 4 luật chưa dùng thì làm mới pool (trừ luật đang hoạt động).
 
 ### Quy tắc chung bổ sung (đề xuất cùng bộ luật này)
-Các quy tắc G-xx áp dụng cho **mọi** luật, để luật đặc biệt không bao giờ tạo ra thế cờ sai. Mục có dấu ★ là thay đổi hành vi cần bạn duyệt riêng.
+Các quy tắc G-xx áp dụng cho **mọi** luật, để luật đặc biệt không bao giờ tạo ra thế cờ sai. Mục có dấu ★ là thay đổi hành vi đã được duyệt riêng (2026-12-21).
 
-- **G-01 Thời điểm và công bằng lượt.** Vote diễn ra sau nước của Đen kết thúc lượt 5, 10, 15… nên luật luôn bắt đầu khi **Trắng** sắp đi. Thời hạn đếm theo lượt đầy đủ, nên trong thời gian luật hoạt động **mỗi bên có đúng cùng số nước đi**. Luật hết hạn ngay sau nước của Đen kết thúc lượt cuối.
+- **G-01 Thời điểm và công bằng lượt.** (Đánh giá lợi thế của Trắng và phương án cân bằng: DECISIONS D-019, chờ duyệt.) Vote diễn ra sau nước của Đen kết thúc lượt 5, 10, 15… nên luật luôn bắt đầu khi **Trắng** sắp đi. Thời hạn đếm theo lượt đầy đủ, nên trong thời gian luật hoạt động **mỗi bên có đúng cùng số nước đi**. Luật hết hạn ngay sau nước của Đen kết thúc lượt cuối.
 - **G-02 Luật chuẩn là mặc định.** Luật chỉ thay đổi đúng những gì ghi trong "Hiệu ứng chính xác". Mọi thứ khác giữ nguyên luật cờ chuẩn (engine M1).
 - **G-03 ★ Nguyên tắc "khống chế ô".** Khi kiểm tra chiếu, kiểm tra ô vua được đi, và kiểm tra điều kiện nhập thành, một ô bị tấn công nếu nó bị tấn công **theo luật chuẩn**, **hoặc** theo các nước ăn quân mà luật đang hoạt động **thêm vào**. Luật chỉ **hạn chế** nước đi (ví dụ cấm tốt ăn quân, cấm ăn quân ở vùng nào đó) thì **không** làm mất khả năng chiếu và khống chế ô của quân đó.
   - Lý do: khi một luật hết hạn, các ô bị tấn công chỉ có thể **giảm** (luật thêm hết hạn) hoặc giữ nguyên (luật hạn chế hết hạn). Vì vậy sẽ **không bao giờ** xảy ra cảnh vua của bên không đến lượt đang bị chiếu, tức một thế cờ không hợp lệ. Cờ chuẩn cũng vậy: quân bị ghim vẫn chiếu được vua đối phương.

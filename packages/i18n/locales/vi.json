@@ -6,7 +6,8 @@
   "result": {
     "whiteWins": "Trắng thắng",
     "blackWins": "Đen thắng",
-    "draw": "Hòa"
+    "draw": "Hòa",
+    "aborted": "Ván bị huỷ"
   },
   "endReason": {
     "checkmate": "chiếu hết",
@@ -17,7 +18,8 @@
     "resignation": "đầu hàng",
     "timeout": "hết giờ",
     "timeout_vs_insufficient_material": "hết giờ nhưng đối thủ không đủ quân để chiếu hết",
-    "draw_agreement": "hai bên đồng ý hòa"
+    "draw_agreement": "hai bên đồng ý hòa",
+    "first_move_timeout": "một bên không đi nước đầu tiên kịp thời gian"
   },
   "errors": {
     "FEN_INVALID_FORMAT": "FEN phải có 4 hoặc 6 trường.",

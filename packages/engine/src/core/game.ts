@@ -11,14 +11,18 @@ import {
   type TimeControl,
 } from './clock.js';
 import { BLACK, PIECE_CHARS, WHITE, colorOf, squareName, typeOf } from './constants.js';
-import type { EngineErrorCode } from './errors.js';
+import { EngineError, type EngineErrorCode } from './errors.js';
 import { START_FEN, parseFen, toFen } from './fen.js';
 import { generateLegalMoves } from './movegen.js';
 import { moveToSan, moveToUci, parseMove } from './notation.js';
 import { clonePosition, isInCheck, kingSquare, makeMove, type Position } from './position.js';
 import { cannotCheckmate, positionStatus, repetitionKey } from './rules.js';
 
-export type GameResult = '1-0' | '0-1' | '1/2-1/2';
+/** '*' = aborted: the match does not count as a win, loss or draw (D-018). */
+export type GameResult = '1-0' | '0-1' | '1/2-1/2' | '*';
+
+/** Default time allowed for each side's first move in timed games (D-018). */
+export const DEFAULT_FIRST_MOVE_TIMEOUT_MS = 30_000;
 
 export type EndReason =
   | 'checkmate'
@@ -29,15 +33,22 @@ export type EndReason =
   | 'resignation'
   | 'timeout'
   | 'timeout_vs_insufficient_material'
-  | 'draw_agreement';
+  | 'draw_agreement'
+  | 'first_move_timeout';
 
 export interface GameOptions {
   /** Starting position; defaults to the standard initial position. */
   readonly fen?: string;
   /** Omit for an untimed game. */
   readonly timeControl?: TimeControl;
-  /** Required for timed games: the time the clock starts (White's clock starts immediately). */
+  /** Required for timed games: the time the game is created. */
   readonly now?: number;
+  /**
+   * Timed games only: time allowed for each side's first move, in ms (default 30 s). The clocks do
+   * not run during the first move of each side (D-017); if a side does not make its first move in
+   * time, the game is aborted (D-018). `null` disables the limit.
+   */
+  readonly firstMoveTimeoutMs?: number | null;
   /** Maximum draw offers per player per game (default 3). */
   readonly maxDrawOffersPerPlayer?: number;
 }
@@ -48,7 +59,7 @@ export interface MoveRecord {
   readonly uci: string;
   readonly san: string;
   readonly fenAfter: string;
-  /** Thinking time for timed games, in ms. */
+  /** Thinking time for timed games, in ms (also recorded for first moves, which are not charged). */
   readonly spentMs?: number;
 }
 
@@ -69,6 +80,7 @@ const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 
 /**
  * A standard chess game: legal moves, results, draw rules, draw offers, resignation and clock.
+ * Clocks start after each side's first move (D-017); the first moves have a time limit (D-018).
  * Time is always supplied by the caller (`now`) — the engine never reads the system clock.
  * Draws by threefold repetition, fifty-move rule and insufficient material are automatic.
  */
@@ -77,6 +89,10 @@ export class Game {
   private readonly moves: MoveRecord[] = [];
   private readonly repetitions = new Map<string, number>();
   private clockState: ClockState | null = null;
+  /** Side making its first move while the clocks are not yet running (D-017), and since when. */
+  private firstMove: { readonly color: Color; readonly since: number } | null = null;
+  private readonly sidesMoved = new Set<Color>();
+  private readonly firstMoveTimeoutMs: number | null = null;
   private readonly maxDrawOffers: number;
   private drawOffersUsed: Record<Color, number> = { w: 0, b: 0 };
   private pendingDrawOffer: Color | null = null;
@@ -91,7 +107,14 @@ export class Game {
     this.countRepetition();
     if (options.timeControl) {
       const now = requireNow(options.now);
-      this.clockState = startClock(createClock(options.timeControl), this.turn, now);
+      // D-017: the clocks start only once both sides have made their first move.
+      this.clockState = createClock(options.timeControl);
+      this.firstMove = { color: this.turn, since: now };
+      const limit = options.firstMoveTimeoutMs;
+      if (limit !== null && limit !== undefined && !(Number.isSafeInteger(limit) && limit > 0)) {
+        throw new EngineError('TIME_CONTROL_INVALID');
+      }
+      this.firstMoveTimeoutMs = limit === undefined ? DEFAULT_FIRST_MOVE_TIMEOUT_MS : limit;
     }
     // A starting position may already be terminal (e.g. a FEN that is checkmate).
     this.evaluatePosition(options.now);
@@ -170,9 +193,19 @@ export class Game {
     return this.clockState ? Math.max(0, remainingAt(this.clockState, color, now)) : null;
   }
 
-  /** When the running side's flag falls, so a server can schedule a timer. */
-  flagDeadline(): number | null {
-    return this.clockState && !this.isOver ? flagDeadline(this.clockState) : null;
+  /** Deadline of the current side's first move (D-018), or null when not applicable. */
+  firstMoveDeadline(): number | null {
+    if (this.isOver || !this.firstMove || this.firstMoveTimeoutMs === null) return null;
+    return this.firstMove.since + this.firstMoveTimeoutMs;
+  }
+
+  /**
+   * The next moment at which time alone can change the game (first-move limit or flag fall), so a
+   * server can schedule a timer and then call `checkTime`.
+   */
+  nextDeadline(): number | null {
+    if (this.isOver || !this.clockState) return null;
+    return this.firstMove ? this.firstMoveDeadline() : flagDeadline(this.clockState);
   }
 
   /**
@@ -192,9 +225,23 @@ export class Game {
 
     let spentMs: number | undefined;
     if (this.clockState) {
-      const pressed = pressClock(this.clockState, requireNow(now));
-      this.clockState = pressed.clock;
-      spentMs = pressed.spentMs;
+      const t = requireNow(now);
+      if (this.firstMove) {
+        // First move of this side: recorded but not charged, no increment (D-017).
+        spentMs = Math.max(0, t - this.firstMove.since);
+        this.sidesMoved.add(mover);
+        const next = other(mover);
+        if (this.sidesMoved.has(next)) {
+          this.firstMove = null;
+          this.clockState = startClock(this.clockState, next, t);
+        } else {
+          this.firstMove = { color: next, since: t };
+        }
+      } else {
+        const pressed = pressClock(this.clockState, t);
+        this.clockState = pressed.clock;
+        spentMs = pressed.spentMs;
+      }
     }
     // Moving implicitly declines a draw offer made by the opponent.
     if (this.pendingDrawOffer !== null && this.pendingDrawOffer !== mover) {
@@ -249,12 +296,19 @@ export class Game {
   }
 
   /**
-   * Ends the game if the running side has no time left. Returns true if this call ended it.
-   * Losing on time is a draw instead if the opponent cannot checkmate by any legal sequence.
+   * Ends the game if time has run out. Returns true if this call ended it.
+   * - A side that does not make its first move in time: the game is aborted (D-018).
+   * - A side whose clock runs out loses; it is a draw instead if the opponent cannot checkmate by
+   *   any legal sequence.
    */
   checkTime(now?: number): boolean {
     if (this.isOver || !this.clockState) return false;
     const t = requireNow(now);
+    const firstDeadline = this.firstMoveDeadline();
+    if (firstDeadline !== null && t >= firstDeadline) {
+      this.finish('*', 'first_move_timeout', t);
+      return true;
+    }
     const flagged = flaggedSide(this.clockState, t);
     if (flagged === null) return false;
     const winner = other(flagged);
