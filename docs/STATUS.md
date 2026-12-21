@@ -3,7 +3,17 @@
 Cập nhật lần cuối: 2026-12-21
 
 ## Giai đoạn hiện tại
-**Milestone 2 đã nghiệm thu (2026-12-21); D-019 phương án A đã cài.** Đang trình bày kế hoạch Milestone 3 (chạy local bằng Docker, chưa chọn hosting) — chờ duyệt, chưa code M3.
+**Milestone 3 đang code** (kế hoạch `docs/PLAN-M3.md` đã duyệt 2026-12-21, D-020). Quy trình mỗi bước: `npm run check` → commit → push → cập nhật STATUS.
+
+### Tiến độ M3 (phiên sau đọc phần này trước)
+| Bước | Trạng thái | Ghi chú |
+|------|-----------|---------|
+| M3.1 shared + khôi phục từ log | **Xong** | `packages/shared`, `replayGame`, `gameSnapshot` |
+| M3.2 server, DB, auth | Chưa | |
+| M3.3 phòng, Match Actor, Socket.IO, timer | Chưa | |
+| M3.4 reconnect, presence, khôi phục sau restart | Chưa | |
+| M3.5 web | Chưa | |
+| M3.6 E2E, client ác ý, Docker Compose đủ | Chưa | |
 
 ## Đã xong
 ### Giai đoạn 0
@@ -39,32 +49,37 @@ Cập nhật lần cuối: 2026-12-21
 - CLI: luật bật mặc định (`--no-laws` để chơi cờ chuẩn, `--seed N`); lệnh `vote w|b <số>` và `laws`; hiện lựa chọn, đếm giờ vote, kết quả, luật hết hạn.
 - i18n: tên + mô tả 10 luật, lỗi vote, lý do kết thúc mới (109 khoá mỗi ngôn ngữ).
 - D-019 phương án A (sau nghiệm thu): luật thắng vote được công bố, có hiệu lực sau 1 lượt chờ; nước của Đen kết thúc lượt chờ phải an toàn theo luật sắp tới; luật bị huỷ nếu có hiệu lực sẽ làm thế cờ sai hoặc kết thúc ván ngay. Sự kiện mới `law_announced`, `law_cancelled`; `Game.pendingLaw`, `Game.legalUci()`. CLI hiện "sắp có hiệu lực".
+### Milestone 3 — các bước đã xong
+- **M3.1 (2026-12-21):**
+  - Engine: `GameCommand` / `applyCommand` / `replayGame` (`core/replay.ts`) — khôi phục ván bằng cách chạy lại các lệnh đã chấp nhận (P-02). Lệnh không khớp thì ném lỗi, không bỏ qua. `gameSnapshot` (`core/snapshot.ts`) — trạng thái JSON cho client, không chứa seed.
+  - Driver property test giờ ghi lệnh dạng `GameCommand` và replay bằng `replayGame` → property test cũng là test khôi phục.
+  - `packages/shared` (zod 4): mã lỗi server (`API_ERROR_CODES`, đủ bản dịch VI/EN), schema REST (đăng ký, đăng nhập, tạo phòng, thể thức thời gian, mã phòng 8 ký tự không có ký tự dễ nhầm), schema payload Socket.IO (mọi object đều strict: client không gửi được thời gian hay trường lạ), kiểu `MatchState` / sự kiện server → client.
+  - Giao thức: server gửi `match:state` (đủ trạng thái, `seq` tăng 1 mỗi lần, chỉ gửi các nước mới từ `movesFrom`). Client thấy `seq` nhảy cóc → `match:sync` lấy trạng thái đầy đủ. Đi nước kèm `expectedVersion` (số lệnh game đã chấp nhận). Ghi trong ARCHITECTURE §6.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật, sau khi cài D-019 A)
+## Kết quả test gần nhất (đã chạy thật, sau M3.1)
 - Ngày: 2026-12-21, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2.
-- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 112 khoá) · **12 file test, 218 test pass, 0 fail**, ~35 s.
+- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · **14 file test, 236 test pass, 0 fail**.
+  - M3.1 thêm `replay.test.ts` (9 test: khôi phục ván có đồng hồ, xin hòa, đầu hàng, hết giờ, vote hết hạn, mọi tiền tố của ván có luật; log sai → lỗi; snapshot không lộ seed) và `shared.test.ts` (9 test schema + mã lỗi có bản dịch).
   - Perft 7 vị trí chuẩn và đối chiếu 100 ván với chess.js vẫn khớp hoàn toàn.
   - `laws.test.ts` (58 test): mỗi luật 4–6 test theo LAWS.md, G-05b/c, G-07, G-09, tổ hợp.
   - `votes.test.ts` (22 test): lịch vote, đồng hồ dừng khi vote, phiếu sai/trùng, hòa phiếu, hết giờ → random, timer trễ không mất giờ, công bố → có hiệu lực sau 1 lượt, nước chờ của Đen phải an toàn, huỷ luật làm kết thúc ván, `announceRounds: 0`, thời hạn đúng số lượt, tối đa 4, không có ứng viên, G-08, làm mới pool, phân phối trọng số.
   - `property.test.ts`: 500 ván chế độ vote + 500 ván chế độ combo.
 - `npm run test:property`:
-  - **Chế độ vote:** 10.000 ván, 3.409.912 nước đi. 0 vi phạm bất biến, mọi ván kết thúc, 1.000/1.000 replay khớp. 76 s.
-  - **Chế độ combo:** 10.000 ván, 3.295.165 nước đi, tối đa 4 luật cùng lúc. 0 vi phạm, 1.000/1.000 replay khớp. 103 s.
+  - **Chế độ vote:** 10.000 ván, 3.409.912 nước đi. 0 vi phạm bất biến, mọi ván kết thúc, 1.000/1.000 khôi phục bằng `replayGame` khớp. 127 s.
+  - **Chế độ combo:** 10.000 ván, 3.295.165 nước đi, tối đa 4 luật cùng lúc. 0 vi phạm, 1.000/1.000 khôi phục khớp. 128 s.
 - Đo thêm (2.000 ván chế độ vote): 40.911 luật được công bố, 27 bị huỷ lúc sắp có hiệu lực (0,07%, đều vì làm ván kết thúc ngay).
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- Kế hoạch Milestone 3: `docs/PLAN-M3.md` — chờ duyệt.
+- M3.2: `apps/server` (Fastify, Drizzle + migration, auth). Xem bảng tiến độ M3 ở đầu file.
 
 ## Câu hỏi mở
-- Các quyết định trong `docs/PLAN-M3.md` (P-01 → P-06).
-- Xử lý đồng hồ khi khôi phục sau sự cố server (ARCHITECTURE §6) — còn chờ duyệt.
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 
 ## Việc tiếp theo
-1. Chủ dự án duyệt kế hoạch M3 (`docs/PLAN-M3.md`).
-2. Code M3 theo các bước M3.1 → M3.6 trong kế hoạch, chạy local bằng Docker Compose.
+1. M3.2 → M3.6 theo `docs/PLAN-M3.md` (mỗi bước: test → commit → push → STATUS).
+2. Sau M3: chủ dự án nghiệm thu, rồi chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
 
@@ -74,7 +89,7 @@ Cập nhật lần cuối: 2026-12-21
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
-| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Kế hoạch chờ duyệt |
+| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1 xong) |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |

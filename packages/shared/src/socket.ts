@@ -1,0 +1,119 @@
+import { z } from 'zod';
+import type { Color, GameSnapshot, LawEvent } from '@chess/engine';
+import type { ApiError } from './errors.js';
+import type { UserView } from './rest.js';
+
+/** Largest socket payload the server accepts, in bytes (ARCHITECTURE §8: input size limits). */
+export const SOCKET_MAX_PAYLOAD_BYTES = 4_096;
+
+/** Both players away longer than this → the match is cancelled (Q-08). */
+export const ABANDON_TIMEOUT_MS = 60_000;
+/** Server down longer than this → players choose to continue or cancel (P-01). */
+export const RECOVERY_ASK_AFTER_MS = 10 * 60_000;
+/** Time to answer the recovery question; no answer → cancel (P-01). */
+export const RECOVERY_ANSWER_MS = 60_000;
+
+const uuid = z.uuid();
+/** Chosen by the client for each command; a repeated id returns the first result (idempotency). */
+const clientActionId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+
+export const joinPayloadSchema = z.strictObject({ matchId: uuid });
+export const syncPayloadSchema = z.strictObject({ matchId: uuid });
+
+export const movePayloadSchema = z.strictObject({
+  matchId: uuid,
+  clientActionId,
+  /** The `version` of the state the player saw; a move made on an older state is refused. */
+  expectedVersion: z.number().int().min(0),
+  uci: z.string().regex(/^[a-h][1-8][a-h][1-8][qrbn]?$/),
+});
+
+export const votePayloadSchema = z.strictObject({
+  matchId: uuid,
+  clientActionId,
+  lawId: z.string().regex(/^L-\d{3}$/),
+});
+
+export const simplePayloadSchema = z.strictObject({ matchId: uuid, clientActionId });
+
+export const drawRespondPayloadSchema = z.strictObject({
+  matchId: uuid,
+  clientActionId,
+  accept: z.boolean(),
+});
+
+export const recoveryChoicePayloadSchema = z.strictObject({
+  matchId: uuid,
+  clientActionId,
+  continue: z.boolean(),
+});
+
+export type JoinPayload = z.infer<typeof joinPayloadSchema>;
+export type MovePayload = z.infer<typeof movePayloadSchema>;
+export type VotePayload = z.infer<typeof votePayloadSchema>;
+export type SimplePayload = z.infer<typeof simplePayloadSchema>;
+export type DrawRespondPayload = z.infer<typeof drawRespondPayloadSchema>;
+export type RecoveryChoicePayload = z.infer<typeof recoveryChoicePayloadSchema>;
+
+export type Ack = { readonly ok: true } | { readonly ok: false; readonly error: ApiError };
+export type AckCallback = (ack: Ack) => void;
+
+/** Client → server events. Every command answers through the acknowledgement callback. */
+export interface ClientToServerEvents {
+  'match:join': (payload: JoinPayload, ack: AckCallback) => void;
+  'match:sync': (payload: JoinPayload, ack: AckCallback) => void;
+  'match:move': (payload: MovePayload, ack: AckCallback) => void;
+  'vote:cast': (payload: VotePayload, ack: AckCallback) => void;
+  'match:resign': (payload: SimplePayload, ack: AckCallback) => void;
+  'match:draw-offer': (payload: SimplePayload, ack: AckCallback) => void;
+  'match:draw-respond': (payload: DrawRespondPayload, ack: AckCallback) => void;
+  'match:recovery-choice': (payload: RecoveryChoicePayload, ack: AckCallback) => void;
+}
+
+export interface PlayerView extends UserView {
+  readonly connected: boolean;
+}
+
+/** Why a match was cancelled (no result, no statistics). */
+export const CANCEL_REASONS = ['abandoned', 'recovery_declined'] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
+/** Short-lived messages for toasts and sounds; the state itself is always in `game`. */
+export type MatchNotice =
+  | { readonly type: 'law'; readonly event: LawEvent }
+  | { readonly type: 'draw_declined'; readonly by: Color }
+  | { readonly type: 'presence'; readonly color: Color; readonly connected: boolean }
+  | { readonly type: 'recovered'; readonly downMs: number };
+
+/**
+ * The state of a match as one player sees it. `game.moves` holds only the moves from index
+ * `movesFrom` (0 in a full state); the client appends them to the moves it has.
+ */
+export interface MatchState {
+  readonly matchId: string;
+  /** Increases by 1 with every state the server sends for this match. */
+  readonly seq: number;
+  /** Number of accepted game commands; echo it as `expectedVersion` when moving. */
+  readonly version: number;
+  /** Server clock when the state was made; clients count clocks down from it. */
+  readonly serverNow: number;
+  readonly players: { readonly w: PlayerView; readonly b: PlayerView };
+  readonly status: 'active' | 'finished' | 'cancelled';
+  readonly cancelReason: CancelReason | null;
+  /** P-01: set while the players must choose to continue or cancel after a long outage. */
+  readonly recovery: {
+    readonly downMs: number;
+    readonly deadline: number;
+    readonly choices: Readonly<Partial<Record<Color, boolean>>>;
+  } | null;
+  readonly movesFrom: number;
+  readonly game: GameSnapshot;
+  readonly notices: readonly MatchNotice[];
+}
+
+/** Server → client events. */
+export interface ServerToClientEvents {
+  'match:state': (state: MatchState) => void;
+  /** Another device of the same player took control of this match (ARCHITECTURE §6). */
+  'match:control-lost': (payload: { readonly matchId: string }) => void;
+}

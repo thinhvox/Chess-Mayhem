@@ -181,3 +181,15 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
   - Lúc có hiệu lực, luật bị **huỷ** (sự kiện `law_cancelled`, luật trả lại pool) nếu có hiệu lực sẽ làm bên vừa đi bị chiếu, hoặc làm ván kết thúc ngay (giữ nguyên tinh thần G-05 b/b2 đã duyệt). Đo trên 2.000 ván ngẫu nhiên: 27 / 40.911 lần công bố bị huỷ (0,07%), đều vì kết thúc ván ngay.
   - `announceRounds: 0` giữ cách cũ (có hiệu lực ngay), để Admin/test dùng nếu cần.
   - Lệch khỏi SPEC §14 đã được chủ dự án chấp nhận: luật có hiệu lực từ lượt thứ hai sau vote; lượt trước vote và lượt chờ đều không tính vào thời hạn.
+
+### D-020: Kế hoạch Milestone 3 và các quyết định P-01 → P-06
+- Ngày: 2026-12-21
+- Trạng thái: Đã duyệt
+- Nội dung (chi tiết trong `docs/PLAN-M3.md`):
+  - P-01: thời gian server ngừng không trừ vào đồng hồ. Ngừng quá 10 phút thì hai người chọn tiếp tục hoặc huỷ; không ai trả lời trong 60 s thì huỷ.
+  - P-02: khôi phục trận bằng cách chạy lại các lệnh đã ghi trong event log qua engine; chưa dùng snapshot.
+  - P-03: M3 bắt buộc đăng nhập (tên + mật khẩu). Captcha ALTCHA và khôi phục tài khoản để M5.
+  - P-04: quân cờ dùng ký tự Unicode ở M3.
+  - P-05: được cài các dependency mã nguồn mở trong PLAN-M3 §5, tải Docker image và trình duyệt Playwright.
+  - P-06: web ở `localhost:8080`; Postgres chỉ mở ở `127.0.0.1:5433`; secret nằm trong `.env`, không commit.
+  - M3 chạy local bằng Docker, chưa chọn hosting.

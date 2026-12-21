@@ -85,3 +85,5 @@ export {
   repetitionKey,
   type PositionStatus,
 } from './core/rules.js';
+export { applyCommand, replayGame, type GameCommand } from './core/replay.js';
+export { gameSnapshot, type GameSnapshot } from './core/snapshot.js';

@@ -206,10 +206,17 @@ Luật = **dữ liệu + handler code**, đăng ký vào registry → thêm lu�
 - **Đồng hồ server**: lưu `remainingMs[white/black]` + `turnStartedAt`. Khi nhận nước: `elapsed = now − turnStartedAt`; nếu `remaining − elapsed ≤ 0` → thua do hết giờ (kể cả nước đến muộn). Một `setTimeout` phía server bắn đúng lúc hết giờ để kết thúc trận mà không cần client gửi gì (FR-202). Client chỉ hiển thị đếm ngược từ giá trị server gửi. Khi vote: ghi `pausedAt`, không trừ thời gian.
 - **Reconnect**: client gửi `lastSeq` → nhận các sự kiện thiếu hoặc snapshot đầy đủ. Trạng thái presence: một người vắng → trận tiếp tục; cả hai vắng → hẹn giờ 60 s rồi huỷ (Q-08).
 - **Nhiều thiết bị**: kết nối điều khiển mới nhất nhận quyền; kết nối cũ nhận `match:control-lost` và chuyển sang chỉ xem.
-- **Khôi phục sau sự cố (FR-214)**: khi server khởi động, nạp các trận chưa kết thúc từ snapshot gần nhất + sự kiện sau đó. Đề xuất: thời gian server ngừng hoạt động **không trừ** vào đồng hồ người chơi; báo người chơi; nếu ngừng quá 10 phút → cho hai người chọn tiếp tục hoặc huỷ (không cập nhật thống kê). *Cần duyệt.*
+- **Khôi phục sau sự cố (FR-214)**: khi server khởi động, nạp các trận chưa kết thúc từ snapshot gần nhất + sự kiện sau đó. Đề xuất: thời gian server ngừng hoạt động **không trừ** vào đồng hồ người chơi; báo người chơi; nếu ngừng quá 10 phút → cho hai người chọn tiếp tục hoặc huỷ (không cập nhật thống kê; không ai trả lời trong 60 s → huỷ). **Đã duyệt 2026-12-21 (PLAN-M3 P-01).** Khôi phục bằng cách chạy lại lệnh trong event log (P-02).
 - **Giới hạn**: Match Actor trong bộ nhớ ⇒ một process server. Khi cần nhiều instance: định tuyến theo matchId + Socket.IO Redis adapter (để sau, cần duyệt).
 
-### Danh sách sự kiện WebSocket (M3)
+### Giao thức thực tế (M3.1, `packages/shared`)
+Thay cho danh sách nhiều sự kiện riêng lẻ bên dưới, server chỉ phát một loại sự kiện trạng thái:
+- `match:state`: đủ trạng thái trận (`MatchState`), kèm `seq` tăng 1 mỗi lần gửi. Chỉ chứa các nước mới từ `movesFrom`, còn các thông báo ngắn (luật công bố / có hiệu lực / hết hạn, từ chối hòa, presence, khôi phục) nằm trong `notices`.
+- Client thấy `seq` nhảy cóc → gửi `match:sync` để nhận trạng thái đầy đủ. Như vậy client không bao giờ phải tự suy ra trạng thái từ chuỗi sự kiện.
+- Mọi lệnh client → server trả lời qua acknowledgement `{ ok } | { ok: false, error: { code, params } }`.
+- Bảng `match_events` vẫn ghi lệnh + sự kiện như §7. Khôi phục bằng `replayGame` (P-02).
+
+### Danh sách sự kiện WebSocket (M3, thiết kế ban đầu)
 | Client → Server | Server → Client |
 |-----------------|-----------------|
 | `match:join`, `match:sync {lastSeq}` | `match:snapshot`, `match:event {seq, type, data}` |

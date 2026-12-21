@@ -3,17 +3,19 @@
  * move and every vote (ARCHITECTURE §5 property test). Shared by the Vitest test and the large
  * batch script (law-property.ts).
  */
-import { Game, LAW_CATALOG, createRng, getLaw, invariantViolations } from '../src/index.js';
+import {
+  Game,
+  LAW_CATALOG,
+  applyCommand,
+  createRng,
+  getLaw,
+  invariantViolations,
+  replayGame,
+  type GameCommand,
+} from '../src/index.js';
 
-export type Action =
-  | { readonly kind: 'move'; readonly uci: string; readonly at: number }
-  | {
-      readonly kind: 'vote';
-      readonly color: 'w' | 'b';
-      readonly lawId: string;
-      readonly at: number;
-    }
-  | { readonly kind: 'tick'; readonly at: number };
+/** Recorded inputs: exactly what the server stores in its event log (PLAN-M3 P-02). */
+export type Action = GameCommand;
 
 export interface MatchReport {
   readonly seed: number;
@@ -34,14 +36,8 @@ export interface MatchReport {
 const MAX_ROUNDS = 300;
 
 function apply(g: Game, a: Action): void {
-  const r =
-    a.kind === 'move'
-      ? g.move(a.uci, a.at)
-      : a.kind === 'vote'
-        ? g.vote(a.color, a.lawId, a.at)
-        : null;
-  if (a.kind === 'tick') g.checkTime(a.at);
-  else if (r && !r.ok) throw new Error(`${a.kind} rejected: ${r.error}`);
+  const r = applyCommand(g, a);
+  if (!r.ok) throw new Error(`${a.type} rejected: ${r.error}`);
 }
 
 function check(g: Game, where: string, out: string[], initial: ReadonlyMap<string, number>): void {
@@ -100,14 +96,14 @@ export function playRandomMatch(seed: number, combo = false): MatchReport {
       // Each player votes with probability 0.8; otherwise the deadline assigns a random vote.
       for (const color of ['w', 'b'] as const) {
         if (rng.next() < 0.8)
-          run({ kind: 'vote', color, lawId: vote.options[rng.int(vote.options.length)]!, at: now });
+          run({ type: 'vote', color, lawId: vote.options[rng.int(vote.options.length)]!, at: now });
       }
-      if (g.currentVote) run({ kind: 'tick', at: vote.deadline });
+      if (g.currentVote) run({ type: 'tick', at: vote.deadline });
       check(g, `after vote (round ${g.roundsCompleted})`, violations, initialMap);
       continue;
     }
     const legal = g.legalUci();
-    run({ kind: 'move', uci: legal[rng.int(legal.length)]!, at: now });
+    run({ type: 'move', uci: legal[rng.int(legal.length)]!, at: now });
     check(g, `ply ${g.history.length}`, violations, initialMap);
     maxSimultaneous = Math.max(maxSimultaneous, g.activeLaws.length);
   }
@@ -131,12 +127,15 @@ export function playRandomMatch(seed: number, combo = false): MatchReport {
   };
 }
 
-/** Replays recorded actions with the same seed; returns a difference description or null. */
+/**
+ * Rebuilds the game from the recorded commands with replayGame (how the server recovers a match
+ * after a restart) and returns a difference description, or null when identical.
+ */
 export function replayDiffers(report: MatchReport): string | null {
-  const g = new Game({
-    laws: { seed: report.seed, maxRounds: MAX_ROUNDS, initialActive: report.initialActive },
-  });
-  for (const a of report.actions) apply(g, a);
+  const g = replayGame(
+    { laws: { seed: report.seed, maxRounds: MAX_ROUNDS, initialActive: report.initialActive } },
+    report.actions,
+  );
   if (g.fen !== report.finalFen) return 'final position';
   if (g.result !== report.result || g.endReason !== report.endReason) return 'result';
   if (JSON.stringify(g.lawEvents) !== report.eventsJson) return 'law events';
