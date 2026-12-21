@@ -66,7 +66,8 @@
     "NOT_YOUR_TURN": "Chưa đến lượt bạn.",
     "STALE_VERSION": "Bàn cờ đã thay đổi trước khi nước đi của bạn tới server. Hãy xem lại thế cờ rồi đi lại.",
     "CONTROL_LOST": "Trận này đang được điều khiển từ thiết bị khác.",
-    "RECOVERY_NOT_PENDING": "Hiện không có gì để chọn."
+    "RECOVERY_NOT_PENDING": "Hiện không có gì để chọn.",
+    "RECOVERY_PENDING": "Trận đang tạm dừng sau sự cố server: cả hai người chơi cần chọn tiếp tục."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",

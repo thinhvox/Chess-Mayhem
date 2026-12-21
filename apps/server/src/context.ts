@@ -35,6 +35,8 @@ export interface AppContext {
   readonly now: () => number;
   readonly scheduler: Scheduler;
   readonly matches: MatchManager;
+  /** Disconnects every socket opened with this session (logout). */
+  onLogout(sessionId: string): void;
   /** Tells the host waiting in a room that the match exists. */
   notifyRoomStarted(code: string, matchId: string): void;
   readonly limits: RateLimits;

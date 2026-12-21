@@ -7,10 +7,18 @@ import {
   type GameCommand,
   type GameOptions,
 } from '@chess/engine';
-import type { Ack, ErrorCode, MatchNotice, MatchState } from '@chess/shared';
+import {
+  ABANDON_TIMEOUT_MS,
+  RECOVERY_ANSWER_MS,
+  RECOVERY_ASK_AFTER_MS,
+  type Ack,
+  type ErrorCode,
+  type MatchNotice,
+  type MatchState,
+} from '@chess/shared';
 import type { FastifyBaseLogger } from 'fastify';
 import type { Db } from '../db/client.js';
-import type { Scheduler, Cancel } from './scheduler.js';
+import type { Cancel, Scheduler } from './scheduler.js';
 import { appendEvent, loadEvents, type EventRow, type MatchEnd } from './store.js';
 
 export interface PlayerInfo {
@@ -24,7 +32,8 @@ export type PlayerCommand =
   | { readonly type: 'vote'; readonly lawId: string }
   | { readonly type: 'resign' }
   | { readonly type: 'draw_offer' }
-  | { readonly type: 'draw_respond'; readonly accept: boolean };
+  | { readonly type: 'draw_respond'; readonly accept: boolean }
+  | { readonly type: 'recovery_choice'; readonly continue: boolean };
 
 export interface ActorDeps {
   readonly db: Db;
@@ -32,6 +41,10 @@ export interface ActorDeps {
   readonly log: FastifyBaseLogger;
   /** Sends a state to every socket in the match's room. */
   readonly broadcast: (state: MatchState) => void;
+  /** Tells one socket that another device of the same player took control (ARCHITECTURE §6). */
+  readonly controlLost: (socketId: string, matchId: string) => void;
+  /** Called some time after the match ended, so the manager can drop it from memory. */
+  readonly evict: (matchId: string) => void;
 }
 
 export interface MatchInfo {
@@ -41,38 +54,70 @@ export interface MatchInfo {
   readonly options: GameOptions;
 }
 
+/** A socket joining a match: put it in the broadcast room and send it a state, in order. */
+export interface Joiner {
+  readonly socketId: string;
+  join(): void;
+  send(state: MatchState): void;
+}
+
 type Status = MatchState['status'];
 type CancelReason = NonNullable<MatchState['cancelReason']>;
 
+/** P-01: an outage long enough that both players are asked whether to continue. */
+interface Recovery {
+  readonly downMs: number;
+  /** Server (wall) time the question was asked and its deadline. */
+  readonly startedAt: number;
+  readonly deadline: number;
+  readonly choices: Partial<Record<Color, boolean>>;
+}
+
 const ok: Ack = { ok: true };
 const fail = (code: ErrorCode): Ack => ({ ok: false, error: { code } });
+const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 
 /** How many command results are remembered for idempotency (a whole game is far fewer). */
 const MAX_REMEMBERED_ACTIONS = 5_000;
+/** A finished match stays in memory this long (late reconnects), then is reloaded on demand. */
+export const EVICT_AFTER_MS = 5 * 60_000;
 
 /**
  * One match in memory (ARCHITECTURE §6). Every command, timer and connection change runs through
  * one queue, so nothing can interleave. Every accepted change is written to `match_events`
  * before any client hears about it; on a write failure the actor rebuilds itself from the log.
+ *
+ * Time: the engine runs on *match time* = server time − `offset`, where `offset` adds up every
+ * server outage and every recovery pause (P-01), so those never cost a player clock time.
  */
 export class MatchActor {
-  private game: Game;
+  private game!: Game;
   private seq = 0;
   /** Accepted game commands (players' and timers'); `expectedVersion` of a move. */
   private version = 0;
   private status: Status = 'active';
   private cancelReason: CancelReason | null = null;
+  private offset = 0;
+  private recovery: Recovery | null = null;
+  private lastOutage: { downMs: number; at: number } | null = null;
+  /** Wall time an unanswered recovery question was asked (set by restore, for P-01 pauses). */
+  private openAskStartedAt: number | null = null;
   private readonly actions = new Map<string, Ack>();
   private readonly sockets: Record<Color, Set<string>> = { w: new Set(), b: new Set() };
+  /** The socket allowed to command for each side: the device that joined last. */
+  private readonly controller: Record<Color, string | null> = { w: null, b: null };
   private queue: Promise<unknown> = Promise.resolve();
-  private timer: Cancel | null = null;
+  private gameTimer: Cancel | null = null;
+  private abandonTimer: Cancel | null = null;
+  private recoveryTimer: Cancel | null = null;
+  private evictTimer: Cancel | null = null;
 
   constructor(
     private readonly deps: ActorDeps,
     readonly info: MatchInfo,
     events: readonly EventRow[],
   ) {
-    this.game = this.restore(events);
+    this.restore(events);
   }
 
   get id(): string {
@@ -89,9 +134,13 @@ export class MatchActor {
     return null;
   }
 
-  /** Match time: the server clock (M3.4 adds the outage offset of P-01). */
-  private now(): number {
+  private wall(): number {
     return this.deps.scheduler.now();
+  }
+
+  /** Match time (see the class comment). */
+  private now(): number {
+    return this.wall() - this.offset;
   }
 
   /** Runs `fn` after everything queued before it (the actor's single command queue). */
@@ -101,41 +150,88 @@ export class MatchActor {
     return next;
   }
 
-  /** Rebuilds the game and counters from the log (PLAN-M3 P-02). */
-  private restore(events: readonly EventRow[]): Game {
+  /** Rebuilds the game, counters and pauses from the log (PLAN-M3 P-02). */
+  private restore(events: readonly EventRow[]): void {
     const commands: GameCommand[] = [];
     this.actions.clear();
+    this.offset = 0;
+    this.status = 'active';
+    this.cancelReason = null;
+    this.openAskStartedAt = null;
     for (const e of events) {
-      if (e.type === 'cmd') commands.push((e.payload as { command: GameCommand }).command);
+      const p = e.payload as Record<string, unknown>;
       if (e.clientActionId) this.actions.set(e.clientActionId, ok);
-      if (e.type === 'cancelled') {
-        this.status = 'cancelled';
-        this.cancelReason = (e.payload as { reason: CancelReason }).reason;
+      switch (e.type) {
+        case 'cmd':
+          commands.push(p.command as GameCommand);
+          break;
+        case 'recovered':
+          this.offset += (p.downMs as number) + ((p.interruptedPauseMs as number) ?? 0);
+          this.lastOutage = {
+            downMs: p.downMs as number,
+            at: e.serverTime.getTime() - this.offset,
+          };
+          this.openAskStartedAt = p.ask ? e.serverTime.getTime() : null;
+          break;
+        case 'recovery_resolved':
+          this.offset += p.pausedMs as number;
+          this.openAskStartedAt = null;
+          break;
+        case 'cancelled':
+          this.status = 'cancelled';
+          this.cancelReason = p.reason as CancelReason;
+          this.openAskStartedAt = null;
+          break;
       }
     }
-    const game = replayGame(this.info.options, commands);
+    this.game = replayGame(this.info.options, commands);
     this.seq = events.at(-1)?.seq ?? 0;
     this.version = commands.length;
-    if (game.isOver) {
-      this.status = game.result === '*' ? 'cancelled' : 'finished';
-      if (game.result === '*') this.cancelReason = 'aborted';
+    if (this.game.isOver) {
+      this.status = this.game.result === '*' ? 'cancelled' : 'finished';
+      if (this.game.result === '*') this.cancelReason = 'aborted';
     }
-    return game;
   }
 
   /** Starts the timers of a match just created or loaded. */
-  start(): void {
-    void this.run(() => this.tick());
+  start(): Promise<void> {
+    return this.run(async () => {
+      await this.tick();
+      if (this.status !== 'active') this.scheduleEviction();
+    });
+  }
+
+  /**
+   * Called once when the server starts again after an outage of `downMs` (P-01): the outage is
+   * not charged to anyone; a long one asks both players whether to continue. `heartbeatAt` is
+   * the last moment the old server was known alive.
+   */
+  recover(downMs: number, heartbeatAt: number): Promise<void> {
+    return this.run(async () => {
+      if (this.status !== 'active') return;
+      const interruptedPauseMs =
+        this.openAskStartedAt !== null ? Math.max(0, heartbeatAt - this.openAskStartedAt) : 0;
+      const ask = downMs > RECOVERY_ASK_AFTER_MS || this.openAskStartedAt !== null;
+      await this.log('recovered', { downMs, ask, interruptedPauseMs }, null, null);
+      this.offset += downMs + interruptedPauseMs;
+      this.lastOutage = { downMs, at: this.now() };
+      if (ask) {
+        const at = this.wall();
+        this.recovery = { downMs, startedAt: at, deadline: at + RECOVERY_ANSWER_MS, choices: {} };
+        this.recoveryTimer = this.deps.scheduler.at(at + RECOVERY_ANSWER_MS, () => {
+          void this.run(() => (this.recovery ? this.cancel('recovery_declined') : undefined));
+        });
+      }
+      this.broadcast(this.game.history.length, [{ type: 'recovered', downMs }]);
+      this.watchAbandonment();
+    });
   }
 
   stop(): void {
-    this.timer?.();
-    this.timer = null;
-  }
-
-  /** The full state, for a socket that joins or asks to resynchronise. */
-  fullState(): Promise<MatchState> {
-    return this.run(() => this.state(0, []));
+    for (const cancel of [this.gameTimer, this.abandonTimer, this.recoveryTimer, this.evictTimer]) {
+      cancel?.();
+    }
+    this.gameTimer = this.abandonTimer = this.recoveryTimer = this.evictTimer = null;
   }
 
   private state(movesFrom: number, notices: readonly MatchNotice[]): MatchState {
@@ -150,41 +246,103 @@ export class MatchActor {
       players: { w: player(this.info.white, 'w'), b: player(this.info.black, 'b') },
       status: this.status,
       cancelReason: this.cancelReason,
-      recovery: null,
+      recovery: this.recovery && {
+        downMs: this.recovery.downMs,
+        deadline: this.recovery.deadline - this.offset,
+        choices: { ...this.recovery.choices },
+      },
+      lastOutage: this.lastOutage,
       movesFrom,
       game: { ...snapshot, moves: snapshot.moves.slice(movesFrom) },
       notices,
     };
   }
 
-  /** A socket of a player joined the match room. Returns false for non-players. */
-  connect(userId: string, socketId: string): Promise<boolean> {
-    return this.run(() => {
+  private broadcast(movesFrom: number, notices: readonly MatchNotice[]): void {
+    this.deps.broadcast(this.state(movesFrom, notices));
+  }
+
+  /**
+   * A socket of a player joins: it becomes that side's controlling device (the previous one is
+   * told it lost control), joins the room and receives the full state. False for non-players.
+   */
+  connect(userId: string, joiner: Joiner): Promise<boolean> {
+    return this.run(async () => {
       const color = this.colorOf(userId);
       if (!color) return false;
-      this.sockets[color].add(socketId);
+      const previous = this.controller[color];
+      const wasAway = this.sockets[color].size === 0;
+      this.sockets[color].add(joiner.socketId);
+      this.controller[color] = joiner.socketId;
+      if (previous && previous !== joiner.socketId) this.deps.controlLost(previous, this.id);
+      this.abandonTimer?.();
+      this.abandonTimer = null;
+      if (wasAway && this.status === 'active') {
+        await this.log('presence', { color, connected: true }, userId, null);
+        this.broadcast(this.game.history.length, [{ type: 'presence', color, connected: true }]);
+      }
+      joiner.join();
+      joiner.send(this.state(0, []));
       return true;
     });
   }
 
+  /** Sends the full state to one socket (resynchronisation). */
+  sync(send: (state: MatchState) => void): Promise<void> {
+    return this.run(() => send(this.state(0, [])));
+  }
+
   disconnect(socketId: string): Promise<void> {
-    return this.run(() => {
-      this.sockets.w.delete(socketId);
-      this.sockets.b.delete(socketId);
+    return this.run(async () => {
+      for (const color of ['w', 'b'] as const) {
+        if (!this.sockets[color].delete(socketId)) continue;
+        if (this.controller[color] === socketId) {
+          this.controller[color] = [...this.sockets[color]].at(-1) ?? null;
+        }
+        if (this.sockets[color].size === 0 && this.status === 'active') {
+          const userId = color === 'w' ? this.info.white.id : this.info.black.id;
+          await this.log('presence', { color, connected: false }, userId, null);
+          this.broadcast(this.game.history.length, [{ type: 'presence', color, connected: false }]);
+        }
+      }
+      this.watchAbandonment();
+    });
+  }
+
+  /** Q-08: both players away for ABANDON_TIMEOUT_MS → the match is cancelled. */
+  private watchAbandonment(): void {
+    const away = this.sockets.w.size === 0 && this.sockets.b.size === 0;
+    if (!away || this.status !== 'active' || this.recovery || this.abandonTimer) return;
+    this.abandonTimer = this.deps.scheduler.at(this.wall() + ABANDON_TIMEOUT_MS, () => {
+      this.abandonTimer = null;
+      void this.run(async () => {
+        if (this.sockets.w.size === 0 && this.sockets.b.size === 0 && this.status === 'active') {
+          await this.cancel('abandoned');
+        }
+      });
     });
   }
 
   /**
-   * Handles one player command. A repeated `clientActionId` returns the first answer without
-   * doing anything again (idempotency).
+   * Handles one player command from one socket. A repeated `clientActionId` returns the first
+   * answer without doing anything again (idempotency).
    */
-  command(userId: string, clientActionId: string, cmd: PlayerCommand): Promise<Ack> {
+  command(
+    userId: string,
+    socketId: string,
+    clientActionId: string,
+    cmd: PlayerCommand,
+  ): Promise<Ack> {
     return this.run(async () => {
       const color = this.colorOf(userId);
       if (!color) return fail('NOT_A_PLAYER');
       const seen = this.actions.get(clientActionId);
       if (seen) return seen;
-      const ack = await this.process(color, userId, clientActionId, cmd);
+      if (this.controller[color] !== socketId) return fail('CONTROL_LOST');
+      const ack =
+        cmd.type === 'recovery_choice'
+          ? await this.recoveryChoice(color, userId, clientActionId, cmd.continue)
+          : await this.process(color, userId, clientActionId, cmd);
       if (this.actions.size >= MAX_REMEMBERED_ACTIONS) {
         this.actions.delete(this.actions.keys().next().value!);
       }
@@ -193,12 +351,42 @@ export class MatchActor {
     });
   }
 
+  private async recoveryChoice(
+    color: Color,
+    userId: string,
+    clientActionId: string,
+    choice: boolean,
+  ): Promise<Ack> {
+    const recovery = this.recovery;
+    if (!recovery || this.status !== 'active') return fail('RECOVERY_NOT_PENDING');
+    if (recovery.choices[color] !== undefined) return fail('RECOVERY_NOT_PENDING');
+    recovery.choices[color] = choice;
+    await this.log('recovery_choice', { color, continue: choice }, userId, clientActionId);
+    if (!choice) {
+      await this.cancel('recovery_declined');
+    } else if (recovery.choices[other(color)] === true) {
+      const pausedMs = this.wall() - recovery.startedAt;
+      await this.log('recovery_resolved', { pausedMs }, null, null);
+      this.offset += pausedMs;
+      this.recovery = null;
+      this.recoveryTimer?.();
+      this.recoveryTimer = null;
+      this.broadcast(this.game.history.length, []);
+      await this.tick();
+      this.watchAbandonment();
+    } else {
+      this.broadcast(this.game.history.length, []);
+    }
+    return ok;
+  }
+
   private async process(
     color: Color,
     userId: string,
     clientActionId: string,
-    cmd: PlayerCommand,
+    cmd: Exclude<PlayerCommand, { type: 'recovery_choice' }>,
   ): Promise<Ack> {
+    if (this.status === 'active' && this.recovery) return fail('RECOVERY_PENDING');
     const at = this.now();
     // Whatever time alone decided (flag, vote deadline…) is logged first, as its own command.
     await this.tick(at);
@@ -242,7 +430,7 @@ export class MatchActor {
 
   /** Applies what time alone decides, if a deadline has passed, and reschedules the timer. */
   private async tick(at = this.now()): Promise<void> {
-    if (this.status === 'active' && !this.game.isOver) {
+    if (this.status === 'active' && !this.recovery && !this.game.isOver) {
       const deadline = this.game.nextDeadline();
       if (deadline !== null && at >= deadline) {
         const before = this.marks();
@@ -253,19 +441,69 @@ export class MatchActor {
         }
       }
     }
-    this.schedule();
+    this.scheduleGameTimer();
   }
 
-  private schedule(): void {
-    this.stop();
-    if (this.status !== 'active') return;
+  private scheduleGameTimer(): void {
+    this.gameTimer?.();
+    this.gameTimer = null;
+    if (this.status !== 'active' || this.recovery) return;
     const deadline = this.game.nextDeadline();
     if (deadline === null) return;
-    this.timer = this.deps.scheduler.at(deadline, () => {
+    this.gameTimer = this.deps.scheduler.at(deadline + this.offset, () => {
       this.run(() => this.tick()).catch((err: unknown) =>
         this.deps.log.error({ err, matchId: this.id }, 'match timer failed'),
       );
     });
+  }
+
+  private scheduleEviction(): void {
+    this.evictTimer?.();
+    this.evictTimer = this.deps.scheduler.at(this.wall() + EVICT_AFTER_MS, () =>
+      this.deps.evict(this.id),
+    );
+  }
+
+  /** The match ends without a result (no statistics). */
+  private async cancel(reason: CancelReason): Promise<void> {
+    if (this.status !== 'active') return;
+    await this.log('cancelled', { reason }, null, null, {
+      status: 'cancelled',
+      result: null,
+      endReason: reason,
+      endedAt: new Date(this.wall()),
+    });
+    this.status = 'cancelled';
+    this.cancelReason = reason;
+    this.recovery = null;
+    this.stop();
+    this.broadcast(this.game.history.length, []);
+    this.scheduleEviction();
+  }
+
+  /** Appends a non-game event (presence, recovery, cancellation) to the log. */
+  private async log(
+    type: string,
+    payload: Record<string, unknown>,
+    actorId: string | null,
+    clientActionId: string | null,
+    end?: MatchEnd,
+  ): Promise<void> {
+    const seq = this.seq + 1;
+    await appendEvent(
+      this.deps.db,
+      {
+        matchId: this.id,
+        seq,
+        type,
+        payload,
+        actorId,
+        clientActionId,
+        serverTime: new Date(this.wall()),
+      },
+      end,
+    );
+    this.seq = seq;
   }
 
   private endOf(): MatchEnd | undefined {
@@ -275,11 +513,11 @@ export class MatchActor {
       status: result === '*' ? 'cancelled' : 'finished',
       result: result === '*' ? null : result,
       endReason: this.game.endReason!,
-      endedAt: new Date(this.deps.scheduler.now()),
+      endedAt: new Date(this.wall()),
     };
   }
 
-  /** Logs an accepted command, then updates counters and tells the players. */
+  /** Logs an accepted game command, then updates counters and tells the players. */
   private async commit(
     command: GameCommand,
     actorId: string | null,
@@ -289,40 +527,31 @@ export class MatchActor {
   ): Promise<void> {
     const lawEvents = this.game.lawEvents.slice(before.lawEvents);
     const end = !before.over ? this.endOf() : undefined;
-    const seq = this.seq + 1;
     try {
-      await appendEvent(
-        this.deps.db,
+      await this.log(
+        'cmd',
         {
-          matchId: this.id,
-          seq,
-          type: 'cmd',
-          payload: {
-            command,
-            ...(lawEvents.length > 0 && { lawEvents }),
-            ...(end && { result: end.result, endReason: end.endReason }),
-          },
-          actorId,
-          clientActionId,
-          serverTime: new Date(this.deps.scheduler.now()),
+          command,
+          ...(lawEvents.length > 0 && { lawEvents }),
+          ...(end && { result: end.result, endReason: end.endReason }),
         },
+        actorId,
+        clientActionId,
         end,
       );
     } catch (err) {
       // The game already applied the command but the log does not have it: rebuild from the log.
-      this.game = this.restore(await loadEvents(this.deps.db, this.id));
+      this.restore(await loadEvents(this.deps.db, this.id));
       throw err;
     }
-    this.seq = seq;
     this.version++;
     if (end) {
       this.status = end.status;
       if (end.status === 'cancelled') this.cancelReason = 'aborted';
+      this.stop();
+      this.scheduleEviction();
     }
-    const all: MatchNotice[] = [
-      ...lawEvents.map((event) => ({ type: 'law' as const, event })),
-      ...notices,
-    ];
-    this.deps.broadcast(this.state(before.moves, all));
+    const law = lawEvents.map((event) => ({ type: 'law' as const, event }));
+    this.broadcast(before.moves, [...law, ...notices]);
   }
 }

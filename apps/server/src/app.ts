@@ -14,7 +14,14 @@ import { registerCsrf } from './http/csrf.js';
 import { HttpError } from './http/errors.js';
 import { MatchManager } from './match/manager.js';
 import { realScheduler, type Scheduler } from './match/scheduler.js';
-import { createRealtime, matchRoom, waitingRoom, type IoServer } from './realtime/gateway.js';
+import { startHeartbeat, writeHeartbeat } from './match/heartbeat.js';
+import {
+  createRealtime,
+  matchRoom,
+  sessionRoom,
+  waitingRoom,
+  type IoServer,
+} from './realtime/gateway.js';
 import { registerRoomRoutes } from './rooms/routes.js';
 
 export interface AppDeps {
@@ -28,6 +35,9 @@ export interface AppDeps {
 
 /** Request bodies are small JSON objects; anything bigger is refused (ARCHITECTURE §8). */
 export const BODY_LIMIT_BYTES = 16 * 1024;
+
+/** Heartbeat of each app started with startBackground (stopped when the app closes). */
+const heartbeats = new WeakMap<FastifyInstance, () => void>();
 
 export interface BuiltApp {
   readonly app: FastifyInstance;
@@ -54,6 +64,8 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     scheduler,
     log: app.log,
     broadcast: (state) => realtime.io?.to(matchRoom(state.matchId)).emit('match:state', state),
+    controlLost: (socketId, matchId) =>
+      realtime.io?.to(socketId).emit('match:control-lost', { matchId }),
   });
   const ctx: AppContext = {
     config,
@@ -61,6 +73,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     now: () => scheduler.now(),
     scheduler,
     matches,
+    onLogout: (sessionId) => realtime.io?.in(sessionRoom(sessionId)).disconnectSockets(true),
     notifyRoomStarted: (code, matchId) =>
       realtime.io?.to(waitingRoom(code)).emit('room:started', { code, matchId }),
     limits: { ...DEFAULT_LIMITS, ...deps.limits },
@@ -121,10 +134,35 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
 
   const io = createRealtime(app, ctx);
   realtime.io = io;
+  // Before the HTTP server closes (it waits for open connections): finish queued match work,
+  // then close the WebSockets, so shutdown neither hangs nor writes to a closed database.
+  app.addHook('preClose', async () => {
+    await matches.shutdown();
+    io.disconnectSockets(true);
+  });
   app.addHook('onClose', async () => {
-    matches.shutdown();
+    const stopHeartbeat = heartbeats.get(app);
+    if (stopHeartbeat) {
+      stopHeartbeat();
+      // A clean shutdown records its exact end, so the next start measures the outage precisely.
+      await writeHeartbeat(database.db, scheduler.now()).catch(() => undefined);
+    }
     await io.close();
   });
 
   return { app, ctx, io };
+}
+
+/**
+ * Background work of a real server, in the required order (P-01): recover unfinished matches
+ * (reads the old heartbeat), then start writing heartbeats. Stops with the app.
+ */
+export async function startBackground(built: BuiltApp, heartbeatMs: number): Promise<number> {
+  const { app, ctx } = built;
+  const recovered = await ctx.matches.recoverAll();
+  const stop = startHeartbeat(ctx.database.db, ctx.scheduler, heartbeatMs, (err) =>
+    app.log.error({ err }, 'heartbeat failed'),
+  );
+  heartbeats.set(app, stop);
+  return recovered;
 }

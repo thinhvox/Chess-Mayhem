@@ -30,7 +30,8 @@ export async function createTestDatabase(): Promise<TestDatabase> {
   await client.end();
   const url = new URL(admin);
   url.pathname = `/${name}`;
-  const database = connect(url.toString(), 5);
+  // A pool that survives a server instance closing (restart tests share the database).
+  const database = connect(url.toString(), 10);
   await runMigrations(database);
   return {
     ...database,

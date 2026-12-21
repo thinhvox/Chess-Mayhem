@@ -109,7 +109,10 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
 
   app.post('/auth/logout', async (req, reply) => {
     const user = await ctx.currentUser(req);
-    if (user) await revokeSession(db, user.sessionId, now());
+    if (user) {
+      await revokeSession(db, user.sessionId, now());
+      ctx.onLogout(user.sessionId);
+    }
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return reply.status(204).send();
   });

@@ -66,7 +66,8 @@
     "NOT_YOUR_TURN": "It is not your turn.",
     "STALE_VERSION": "The board changed before your move arrived. Please check the position and try again.",
     "CONTROL_LOST": "This match is now controlled from another device.",
-    "RECOVERY_NOT_PENDING": "There is nothing to choose now."
+    "RECOVERY_NOT_PENDING": "There is nothing to choose now.",
+    "RECOVERY_PENDING": "The match is paused after a server fault: both players must choose to continue."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",

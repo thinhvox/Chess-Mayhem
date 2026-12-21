@@ -6,6 +6,7 @@ import {
   drawRespondPayloadSchema,
   joinPayloadSchema,
   movePayloadSchema,
+  recoveryChoicePayloadSchema,
   roomWatchPayloadSchema,
   simplePayloadSchema,
   votePayloadSchema,
@@ -48,6 +49,7 @@ class SocketLimiter {
 
 export const matchRoom = (matchId: string): string => `match:${matchId}`;
 export const waitingRoom = (code: string): string => `room:${code}`;
+export const sessionRoom = (sessionId: string): string => `session:${sessionId}`;
 
 export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer {
   const io: IoServer = new Server(app.server, {
@@ -78,6 +80,8 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
     const limiter = new SocketLimiter();
     const user = socket.data.user;
     const joined = new Set<string>();
+    // Logging out (any device of this session) closes this socket too.
+    void socket.join(sessionRoom(user.sessionId));
 
     function on<S extends z.ZodType>(
       event: keyof ClientToServerEvents,
@@ -113,7 +117,7 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
 
     const command = (matchId: string, clientActionId: string, cmd: PlayerCommand) =>
       joinedActor(matchId).then((actor) =>
-        actor ? actor.command(user.id, clientActionId, cmd) : fail('NOT_A_PLAYER'),
+        actor ? actor.command(user.id, socket.id, clientActionId, cmd) : fail('NOT_A_PLAYER'),
       );
 
     on('room:watch', roomWatchPayloadSchema, async ({ code }) => {
@@ -127,17 +131,22 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
     on('match:join', joinPayloadSchema, async ({ matchId }) => {
       const actor = await ctx.matches.get(matchId);
       if (!actor) return fail('MATCH_NOT_FOUND');
-      if (!(await actor.connect(user.id, socket.id))) return fail('NOT_A_PLAYER');
+      // Joining the room and sending the full state happen inside the actor's queue, so no
+      // broadcast can slip in between and arrive out of order.
+      const isPlayer = await actor.connect(user.id, {
+        socketId: socket.id,
+        join: () => void socket.join(matchRoom(matchId)),
+        send: (state) => socket.emit('match:state', state),
+      });
+      if (!isPlayer) return fail('NOT_A_PLAYER');
       joined.add(matchId);
-      await socket.join(matchRoom(matchId));
-      socket.emit('match:state', await actor.fullState());
       return { ok: true };
     });
 
     on('match:sync', joinPayloadSchema, async ({ matchId }) => {
       const actor = await joinedActor(matchId);
       if (!actor) return fail('NOT_A_PLAYER');
-      socket.emit('match:state', await actor.fullState());
+      await actor.sync((state) => socket.emit('match:state', state));
       return { ok: true };
     });
 
@@ -159,6 +168,10 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
     );
     on('match:draw-respond', drawRespondPayloadSchema, (p) =>
       command(p.matchId, p.clientActionId, { type: 'draw_respond', accept: p.accept }),
+    );
+
+    on('match:recovery-choice', recoveryChoicePayloadSchema, (p) =>
+      command(p.matchId, p.clientActionId, { type: 'recovery_choice', continue: p.continue }),
     );
 
     socket.on('disconnect', () => {

@@ -31,12 +31,24 @@ export interface TestApp {
   readonly clock: FakeScheduler;
   /** Everything the server logged, as JSON lines. */
   readonly logs: string[];
+  /** Stops the server and drops the database (unless it was shared with `opts.database`). */
   close(): Promise<void>;
 }
 
-export async function createTestApp(limits?: Partial<RateLimits>): Promise<TestApp> {
-  const database = await createTestDatabase();
-  const clock = new FakeScheduler(Date.UTC(2026, 11, 21, 12));
+export interface TestAppOptions {
+  /** Reuse another app's database (a restarted server); it is then not dropped on close. */
+  readonly database?: TestDatabase;
+  /** Start of the fake clock. */
+  readonly time?: number;
+}
+
+export async function createTestApp(
+  limits?: Partial<RateLimits>,
+  opts: TestAppOptions = {},
+): Promise<TestApp> {
+  const shared = opts.database !== undefined;
+  const database = opts.database ?? (await createTestDatabase());
+  const clock = new FakeScheduler(opts.time ?? Date.UTC(2026, 11, 21, 12));
   const logs: string[] = [];
   const stream = new Writable({
     write(chunk, _enc, cb) {
@@ -65,7 +77,7 @@ export async function createTestApp(limits?: Partial<RateLimits>): Promise<TestA
     logs,
     async close() {
       await app.close();
-      await database.drop();
+      if (!shared) await database.drop();
     },
   };
 }

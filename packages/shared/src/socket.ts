@@ -113,10 +113,15 @@ export interface MatchState {
     readonly deadline: number;
     readonly choices: Readonly<Partial<Record<Color, boolean>>>;
   } | null;
+  /** The last server outage this match lived through (P-01): shown as "recovered after a fault". */
+  readonly lastOutage: { readonly downMs: number; readonly at: number } | null;
   readonly movesFrom: number;
   readonly game: GameSnapshot;
   readonly notices: readonly MatchNotice[];
 }
+
+/** How often the server records that it is alive (outage length = restart time − last beat). */
+export const HEARTBEAT_MS = 5_000;
 
 /** Server → client events. */
 export interface ServerToClientEvents {

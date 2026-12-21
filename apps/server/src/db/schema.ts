@@ -117,6 +117,13 @@ export const matches = pgTable(
   (t) => [index('matches_status_idx').on(t.status)],
 );
 
+/** Small server-wide values (ARCHITECTURE §7); M3 stores the heartbeat (P-01). */
+export const systemSettings = pgTable('system_settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').$type<Record<string, unknown>>().notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});
+
 /**
  * Append-only log, written before anything is sent to clients (NFR-020). `seq` = the `seq` of
  * the MatchState broadcast for this change.

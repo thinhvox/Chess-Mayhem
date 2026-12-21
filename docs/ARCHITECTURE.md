@@ -207,6 +207,7 @@ Luật = **dữ liệu + handler code**, đăng ký vào registry → thêm lu�
 - **Reconnect**: client gửi `lastSeq` → nhận các sự kiện thiếu hoặc snapshot đầy đủ. Trạng thái presence: một người vắng → trận tiếp tục; cả hai vắng → hẹn giờ 60 s rồi huỷ (Q-08).
 - **Nhiều thiết bị**: kết nối điều khiển mới nhất nhận quyền; kết nối cũ nhận `match:control-lost` và chuyển sang chỉ xem.
 - **Khôi phục sau sự cố (FR-214)**: khi server khởi động, nạp các trận chưa kết thúc từ snapshot gần nhất + sự kiện sau đó. Đề xuất: thời gian server ngừng hoạt động **không trừ** vào đồng hồ người chơi; báo người chơi; nếu ngừng quá 10 phút → cho hai người chọn tiếp tục hoặc huỷ (không cập nhật thống kê; không ai trả lời trong 60 s → huỷ). **Đã duyệt 2026-12-21 (PLAN-M3 P-01).** Khôi phục bằng cách chạy lại lệnh trong event log (P-02).
+- **Cài đặt khôi phục (M3.4)**: heartbeat mỗi 5 s trong `system_settings`; khi khởi động, thời gian ngừng = giờ khởi động − heartbeat cuối, ghi sự kiện `recovered`. Actor chạy trên "giờ trận" = giờ server − tổng thời gian ngừng và thời gian hỏi, nên đồng hồ/hạn vote không bị trừ. Ngừng > 10 phút: cả hai phải chọn tiếp tục trong 60 s, nếu không thì huỷ.
 - **Giới hạn**: Match Actor trong bộ nhớ ⇒ một process server. Khi cần nhiều instance: định tuyến theo matchId + Socket.IO Redis adapter (để sau, cần duyệt).
 
 ### Giao thức thực tế (M3.1, `packages/shared`)

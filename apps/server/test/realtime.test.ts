@@ -97,7 +97,7 @@ describe('socket connection', () => {
 describe('a full game over sockets', () => {
   it('plays 5 rounds, votes, announces and activates a law, ends by resignation', async () => {
     const [w, b] = await match();
-    expect(w.state).toMatchObject({ seq: 0, version: 0, status: 'active', movesFrom: 0 });
+    expect(w.state).toMatchObject({ version: 0, status: 'active', movesFrom: 0 });
     expect(w.state.players.w.username).toBe(w.name);
     // Black joined second, so Black's first state already shows White connected.
     expect(b.state.players.w).toMatchObject({ username: w.name, connected: true });
@@ -246,7 +246,7 @@ describe('malicious clients', () => {
       error: { code: 'VALIDATION_FAILED' },
     });
     expect(w.state.version).toBe(0);
-    expect(await eventsOf(w.matchId)).toHaveLength(0);
+    expect((await eventsOf(w.matchId)).filter((r) => r.type === 'cmd')).toHaveLength(0);
   });
 
   it('votes: outside a vote, twice, for a law not offered', async () => {
@@ -284,7 +284,7 @@ describe('malicious clients', () => {
     const other = await w.move('d2d4', 0, id); // same id, different content: still the first answer
     expect([first, again, other]).toEqual([{ ok: true }, { ok: true }, { ok: true }]);
     await w.waitFor((s) => s.version === 1);
-    const rows = await eventsOf(w.matchId);
+    const rows = (await eventsOf(w.matchId)).filter((r) => r.type === 'cmd');
     expect(rows).toHaveLength(1);
     expect(rows[0]!.clientActionId).toBe(id);
   });

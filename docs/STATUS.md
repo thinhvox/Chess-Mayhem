@@ -11,7 +11,7 @@ Cập nhật lần cuối: 2026-12-21
 | M3.1 shared + khôi phục từ log | **Xong** | `packages/shared`, `replayGame`, `gameSnapshot` |
 | M3.2 server, DB, auth | **Xong** | `apps/server`, `docker-compose.yml` (db), CI có Postgres |
 | M3.3 phòng, Match Actor, Socket.IO, timer | **Xong** | `src/match/`, `src/rooms/`, `src/realtime/` |
-| M3.4 reconnect, presence, khôi phục sau restart | Chưa | |
+| M3.4 reconnect, presence, khôi phục sau restart | **Xong** | actor + `heartbeat.ts` + `recoverAll` |
 | M3.5 web | Chưa | |
 | M3.6 E2E, client ác ý, Docker Compose đủ | Chưa | |
 
@@ -70,11 +70,20 @@ Cập nhật lần cuối: 2026-12-21
   - `src/match/scheduler.ts`: mọi chỗ lấy giờ/đặt timer đi qua `Scheduler`; test dùng `FakeScheduler`.
   - `src/realtime/gateway.ts`: Socket.IO, xác thực cookie ở handshake, chặn Origin lạ, payload tối đa 4 KB (quá → đóng socket), zod cho mọi payload, rate limit theo socket (40 sự kiện/10 s; gấp 3 lần → ngắt), lệnh chỉ nhận cho trận socket đã `match:join`. Chủ phòng `room:watch` → nhận `room:started`.
   - Test: `rooms.test.ts` (8), `realtime.test.ts` (16, client socket.io thật + đồng hồ giả): ván đầy đủ có vote → công bố → luật có hiệu lực → đầu hàng, kiểm log replay ra đúng ván; hết giờ do timer server; nước đến sau khi hết giờ; huỷ khi không đi nước đầu; vote hết hạn → random; xin hòa/từ chối/đồng ý; client ác ý (sai lượt, quân đối phương, nước sai, payload sai/thừa trường/tự gửi thời gian, vote sai, version cũ, lặp `clientActionId`, người ngoài, payload quá lớn, spam). Đã kiểm độ nhạy: bỏ kiểm `expectedVersion` hoặc bỏ bước `tick` → 3 test đỏ.
+- **M3.4 (2026-12-22):**
+  - Presence: người chơi vào/ra trận (socket đầu tiên / cuối cùng của một bên) được ghi log (`presence`) và phát cho đối thủ (`players.x.connected` + notice). Vào lại trận = `match:join` → nhận trạng thái đầy đủ (vào room + gửi trạng thái nằm trong hàng đợi actor nên không bao giờ lệch thứ tự).
+  - Nhiều thiết bị: thiết bị vào sau cùng điều khiển; thiết bị cũ nhận `match:control-lost`, chỉ xem, lệnh của nó trả `CONTROL_LOST`; thiết bị điều khiển đóng → quyền về thiết bị còn lại.
+  - Q-08: cả hai vắng 60 s → huỷ (`abandoned`), quay lại kịp thì huỷ đếm ngược. Một người vắng → trận vẫn chạy (đồng hồ người vắng vẫn chạy).
+  - Đăng xuất → server ngắt mọi socket của phiên đó.
+  - Trận kết thúc được gỡ khỏi bộ nhớ sau 5 phút; mở lại thì nạp từ log.
+  - Khôi phục sau restart (FR-214, P-01): server ghi heartbeat mỗi 5 s vào `system_settings` (migration `0001`). Lúc khởi động, **trước khi** ghi heartbeat mới: nạp mọi trận `active` từ log, thời gian ngừng = giờ khởi động − heartbeat cuối. Actor chạy trên "giờ trận" = giờ server − tổng thời gian ngừng/tạm dừng, nên đồng hồ, hạn vote, hạn nước đầu không bị trừ. Ngừng > 10 phút → hỏi hai người (`match:recovery-choice`), **cả hai** phải chọn tiếp tục trong 60 s, một người từ chối hoặc hết 60 s → huỷ (`recovery_declined`); thời gian hỏi cũng không bị trừ; crash lần nữa trong lúc hỏi → hỏi lại, phần đã hỏi vẫn không bị trừ. Sau restart không ai quay lại → huỷ sau 60 s. Sự kiện log mới: `presence`, `recovered`, `recovery_choice`, `recovery_resolved`, `cancelled`.
+  - Tắt server: `preClose` chờ hàng đợi các actor xong rồi mới đóng WebSocket (sửa lỗi treo khi tắt và lỗi ghi vào DB đã đóng).
+  - Test: `presence.test.ts` (7), `recovery.test.ts` (7, hai instance server dùng chung DB, đồng hồ giả: thời gian ngừng/hỏi không bị trừ chính xác tới ms), `restart.process.test.ts` (1, **process server thật bị SIGKILL giữa ván**, process mới khôi phục, đồng hồ không bị trừ thời gian ngừng, chơi tiếp tới hết ván). Đã kiểm độ nhạy: bỏ phần bù thời gian ngừng → 3 test đỏ.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật, sau M3.3)
+## Kết quả test gần nhất (đã chạy thật, sau M3.4)
 - Ngày: 2026-12-21, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2.
-- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · **17 file test, 277 test pass, 0 fail** (cần Postgres đang chạy: `docker compose up -d db`). Test server chạy 3 lần liên tiếp đều xanh.
+- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · i18n 135 khoá · **20 file test, 292 test pass, 0 fail** (cần Postgres đang chạy: `docker compose up -d db`). Test server (56) chạy thêm 2 lần liên tiếp đều xanh.
   - M3.2 thêm `apps/server/test/auth.test.ts` (17 test: migration, không có cột rating, healthz, 404, JSON hỏng, body quá lớn, CSRF, đăng ký, cookie HttpOnly, hash Argon2id, tên trùng khác hoa thường, body sai, phiên giả, logout thu hồi, phiên hết hạn 30 ngày, rate limit đăng ký, đăng nhập đổi token, sai mật khẩu = không có user, khoá tài khoản 15 phút, log không chứa mật khẩu/token).
   - M3.1 thêm `replay.test.ts` (9 test: khôi phục ván có đồng hồ, xin hòa, đầu hàng, hết giờ, vote hết hạn, mọi tiền tố của ván có luật; log sai → lỗi; snapshot không lộ seed) và `shared.test.ts` (9 test schema + mã lỗi có bản dịch).
   - Perft 7 vị trí chuẩn và đối chiếu 100 ván với chess.js vẫn khớp hoàn toàn.
@@ -88,7 +97,7 @@ Cập nhật lần cuối: 2026-12-21
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- M3.4: presence (phát cho đối thủ, ghi log), cả hai vắng 60 s → huỷ, thiết bị mới giành quyền (`match:control-lost`), khôi phục trận khi server khởi động lại + P-01 (không trừ giờ lúc server ngừng; ngừng > 10 phút → hỏi tiếp tục/huỷ), gỡ actor khỏi bộ nhớ sau khi trận kết thúc.
+- M3.5: `apps/web` (React + Vite): đăng nhập/đăng ký, tạo/vào phòng, bàn cờ, đồng hồ, vote, bảng luật, VI/EN. Xem bảng tiến độ M3 ở đầu file.
 
 ## Câu hỏi mở
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
@@ -105,7 +114,7 @@ Cập nhật lần cuối: 2026-12-21
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
-| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1–M3.3 xong) |
+| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1–M3.4 xong) |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
@@ -133,7 +142,8 @@ Node v24.22.1, npm 11.19.1, Docker 29.9.2, Git 2.56.
 - Chưa có bug mở. Bug tìm thấy và đã sửa trong M2: sự kiện `law_expired` ghi `ply` lệch 1; CLI in trạng thái 2 lần khi luật hết hạn.
 
 ## Hạn chế đã biết (không phải bug)
-- (M3.3, sẽ làm ở M3.4) Đối thủ chưa được báo khi một người kết nối/ngắt; actor của trận đã kết thúc chưa bị gỡ khỏi bộ nhớ; socket đang mở vẫn dùng được sau khi phiên bị logout ở thiết bị khác (tới khi ngắt kết nối).
+- Heartbeat mỗi 5 s ⇒ thời gian ngừng đo sai tối đa ~5 s (có lợi cho người đang tới lượt). Một process server duy nhất (đã duyệt).
+- Phiên hết hạn hoặc bị thu hồi từ chỗ khác (không phải logout của chính phiên đó) không ngắt socket đang mở; socket chỉ được xác thực lúc kết nối.
 - Test đối xứng màu (FR-117) mới làm một phần: một số test luật cho Đen + property test cả hai màu; chưa có test "gương" cho từng luật.
 - Lợi thế của Trắng khi luật bắt đầu: đã giảm bằng D-019 A, nhưng chưa đo được bằng số; đo ở M4 bằng AI tự đấu.
 - Ở chế độ vote, tối đa chỉ có 2 luật cùng lúc, vì thời hạn 3–6 lượt còn vote mỗi 5 lượt. Trường hợp 3–4 luật cùng lúc mới được thử ở chế độ combo và unit test.

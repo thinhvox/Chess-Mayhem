@@ -27,6 +27,7 @@ export const API_ERROR_CODES = [
   'STALE_VERSION',
   'CONTROL_LOST',
   'RECOVERY_NOT_PENDING',
+  'RECOVERY_PENDING',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

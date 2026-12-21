@@ -26,6 +26,7 @@ describe('database', () => {
       'matches',
       'rooms',
       'sessions',
+      'system_settings',
       'users',
     ]);
   });
