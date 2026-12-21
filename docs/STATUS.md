@@ -9,7 +9,7 @@ Cập nhật lần cuối: 2026-12-21
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
 | M3.1 shared + khôi phục từ log | **Xong** | `packages/shared`, `replayGame`, `gameSnapshot` |
-| M3.2 server, DB, auth | Chưa | |
+| M3.2 server, DB, auth | **Xong** | `apps/server`, `docker-compose.yml` (db), CI có Postgres |
 | M3.3 phòng, Match Actor, Socket.IO, timer | Chưa | |
 | M3.4 reconnect, presence, khôi phục sau restart | Chưa | |
 | M3.5 web | Chưa | |
@@ -55,11 +55,20 @@ Cập nhật lần cuối: 2026-12-21
   - Driver property test giờ ghi lệnh dạng `GameCommand` và replay bằng `replayGame` → property test cũng là test khôi phục.
   - `packages/shared` (zod 4): mã lỗi server (`API_ERROR_CODES`, đủ bản dịch VI/EN), schema REST (đăng ký, đăng nhập, tạo phòng, thể thức thời gian, mã phòng 8 ký tự không có ký tự dễ nhầm), schema payload Socket.IO (mọi object đều strict: client không gửi được thời gian hay trường lạ), kiểu `MatchState` / sự kiện server → client.
   - Giao thức: server gửi `match:state` (đủ trạng thái, `seq` tăng 1 mỗi lần, chỉ gửi các nước mới từ `movesFrom`). Client thấy `seq` nhảy cóc → `match:sync` lấy trạng thái đầy đủ. Đi nước kèm `expectedVersion` (số lệnh game đã chấp nhận). Ghi trong ARCHITECTURE §6.
+- **M3.2 (2026-12-22):**
+  - `docker-compose.yml` (gốc repo): service `db` = `postgres:17-alpine`, chỉ mở `127.0.0.1:5433` (P-06), mật khẩu lấy từ `.env` (`.env.example` có mẫu; `.env` không commit). Docker Desktop trên máy dev cài ở `%LOCALAPPDATA%\Programs\DockerDesktop` — nếu `docker` báo không kết nối được thì mở Docker Desktop trước.
+  - `apps/server`: Fastify 5. `src/config.ts` đọc biến môi trường bằng zod. `src/db/schema.ts` (Drizzle) có 6 bảng `users`, `sessions`, `login_attempts`, `rooms`, `matches`, `match_events`; migration SQL ở `apps/server/drizzle/` (sinh bằng `npm run db:generate -w @chess/server`), tự chạy lúc server khởi động.
+  - Xác thực: `POST /api/v1/auth/register|login|logout`, `GET /api/v1/me`, `GET /api/v1/csrf`, `GET /api/v1/healthz`. Argon2id (OWASP), token phiên 256 bit (DB chỉ lưu SHA-256), cookie `sid` HttpOnly + SameSite=Lax, phiên 30 ngày, logout thu hồi trên server. Khoá 15 phút sau 5 lần sai liên tiếp theo tên, 30 lần sai/15 phút theo IP. Tên không trùng (không phân biệt hoa thường). IP chỉ lưu dạng hash có salt.
+  - CSRF: mọi POST phải có `Origin` thuộc `APP_ORIGINS` và header `X-CSRF-Token` bằng cookie `csrf` (double submit). Rate limit theo IP (toàn cục 300/phút, login 10/phút, đăng ký 5/10 phút). Body tối đa 16 KB. Lỗi luôn trả `{ code, params? }`.
+  - Test: `apps/server/test/auth.test.ts` (17 test, Postgres thật; mỗi file test tạo DB tạm `chess_test_*` rồi xoá). Đã kiểm "test có bắt lỗi thật": tắt CSRF hoặc khoá đăng nhập thì test tương ứng đỏ.
+  - Chạy thật: `npm run server` → healthz 200, đăng ký 201, `/me` 200, Origin lạ 403.
+  - CI: thêm service container `postgres:17-alpine` + `TEST_DATABASE_URL`.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật, sau M3.1)
+## Kết quả test gần nhất (đã chạy thật, sau M3.2)
 - Ngày: 2026-12-21, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2.
-- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · **14 file test, 236 test pass, 0 fail**.
+- `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · **15 file test, 253 test pass, 0 fail** (cần Postgres đang chạy: `docker compose up -d db`).
+  - M3.2 thêm `apps/server/test/auth.test.ts` (17 test: migration, không có cột rating, healthz, 404, JSON hỏng, body quá lớn, CSRF, đăng ký, cookie HttpOnly, hash Argon2id, tên trùng khác hoa thường, body sai, phiên giả, logout thu hồi, phiên hết hạn 30 ngày, rate limit đăng ký, đăng nhập đổi token, sai mật khẩu = không có user, khoá tài khoản 15 phút, log không chứa mật khẩu/token).
   - M3.1 thêm `replay.test.ts` (9 test: khôi phục ván có đồng hồ, xin hòa, đầu hàng, hết giờ, vote hết hạn, mọi tiền tố của ván có luật; log sai → lỗi; snapshot không lộ seed) và `shared.test.ts` (9 test schema + mã lỗi có bản dịch).
   - Perft 7 vị trí chuẩn và đối chiếu 100 ván với chess.js vẫn khớp hoàn toàn.
   - `laws.test.ts` (58 test): mỗi luật 4–6 test theo LAWS.md, G-05b/c, G-07, G-09, tổ hợp.
@@ -72,7 +81,7 @@ Cập nhật lần cuối: 2026-12-21
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- M3.2: `apps/server` (Fastify, Drizzle + migration, auth). Xem bảng tiến độ M3 ở đầu file.
+- M3.3: phòng riêng, Match Actor, Socket.IO, timer server, vote realtime. Xem bảng tiến độ M3 ở đầu file.
 
 ## Câu hỏi mở
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
@@ -89,7 +98,7 @@ Cập nhật lần cuối: 2026-12-21
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
-| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1 xong) |
+| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1, M3.2 xong) |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
@@ -98,7 +107,9 @@ Cập nhật lần cuối: 2026-12-21
 ## Ghi chú kỹ thuật
 - Trong Vitest, engine chạy chậm hơn ~10 lần so với Node thường (Vitest biến mỗi lời gọi giữa các module thành truy cập getter). Đã đo: perft vị trí 6 độ sâu 4 mất 10,5 s trong Vitest so với 1,5 s với tsx. Vì vậy perft độ sâu ≥ 4 chạy trong một process Node con (`packages/engine/scripts/perft-batch.ts`), còn kết quả vẫn được kiểm trong test. Code sản phẩm không bị ảnh hưởng.
 - chess.js rất chậm khi lấy nước đi dạng verbose (120 s cho 23.713 thế cờ), nên test đối chiếu dùng danh sách SAN thường của chess.js.
-- Script postinstall của esbuild (phụ thuộc của tsx) đang bị npm chặn; không cần thiết, tsx vẫn chạy.
+- Script postinstall của esbuild (phụ thuộc của tsx, drizzle-kit) đang bị npm chặn; không cần thiết, tsx và drizzle-kit vẫn chạy.
+- `npm audit`: 4 cảnh báo *moderate* đều từ esbuild cũ trong drizzle-kit (chỉ là công cụ dev, không chạy trong sản phẩm). Xem DEPENDENCIES.md.
+- Server chạy bằng tsx (chưa build ra JS); khởi động mất khoảng 6–10 s trên máy dev.
 - Prettier không định dạng file Markdown (để giữ nguyên tài liệu viết tay).
 - Property test luật chạy bằng worker threads ngoài Vitest (`scripts/law-property.ts`); `npm test` chạy 2×500 ván, `npm run test:property` chạy 2×10.000 ván (~3,5 phút).
 - Luật không có trạng thái riêng (cả 10 luật), nên khoá lặp thế cờ chỉ cần thêm danh sách ID luật đang hoạt động.

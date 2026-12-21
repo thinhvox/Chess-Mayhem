@@ -1,0 +1,144 @@
+import { sql } from 'drizzle-orm';
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+const ts = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
+
+/** No rating/ELO/XP/level columns, ever (CON-005). */
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    username: text('username').notNull(),
+    passwordHash: text('password_hash').notNull(),
+    role: text('role', { enum: ['player', 'moderator', 'admin'] })
+      .notNull()
+      .default('player'),
+    status: text('status', { enum: ['active', 'locked', 'deleted'] })
+      .notNull()
+      .default('active'),
+    createdAt: ts('created_at').notNull(),
+  },
+  // Usernames are unique regardless of case.
+  (t) => [uniqueIndex('users_username_lower_idx').on(sql`lower(${t.username})`)],
+);
+
+/** `id` is the SHA-256 of the session token; the token itself is never stored. */
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: text('id').primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: ts('created_at').notNull(),
+    lastSeenAt: ts('last_seen_at').notNull(),
+    expiresAt: ts('expires_at').notNull(),
+    userAgent: text('user_agent'),
+    ipHash: text('ip_hash'),
+    revokedAt: ts('revoked_at'),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId)],
+);
+
+export const loginAttempts = pgTable(
+  'login_attempts',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    /** Lower-cased username as typed (the account may not exist). */
+    username: text('username').notNull(),
+    ipHash: text('ip_hash').notNull(),
+    success: boolean('success').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    index('login_attempts_username_idx').on(t.username, t.createdAt),
+    index('login_attempts_ip_idx').on(t.ipHash, t.createdAt),
+  ],
+);
+
+export const rooms = pgTable('rooms', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  code: text('code').notNull().unique(),
+  hostId: uuid('host_id')
+    .notNull()
+    .references(() => users.id),
+  timeInitialMs: integer('time_initial_ms').notNull(),
+  incrementMs: integer('increment_ms').notNull(),
+  colorPref: text('color_pref', { enum: ['white', 'black', 'random'] }).notNull(),
+  laws: boolean('laws').notNull(),
+  status: text('status', { enum: ['open', 'started', 'closed'] })
+    .notNull()
+    .default('open'),
+  matchId: uuid('match_id'),
+  createdAt: ts('created_at').notNull(),
+  expiresAt: ts('expires_at').notNull(),
+});
+
+export const matches = pgTable(
+  'matches',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    mode: text('mode', { enum: ['friend', 'random', 'ai'] }).notNull(),
+    whiteId: uuid('white_id')
+      .notNull()
+      .references(() => users.id),
+    blackId: uuid('black_id')
+      .notNull()
+      .references(() => users.id),
+    timeControl: jsonb('time_control')
+      .$type<{ initialMs: number; incrementMs: number }>()
+      .notNull(),
+    engineVersion: text('engine_version').notNull(),
+    /** Law options as given to the engine (without the seed); null = no special laws. */
+    lawConfig: jsonb('law_config').$type<Record<string, unknown> | null>(),
+    /** Secret until the match ends (D-014). */
+    rngSeed: bigint('rng_seed', { mode: 'number' }).notNull(),
+    status: text('status', { enum: ['active', 'finished', 'cancelled'] })
+      .notNull()
+      .default('active'),
+    result: text('result', { enum: ['1-0', '0-1', '1/2-1/2'] }),
+    endReason: text('end_reason'),
+    /** Server time the match was created; the engine's clock starts from it. */
+    createdAt: ts('created_at').notNull(),
+    endedAt: ts('ended_at'),
+  },
+  (t) => [index('matches_status_idx').on(t.status)],
+);
+
+/**
+ * Append-only log, written before anything is sent to clients (NFR-020). `seq` = the `seq` of
+ * the MatchState broadcast for this change.
+ */
+export const matchEvents = pgTable(
+  'match_events',
+  {
+    matchId: uuid('match_id')
+      .notNull()
+      .references(() => matches.id, { onDelete: 'cascade' }),
+    seq: integer('seq').notNull(),
+    eventId: uuid('event_id').notNull().unique().defaultRandom(),
+    type: text('type').notNull(),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    actorId: uuid('actor_id'),
+    clientActionId: text('client_action_id'),
+    serverTime: ts('server_time').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.seq] }),
+    uniqueIndex('match_events_action_idx')
+      .on(t.matchId, t.clientActionId)
+      .where(sql`${t.clientActionId} is not null`),
+  ],
+);

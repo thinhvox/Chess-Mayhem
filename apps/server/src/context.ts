@@ -1,0 +1,38 @@
+import type { FastifyRequest } from 'fastify';
+import type { UserView } from '@chess/shared';
+import type { Config } from './config.js';
+import type { Database } from './db/client.js';
+
+export interface RouteLimit {
+  readonly max: number;
+  readonly timeWindow: number;
+}
+
+export interface RateLimits {
+  /** Every API route, per IP. */
+  readonly global: RouteLimit;
+  readonly login: RouteLimit;
+  readonly register: RouteLimit;
+  /** Room creation and joining by code (code guessing, ARCHITECTURE §8). */
+  readonly rooms: RouteLimit;
+}
+
+export const DEFAULT_LIMITS: RateLimits = {
+  global: { max: 300, timeWindow: 60_000 },
+  login: { max: 10, timeWindow: 60_000 },
+  register: { max: 5, timeWindow: 10 * 60_000 },
+  rooms: { max: 20, timeWindow: 60_000 },
+};
+
+export type SessionUser = UserView & { readonly sessionId: string };
+
+/** Shared by every route module. */
+export interface AppContext {
+  readonly config: Config;
+  readonly database: Database;
+  readonly now: () => number;
+  readonly limits: RateLimits;
+  currentUser(req: FastifyRequest): Promise<SessionUser | null>;
+  /** Throws 401 UNAUTHORIZED without a valid session. */
+  requireUser(req: FastifyRequest): Promise<SessionUser>;
+}

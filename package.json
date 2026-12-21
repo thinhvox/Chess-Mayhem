@@ -20,7 +20,8 @@
     "i18n:check": "tsx packages/i18n/src/check-cli.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run i18n:check && npm test",
     "cli": "tsx apps/cli/src/main.ts",
-    "test:property": "cd packages/engine && node --import tsx scripts/law-property.ts 10000 1 votes && node --import tsx scripts/law-property.ts 10000 100001 combo"
+    "test:property": "cd packages/engine && node --import tsx scripts/law-property.ts 10000 1 votes && node --import tsx scripts/law-property.ts 10000 100001 combo",
+    "server": "npm run start -w @chess/server"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
