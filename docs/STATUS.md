@@ -3,7 +3,15 @@
 Cập nhật lần cuối: 2026-12-23
 
 ## Giai đoạn hiện tại
-**Milestone 3 đã code xong M3.1 → M3.6, chờ chủ dự án nghiệm thu** (kế hoạch `docs/PLAN-M3.md`, D-020). Cách nghiệm thu: `docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt (xem README).
+**Milestone 4 đang code** (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
+
+### Tiến độ M4 (phiên sau đọc phần này trước)
+| Bước | Trạng thái | Ghi chú |
+|------|-----------|---------|
+| M4.1 AI trong engine (search, đánh giá, 3 mức, vote, xin hòa) | **Xong** | `packages/engine/src/ai/`, `test/ai.test.ts` |
+| M4.2 AI tự đấu, đo tỉ lệ thắng Trắng (D-019) | Chưa | `scripts/ai-match.ts`, `docs/BALANCE.md` |
+| M4.3 Server: user máy, trận với máy, worker thread | Chưa | |
+| M4.4 Web + E2E đấu máy | Chưa | |
 
 ### Tiến độ M3 (phiên sau đọc phần này trước)
 | Bước | Trạng thái | Ghi chú |
@@ -91,9 +99,15 @@ Cập nhật lần cuối: 2026-12-23
   - `tsx` chuyển thành dependency của server (image Docker cài `--omit=dev`).
   - Sửa test chập chờn `presence.test.ts` (race trong test, không phải lỗi server): khi người cuối cùng rời trận, helper chờ cố định 100 ms rồi mới tua đồng hồ giả; máy bận thì server xử lý disconnect sau lúc tua nên hẹn giờ huỷ không chạy. Nay chờ tới khi sự kiện `presence` đã ghi vào DB. `hookTimeout` Vitest 30 s (tạo DB thật trong `beforeAll` chậm khi cả bộ test chạy song song).
   - CI chạy thêm `npm run e2e` sau `npm run check` (Chrome có sẵn trên runner; lỗi thì tải trace lên artifact 7 ngày).
+### Milestone 4 — các bước đã xong
+- **M4.1 (2026-12-23):** `packages/engine/src/ai/` — `evaluate.ts` (vật chất + bảng ô tính bằng công thức, vua giữa ván/tàn cuộc, điểm cơ động đếm theo luật đang có hiệu lực cho Hard), `search.ts` (negamax alpha-beta, iterative deepening, gia hạn khi bị chiếu, quiescence, MVV-LVA + killer, giới hạn số nút để tái lập được + giới hạn thời gian tuỳ chọn; điều kiện thắng của luật và hòa lặp 3 lần được tính trong cây), `player.ts` (`chooseMove`, `chooseVote`, `acceptsDraw`, 3 mức theo PLAN-M4 A-02; nước gốc lấy đúng danh sách game cho phép, kể cả bộ lọc an toàn của Đen trước luật sắp có hiệu lực). Tốc độ ~120 nghìn nút/giây (tsx). Chạy thử: Hard thắng Easy cả khi cầm Trắng lẫn Đen (ván có luật), Medium–Medium chơi hết ván.
+  - Test `test/ai.test.ts` (11): chiếu hết 1 nước (cả 3 mức), chiếu hết 2 nước, không để mất Hậu, ăn quân miễn phí, thắng bằng L-010, giới hạn nút/thời gian, tái lập theo seed, 40 nửa nước có luật chỉ đi nước hợp lệ, vote có lợi/tránh luật có hại, Easy vote ngẫu nhiên, xin hòa. Đã kiểm độ nhạy: tắt điều kiện thắng của luật trong search → test L-010 và test vote đỏ; cho vote ngẫu nhiên → test vote đỏ.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật, sau M3.6)
+## Kết quả test gần nhất (đã chạy thật)
+- Sau M4.1 (2026-12-23): `npm run check` xanh, **23 file, 324 test pass**.
+
+### Sau M3.6
 - Ngày: 2026-12-23, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2, Playwright 1.66.1 + Edge.
 - `npm run check` chạy 2 lần liên tiếp sau khi sửa test chập chờn: đều xanh, **22 file, 313 test pass**.
 - `npm run e2e` (server + Vite tự bật): **4/4 pass** (2 lần, ~1,7 phút; test mất mạng ~48 s vì chờ server phát hiện).
@@ -117,10 +131,12 @@ Cập nhật lần cuối: 2026-12-23
 
 ## Câu hỏi mở
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
+- **PLAN-M4 A-01 → A-08 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất** theo chỉ thị chạy tự động ("gặp câu hỏi cần chủ dự án quyết: chọn phương án an toàn và đơn giản nhất, ghi vào STATUS"). Chủ dự án xem lại khi tiện: A-01 chỉ dùng search tự viết (chưa Stockfish); A-02 tham số 3 mức; A-03 AI chạy trong worker thread của server; A-04 3 user hệ thống `cpu_easy/medium/hard` không đăng nhập được, cấm đăng ký tên `cpu_*`; A-05 trận đấu máy bắt đầu ngay, máy nghĩ tối đa 0,3/1/3 s; A-06 máy luôn "có mặt", người bỏ đi thì hết giờ thua; A-07 máy nhận hòa khi kém ≥ 2 tốt, không tự xin hòa; A-08 không ELO/XP.
+- M3 chưa được chủ dự án nghiệm thu; M4 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-1. Chủ dự án nghiệm thu M3 theo PLAN-M3 §7 (`docker compose up -d --build`, 2 trình duyệt, cả VI và EN).
-2. Sau đó chọn hosting.
+1. M4.2 → M4.4 theo `docs/PLAN-M4.md`.
+2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
 
@@ -131,7 +147,7 @@ Cập nhật lần cuối: 2026-12-23
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
-| 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
+| 4 | AI đối thủ (Easy/Medium/Hard) | Đang code (M4.1 xong) |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
 | 7 | Admin, phân tích sau trận, spectator, phần còn lại | Chưa bắt đầu |

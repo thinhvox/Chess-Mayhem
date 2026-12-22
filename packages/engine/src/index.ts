@@ -87,3 +87,16 @@ export {
 } from './core/rules.js';
 export { applyCommand, replayGame, type GameCommand } from './core/replay.js';
 export { gameSnapshot, type GameSnapshot } from './core/snapshot.js';
+export {
+  AI_LEVELS,
+  LEVELS,
+  acceptsDraw,
+  chooseMove,
+  chooseVote,
+  type AiLevel,
+  type AiMove,
+  type AiOptions,
+  type LevelConfig,
+} from './ai/player.js';
+export { evaluate, PIECE_VALUE } from './ai/evaluate.js';
+export { MATE, search, type SearchLimits, type SearchResult } from './ai/search.js';
