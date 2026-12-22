@@ -91,7 +91,8 @@
     "APPEAL_EXISTS": "Bạn đã kháng nghị quyết định này.",
     "APPEAL_CLOSED": "Quyết định này không còn kháng nghị được.",
     "REPORT_EXISTS": "Bạn đã có một báo cáo đang mở về người chơi này.",
-    "SPECTATORS_FULL": "Trận này đã đủ số người xem tối đa."
+    "SPECTATORS_FULL": "Trận này đã đủ số người xem tối đa.",
+    "ANALYSIS_BUSY": "Phân tích này đang chạy."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
@@ -719,6 +720,15 @@
         "chat_mute": "Bạn tạm thời không gửi được tin nhắn.",
         "suspension": "Tài khoản của bạn đã bị tạm khoá.",
         "ban": "Tài khoản của bạn đã bị khoá vĩnh viễn."
+      },
+      "analysisDone": "Phân tích mức {{level}} của trận đấu đã xong.",
+      "openAnalysis": "Xem"
+    },
+    "analysis": {
+      "level": {
+        "basic": "Cơ bản",
+        "advanced": "Nâng cao",
+        "deep": "Chuyên sâu"
       }
     }
   }

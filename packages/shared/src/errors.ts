@@ -47,6 +47,7 @@ export const API_ERROR_CODES = [
   'APPEAL_CLOSED',
   'REPORT_EXISTS',
   'SPECTATORS_FULL',
+  'ANALYSIS_BUSY',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

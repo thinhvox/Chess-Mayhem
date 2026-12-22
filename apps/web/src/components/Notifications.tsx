@@ -29,6 +29,14 @@ export function notificationToast(
       return { text: t('web.notify.staffAlert', { username: n.username, count: n.openReports }) };
     case 'sanction':
       return { text: t(`web.notify.sanction.${n.sanction}`) };
+    case 'analysis_done':
+      return {
+        text: t('web.notify.analysisDone', { level: t(`web.analysis.level.${n.level}`) }),
+        link: {
+          href: hrefOf({ name: 'replay', id: n.matchId }),
+          text: t('web.notify.openAnalysis'),
+        },
+      };
   }
 }
 

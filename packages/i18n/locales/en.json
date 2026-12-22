@@ -91,7 +91,8 @@
     "APPEAL_EXISTS": "You have already appealed this decision.",
     "APPEAL_CLOSED": "This decision can no longer be appealed.",
     "REPORT_EXISTS": "You already have an open report about this player.",
-    "SPECTATORS_FULL": "This match already has the maximum number of viewers."
+    "SPECTATORS_FULL": "This match already has the maximum number of viewers.",
+    "ANALYSIS_BUSY": "This analysis is already running."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",
@@ -719,6 +720,15 @@
         "chat_mute": "You cannot send chat messages for a while.",
         "suspension": "Your account has been suspended.",
         "ban": "Your account has been banned."
+      },
+      "analysisDone": "The {{level}} analysis of your match is ready.",
+      "openAnalysis": "Open"
+    },
+    "analysis": {
+      "level": {
+        "basic": "Basic",
+        "advanced": "Advanced",
+        "deep": "Deep"
       }
     }
   }

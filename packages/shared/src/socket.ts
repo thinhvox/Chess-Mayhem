@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Color, GameSnapshot, LawEvent } from '@chess/engine';
+import type { AnalysisProgress } from './analysis.js';
 import type { ApiError } from './errors.js';
 import { TIME_PRESETS, type UserView } from './rest.js';
 import type { Notification } from './social.js';
@@ -158,4 +159,6 @@ export interface ServerToClientEvents {
   /** A message was edited, recalled, delivered or read (sent to both people). */
   'chat:update': (message: ChatMessage) => void;
   'chat:typing': (payload: { readonly from: string; readonly matchId: string | null }) => void;
+  /** PLAN-M7 F-11: an analysis of one of my matches moved on (sent to both players). */
+  'analysis:progress': (payload: AnalysisProgress) => void;
 }

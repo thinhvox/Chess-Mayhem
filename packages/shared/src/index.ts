@@ -8,3 +8,4 @@ export * from './chat.js';
 export * from './admin.js';
 export * from './moderation.js';
 export * from './spectate.js';
+export * from './analysis.js';

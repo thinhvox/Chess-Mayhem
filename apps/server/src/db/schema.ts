@@ -411,3 +411,24 @@ export const appeals = pgTable('appeals', {
   decidedAt: ts('decided_at'),
   decision: text('decision'),
 });
+
+/** PLAN-M7 F-11: the latest analysis of each level for a match. */
+export const analyses = pgTable(
+  'analyses',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    matchId: uuid('match_id')
+      .notNull()
+      .references(() => matches.id, { onDelete: 'cascade' }),
+    level: text('level', { enum: ['basic', 'advanced', 'deep'] }).notNull(),
+    requestedBy: uuid('requested_by').references(() => users.id, { onDelete: 'set null' }),
+    status: text('status', { enum: ['queued', 'running', 'done', 'failed', 'cancelled'] })
+      .notNull()
+      .default('queued'),
+    result: jsonb('result'),
+    engineVersion: text('engine_version').notNull(),
+    createdAt: ts('created_at').notNull(),
+    finishedAt: ts('finished_at'),
+  },
+  (t) => [uniqueIndex('analyses_match_level_idx').on(t.matchId, t.level)],
+);

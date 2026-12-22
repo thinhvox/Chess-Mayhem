@@ -64,6 +64,13 @@
       "when": 1797978814316,
       "tag": "0008_spectate",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797979403701,
+      "tag": "0009_analysis",
+      "breakpoints": true
     }
   ]
 }

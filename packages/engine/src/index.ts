@@ -101,3 +101,16 @@ export {
 } from './ai/player.js';
 export { evaluate, PIECE_VALUE } from './ai/evaluate.js';
 export { MATE, search, type SearchLimits, type SearchResult } from './ai/search.js';
+export {
+  ANALYSIS_LEVELS,
+  EXPLANATIONS,
+  MOVE_LABELS,
+  analyzeGame,
+  labelOf,
+  moveScore,
+  type AnalysisLevel,
+  type Explanation,
+  type GameAnalysis,
+  type MoveAnalysis,
+  type MoveLabel,
+} from './ai/analysis.js';

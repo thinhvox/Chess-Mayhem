@@ -52,6 +52,8 @@ export interface ActorDeps {
   readonly evict: (matchId: string) => void;
   /** Thinks for the computer opponents (PLAN-M4 A-03); null = no AI available. */
   readonly ai: AiService | null;
+  /** A match just finished (not cancelled): starts its Basic analysis (PLAN-M7 F-11). */
+  readonly finished?: (matchId: string) => void;
 }
 
 export interface MatchInfo {
@@ -539,6 +541,7 @@ export class MatchActor {
       end,
     );
     this.seq = seq;
+    if (end?.status === 'finished') this.deps.finished?.(this.id);
   }
 
   private endOf(): MatchEnd | undefined {

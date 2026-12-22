@@ -9,6 +9,9 @@ import { and, eq } from 'drizzle-orm';
 import { audit } from './admin/audit.js';
 import { loadConfig, saveConfig } from './admin/config.js';
 import { registerAdminRoutes } from './admin/routes.js';
+import { AnalysisQueue } from './analysis/queue.js';
+import { registerAnalysisRoutes } from './analysis/routes.js';
+import { workerRunner, type AnalysisRunner } from './analysis/runner.js';
 import { isLocked } from './moderation/sanctions.js';
 import { registerModerationRoutes } from './moderation/routes.js';
 import { moderatorPermissions } from './db/schema.js';
@@ -50,6 +53,8 @@ export interface AppDeps {
   readonly logger?: FastifyServerOptions['logger'];
   /** Computer opponents' brain; default: a worker thread (PLAN-M4 A-03). */
   readonly ai?: AiService;
+  /** Post-match analysis; default: one worker thread per job (PLAN-M7 F-11). */
+  readonly analysisRunner?: AnalysisRunner;
 }
 
 /** Request bodies are small JSON objects; anything bigger is refused (ARCHITECTURE §8). */
@@ -90,6 +95,18 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     controlLost: (socketId, matchId) =>
       realtime.io?.to(socketId).emit('match:control-lost', { matchId }),
     ai,
+    finished: (matchId) =>
+      void analysis.addBasic(matchId).catch((err: unknown) => app.log.error({ err }, 'analysis')),
+  });
+  const analysis = new AnalysisQueue({
+    db: database.db,
+    now: () => scheduler.now(),
+    runner: deps.analysisRunner ?? workerRunner,
+    log: app.log,
+    progress: (players, p) => {
+      for (const id of players) realtime.io?.to(userRoom(id)).emit('analysis:progress', p);
+    },
+    notify: (userId, n) => realtime.io?.to(userRoom(userId)).emit('notify', n),
   });
   const matchmaker = new Matchmaker({
     scheduler,
@@ -105,6 +122,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     scheduler,
     matches,
     matchmaker,
+    analysis,
     onLogout: (sessionId) => realtime.io?.in(sessionRoom(sessionId)).disconnectSockets(true),
     notifyRoomStarted: (code, matchId) =>
       realtime.io?.to(waitingRoom(code)).emit('room:started', { code, matchId }),
@@ -220,6 +238,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerAdminRoutes(api, ctx);
       registerModerationRoutes(api, ctx);
       registerSpectateRoutes(api, ctx);
+      registerAnalysisRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );
@@ -231,6 +250,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   app.addHook('preClose', async () => {
     await matchmaker.close();
     await matches.shutdown();
+    await analysis.close();
     await ai.close();
     io.disconnectSockets(true);
   });
@@ -254,6 +274,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
 export async function startBackground(built: BuiltApp, heartbeatMs: number): Promise<number> {
   const { app, ctx } = built;
   const recovered = await ctx.matches.recoverAll();
+  await ctx.analysis.recover();
   const stop = startHeartbeat(ctx.database.db, ctx.scheduler, heartbeatMs, (err) =>
     app.log.error({ err }, 'heartbeat failed'),
   );

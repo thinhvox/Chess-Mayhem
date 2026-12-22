@@ -64,6 +64,12 @@ export type Notification =
   | {
       readonly type: 'sanction';
       readonly sanction: 'warning' | 'chat_mute' | 'suspension' | 'ban';
+    }
+  /** PLAN-M7 F-11: an analysis I asked for is ready. */
+  | {
+      readonly type: 'analysis_done';
+      readonly matchId: string;
+      readonly level: 'advanced' | 'deep';
     };
 
 /**
