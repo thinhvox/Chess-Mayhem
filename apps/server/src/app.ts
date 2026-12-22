@@ -25,6 +25,7 @@ import {
   waitingRoom,
   type IoServer,
 } from './realtime/gateway.js';
+import { registerProfileRoutes } from './profile/routes.js';
 import { registerRoomRoutes } from './rooms/routes.js';
 
 export interface AppDeps {
@@ -137,6 +138,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerRoomRoutes(api, ctx);
       registerAiRoutes(api, ctx);
       registerAccountRoutes(api, ctx);
+      registerProfileRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

@@ -69,7 +69,8 @@
     "RECOVERY_NOT_PENDING": "There is nothing to choose now.",
     "RECOVERY_PENDING": "The match is paused after a server fault: both players must choose to continue.",
     "NETWORK": "Cannot reach the server. Check your connection and try again.",
-    "TOO_MANY_MATCHES": "You have too many unfinished matches against the computer (at most {{max}}). Finish or resign one first."
+    "TOO_MANY_MATCHES": "You have too many unfinished matches against the computer (at most {{max}}). Finish or resign one first.",
+    "MATCH_NOT_FINISHED": "The replay is available once the match is over."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",

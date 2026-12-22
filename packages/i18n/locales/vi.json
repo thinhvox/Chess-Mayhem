@@ -69,7 +69,8 @@
     "RECOVERY_NOT_PENDING": "Hiện không có gì để chọn.",
     "RECOVERY_PENDING": "Trận đang tạm dừng sau sự cố server: cả hai người chơi cần chọn tiếp tục.",
     "NETWORK": "Không kết nối được tới server. Kiểm tra mạng rồi thử lại.",
-    "TOO_MANY_MATCHES": "Bạn đang có quá nhiều trận với máy chưa kết thúc (tối đa {{max}}). Hãy chơi tiếp hoặc đầu hàng một trận."
+    "TOO_MANY_MATCHES": "Bạn đang có quá nhiều trận với máy chưa kết thúc (tối đa {{max}}). Hãy chơi tiếp hoặc đầu hàng một trận.",
+    "MATCH_NOT_FINISHED": "Chỉ xem lại được khi trận đã kết thúc."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
