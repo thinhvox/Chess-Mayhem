@@ -2,6 +2,7 @@ import { Writable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { API_PREFIX } from '@chess/shared';
 import { buildApp, type BuiltApp } from '../../src/app.js';
+import type { AiService } from '../../src/ai/service.js';
 import type { Config } from '../../src/config.js';
 import type { AppContext, RateLimits } from '../../src/context.js';
 import { createTestDatabase, type TestDatabase } from './db.js';
@@ -40,6 +41,8 @@ export interface TestAppOptions {
   readonly database?: TestDatabase;
   /** Start of the fake clock. */
   readonly time?: number;
+  /** Replaces the real AI worker (e.g. one that answers on demand). */
+  readonly ai?: AiService;
 }
 
 export async function createTestApp(
@@ -61,6 +64,7 @@ export async function createTestApp(
     database,
     scheduler: clock,
     ...(limits && { limits }),
+    ...(opts.ai && { ai: opts.ai }),
     logger: {
       level: 'info',
       stream,

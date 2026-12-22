@@ -5,6 +5,8 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import { API_PREFIX } from '@chess/shared';
+import { registerAiRoutes } from './ai/routes.js';
+import { createWorkerAi, type AiService } from './ai/service.js';
 import { registerAuthRoutes } from './auth/routes.js';
 import { SESSION_COOKIE, findSessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
@@ -31,6 +33,8 @@ export interface AppDeps {
   readonly scheduler?: Scheduler;
   readonly limits?: Partial<RateLimits>;
   readonly logger?: FastifyServerOptions['logger'];
+  /** Computer opponents' brain; default: a worker thread (PLAN-M4 A-03). */
+  readonly ai?: AiService;
 }
 
 /** Request bodies are small JSON objects; anything bigger is refused (ARCHITECTURE §8). */
@@ -59,6 +63,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   const scheduler = deps.scheduler ?? realScheduler;
   // The socket server is created last (it needs the app); the closures below read it later.
   const realtime: { io?: IoServer } = {};
+  const ai = deps.ai ?? createWorkerAi();
   const matches = new MatchManager({
     db: database.db,
     scheduler,
@@ -66,6 +71,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     broadcast: (state) => realtime.io?.to(matchRoom(state.matchId)).emit('match:state', state),
     controlLost: (socketId, matchId) =>
       realtime.io?.to(socketId).emit('match:control-lost', { matchId }),
+    ai,
   });
   const ctx: AppContext = {
     config,
@@ -128,6 +134,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       });
       registerAuthRoutes(api, ctx);
       registerRoomRoutes(api, ctx);
+      registerAiRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );
@@ -138,6 +145,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   // then close the WebSockets, so shutdown neither hangs nor writes to a closed database.
   app.addHook('preClose', async () => {
     await matches.shutdown();
+    await ai.close();
     io.disconnectSockets(true);
   });
   app.addHook('onClose', async () => {

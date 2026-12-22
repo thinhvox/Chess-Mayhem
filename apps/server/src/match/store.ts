@@ -33,10 +33,17 @@ export async function appendEvent(db: Db, event: NewEvent, end?: MatchEnd): Prom
   });
 }
 
+export interface PlayerRow {
+  readonly id: string;
+  readonly username: string;
+  /** Computer opponent level, null for a person. */
+  readonly bot: 'easy' | 'medium' | 'hard' | null;
+}
+
 export interface LoadedMatch {
   readonly match: MatchRow;
-  readonly white: { id: string; username: string };
-  readonly black: { id: string; username: string };
+  readonly white: PlayerRow;
+  readonly black: PlayerRow;
   readonly events: readonly EventRow[];
 }
 
@@ -44,12 +51,12 @@ export async function loadMatch(db: Db, id: string): Promise<LoadedMatch | null>
   const [match] = await db.select().from(matches).where(eq(matches.id, id)).limit(1);
   if (!match) return null;
   const players = await db
-    .select({ id: users.id, username: users.username })
+    .select({ id: users.id, username: users.username, bot: users.botDifficulty })
     .from(users)
     .where(eq(users.id, match.whiteId))
     .union(
       db
-        .select({ id: users.id, username: users.username })
+        .select({ id: users.id, username: users.username, bot: users.botDifficulty })
         .from(users)
         .where(eq(users.id, match.blackId)),
     );

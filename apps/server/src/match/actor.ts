@@ -1,7 +1,9 @@
 import {
+  LEVELS,
   applyCommand,
   gameSnapshot,
   replayGame,
+  type AiLevel,
   type Color,
   type Game,
   type GameCommand,
@@ -17,6 +19,7 @@ import {
   type MatchState,
 } from '@chess/shared';
 import type { FastifyBaseLogger } from 'fastify';
+import type { AiAnswer, AiRequest, AiService } from '../ai/service.js';
 import type { Db } from '../db/client.js';
 import type { Cancel, Scheduler } from './scheduler.js';
 import { appendEvent, loadEvents, type EventRow, type MatchEnd } from './store.js';
@@ -24,6 +27,8 @@ import { appendEvent, loadEvents, type EventRow, type MatchEnd } from './store.j
 export interface PlayerInfo {
   readonly id: string;
   readonly username: string;
+  /** Computer opponent level (PLAN-M4), null for a person. */
+  readonly bot: AiLevel | null;
 }
 
 /** A player's command, already validated by the gateway. */
@@ -45,6 +50,8 @@ export interface ActorDeps {
   readonly controlLost: (socketId: string, matchId: string) => void;
   /** Called some time after the match ended, so the manager can drop it from memory. */
   readonly evict: (matchId: string) => void;
+  /** Thinks for the computer opponents (PLAN-M4 A-03); null = no AI available. */
+  readonly ai: AiService | null;
 }
 
 export interface MatchInfo {
@@ -79,6 +86,9 @@ const other = (c: Color): Color => (c === 'w' ? 'b' : 'w');
 
 /** How many command results are remembered for idempotency (a whole game is far fewer). */
 const MAX_REMEMBERED_ACTIONS = 5_000;
+/** After an AI failure (worker crash), try again after this long, a few times. */
+const BOT_RETRY_MS = 1_000;
+const BOT_MAX_FAILURES = 3;
 /** A finished match stays in memory this long (late reconnects), then is reloaded on demand. */
 export const EVICT_AFTER_MS = 5 * 60_000;
 
@@ -111,6 +121,11 @@ export class MatchActor {
   private abandonTimer: Cancel | null = null;
   private recoveryTimer: Cancel | null = null;
   private evictTimer: Cancel | null = null;
+  /** Game commands in order (the AI worker rebuilds the game from them). */
+  private commands: GameCommand[] = [];
+  private botThinking = false;
+  private botFailures = 0;
+  private botRetryTimer: Cancel | null = null;
 
   constructor(
     private readonly deps: ActorDeps,
@@ -185,6 +200,7 @@ export class MatchActor {
       }
     }
     this.game = replayGame(this.info.options, commands);
+    this.commands = commands;
     this.seq = events.at(-1)?.seq ?? 0;
     this.version = commands.length;
     if (this.game.isOver) {
@@ -198,6 +214,7 @@ export class MatchActor {
     return this.run(async () => {
       await this.tick();
       if (this.status !== 'active') this.scheduleEviction();
+      this.requestBot();
     });
   }
 
@@ -224,20 +241,32 @@ export class MatchActor {
       }
       this.broadcast(this.game.history.length, [{ type: 'recovered', downMs }]);
       this.watchAbandonment();
+      this.requestBot();
     });
   }
 
   stop(): void {
-    for (const cancel of [this.gameTimer, this.abandonTimer, this.recoveryTimer, this.evictTimer]) {
+    for (const cancel of [
+      this.gameTimer,
+      this.abandonTimer,
+      this.recoveryTimer,
+      this.evictTimer,
+      this.botRetryTimer,
+    ]) {
       cancel?.();
     }
     this.gameTimer = this.abandonTimer = this.recoveryTimer = this.evictTimer = null;
+    this.botRetryTimer = null;
   }
 
   private state(movesFrom: number, notices: readonly MatchNotice[]): MatchState {
     const now = this.now();
     const snapshot = gameSnapshot(this.game, now);
-    const player = (p: PlayerInfo, c: Color) => ({ ...p, connected: this.sockets[c].size > 0 });
+    // A computer opponent is always there (PLAN-M4 A-06).
+    const player = (p: PlayerInfo, c: Color) => ({
+      ...p,
+      connected: p.bot !== null || this.sockets[c].size > 0,
+    });
     return {
       matchId: this.id,
       seq: this.seq,
@@ -299,7 +328,7 @@ export class MatchActor {
         if (this.controller[color] === socketId) {
           this.controller[color] = [...this.sockets[color]].at(-1) ?? null;
         }
-        if (this.sockets[color].size === 0 && this.status === 'active') {
+        if (this.sockets[color].size === 0 && this.status === 'active' && !this.player(color).bot) {
           const userId = color === 'w' ? this.info.white.id : this.info.black.id;
           await this.log('presence', { color, connected: false }, userId, null);
           this.broadcast(this.game.history.length, [{ type: 'presence', color, connected: false }]);
@@ -309,14 +338,19 @@ export class MatchActor {
     });
   }
 
+  private player(color: Color): PlayerInfo {
+    return color === 'w' ? this.info.white : this.info.black;
+  }
+
   /** Q-08: both players away for ABANDON_TIMEOUT_MS → the match is cancelled. */
   private watchAbandonment(): void {
-    const away = this.sockets.w.size === 0 && this.sockets.b.size === 0;
+    const awayOf = (c: Color) => !this.player(c).bot && this.sockets[c].size === 0;
+    const away = awayOf('w') && awayOf('b');
     if (!away || this.status !== 'active' || this.recovery || this.abandonTimer) return;
     this.abandonTimer = this.deps.scheduler.at(this.wall() + ABANDON_TIMEOUT_MS, () => {
       this.abandonTimer = null;
       void this.run(async () => {
-        if (this.sockets.w.size === 0 && this.sockets.b.size === 0 && this.status === 'active') {
+        if (awayOf('w') && awayOf('b') && this.status === 'active') {
           await this.cancel('abandoned');
         }
       });
@@ -377,6 +411,7 @@ export class MatchActor {
     } else {
       this.broadcast(this.game.history.length, []);
     }
+    this.requestBot();
     return ok;
   }
 
@@ -545,6 +580,7 @@ export class MatchActor {
       throw err;
     }
     this.version++;
+    this.commands.push(command);
     if (end) {
       this.status = end.status;
       if (end.status === 'cancelled') this.cancelReason = 'aborted';
@@ -553,5 +589,99 @@ export class MatchActor {
     }
     const law = lawEvents.map((event) => ({ type: 'law' as const, event }));
     this.broadcast(before.moves, [...law, ...notices]);
+    this.requestBot();
+  }
+
+  // ---- Computer opponent (PLAN-M4) ----
+
+  private botSide(): Color | null {
+    if (this.info.white.bot) return 'w';
+    if (this.info.black.bot) return 'b';
+    return null;
+  }
+
+  /**
+   * If the computer has something to decide (its move, its vote, a draw offer, the P-01
+   * question), asks the AI worker. The answer comes back through the queue and is checked like a
+   * player's command (FR-235); an answer for an outdated position is dropped and asked again.
+   */
+  private requestBot(): void {
+    const ai = this.deps.ai;
+    const color = this.botSide();
+    if (!ai || !color || this.botThinking || this.status !== 'active' || this.game.isOver) return;
+    const bot = this.player(color);
+    if (this.recovery) {
+      if (this.recovery.choices[color] === undefined) {
+        const id = `ai-recovery-${this.seq}`;
+        void this.run(() =>
+          this.recovery && this.recovery.choices[color] === undefined
+            ? this.recoveryChoice(color, bot.id, id, true)
+            : ok,
+        );
+      }
+      return;
+    }
+    const vote = this.game.currentVote;
+    let kind: AiRequest['kind'] | null = null;
+    if (vote) kind = vote.votes[color] ? null : 'vote';
+    else if (this.game.drawOffer !== null && this.game.drawOffer !== color) kind = 'draw';
+    else if (this.game.turn === color) kind = 'move';
+    if (!kind) return;
+    const ticket = this.version;
+    const remaining = this.game.remainingMs(color, this.now());
+    const thinkMs = Math.max(
+      50,
+      Math.min(LEVELS[bot.bot!].thinkMs, remaining === null ? Infinity : remaining / 30),
+    );
+    const seed =
+      (Number.parseInt(this.id.slice(0, 8), 16) ^ Math.imul(ticket + 1, 2654435761)) >>> 0;
+    this.botThinking = true;
+    ai.think({
+      kind,
+      level: bot.bot!,
+      color,
+      seed,
+      thinkMs,
+      options: this.info.options,
+      commands: [...this.commands],
+    })
+      .then((answer) => this.run(() => this.applyBot(ticket, color, answer)))
+      .then(
+        () => {
+          this.botFailures = 0;
+          this.botThinking = false;
+          void this.run(() => this.requestBot());
+        },
+        (err: unknown) => {
+          this.botThinking = false;
+          this.botFailures++;
+          this.deps.log.error({ err, matchId: this.id }, 'AI failed');
+          if (this.botFailures > BOT_MAX_FAILURES || this.status !== 'active') return;
+          this.botRetryTimer = this.deps.scheduler.at(this.wall() + BOT_RETRY_MS, () => {
+            this.botRetryTimer = null;
+            void this.run(() => this.requestBot());
+          });
+        },
+      );
+  }
+
+  private async applyBot(ticket: number, color: Color, answer: AiAnswer): Promise<void> {
+    if (ticket !== this.version || this.status !== 'active') return; // the position changed
+    const bot = this.player(color);
+    const id = `ai-${ticket}-${answer.kind}`;
+    if (this.actions.has(id)) return;
+    const cmd: Exclude<PlayerCommand, { type: 'recovery_choice' }> =
+      answer.kind === 'move'
+        ? { type: 'move', uci: answer.uci, expectedVersion: ticket }
+        : answer.kind === 'vote'
+          ? { type: 'vote', lawId: answer.lawId }
+          : { type: 'draw_respond', accept: answer.accept };
+    const ack = await this.process(color, bot.id, id, cmd);
+    if (!ack.ok) {
+      // Checked like a player's command (FR-235): a refused answer counts as an AI failure.
+      this.deps.log.warn({ matchId: this.id, ack, cmd }, 'AI command refused');
+      throw new Error(`AI command refused: ${JSON.stringify(ack)}`);
+    }
+    this.actions.set(id, ack);
   }
 }

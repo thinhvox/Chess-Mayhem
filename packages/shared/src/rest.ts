@@ -1,3 +1,4 @@
+import { AI_LEVELS } from '@chess/engine';
 import { z } from 'zod';
 
 /** REST API prefix (ARCHITECTURE §6). */
@@ -9,11 +10,15 @@ export const PASSWORD_MIN = 8;
 /** Upper bound keeps Argon2 hashing cheap for attackers' oversized inputs. */
 export const PASSWORD_MAX = 128;
 
+/** Usernames of the computer opponents (PLAN-M4 A-04); nobody can register one. */
+export const BOT_USERNAME_PREFIX = 'cpu_';
+
 export const usernameSchema = z
   .string()
   .min(USERNAME_MIN)
   .max(USERNAME_MAX)
-  .regex(/^[A-Za-z0-9_]+$/);
+  .regex(/^[A-Za-z0-9_]+$/)
+  .refine((s) => !s.toLowerCase().startsWith(BOT_USERNAME_PREFIX), { message: 'reserved' });
 
 export const passwordSchema = z.string().min(PASSWORD_MIN).max(PASSWORD_MAX);
 
@@ -66,6 +71,19 @@ export const createRoomBodySchema = z.strictObject({
   laws: z.boolean(),
 });
 export type CreateRoomBody = z.infer<typeof createRoomBodySchema>;
+
+export { AI_LEVELS };
+export const aiLevelSchema = z.enum(AI_LEVELS);
+/** A match against the computer starts at once (PLAN-M4 A-05). */
+export const createAiMatchBodySchema = z.strictObject({
+  level: aiLevelSchema,
+  timeControl: timeControlSchema,
+  colorPref: z.enum(COLOR_PREFS),
+  laws: z.boolean(),
+});
+export type CreateAiMatchBody = z.infer<typeof createAiMatchBodySchema>;
+/** Most unfinished matches against the computer one player may have at once. */
+export const MAX_ACTIVE_AI_MATCHES = 3;
 
 /** Room codes: 8 characters without look-alikes (no 0/O, 1/I/L, U). */
 export const ROOM_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';

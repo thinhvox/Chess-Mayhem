@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, sql } from 'drizzle-orm';
+import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { loginBodySchema, registerBodySchema, type UserView } from '@chess/shared';
 import { loginAttempts, users } from '../db/schema.js';
@@ -94,7 +94,13 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     const [found] = await db
       .select({ id: users.id, username: users.username, passwordHash: users.passwordHash })
       .from(users)
-      .where(and(sql`lower(${users.username}) = ${name}`, eq(users.status, 'active')))
+      .where(
+        and(
+          sql`lower(${users.username}) = ${name}`,
+          eq(users.status, 'active'),
+          isNull(users.botDifficulty),
+        ),
+      )
       .limit(1);
     let ok = false;
     if (found) ok = await verifyPassword(found.passwordHash, body.password);

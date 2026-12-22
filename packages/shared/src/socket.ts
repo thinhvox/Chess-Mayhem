@@ -76,6 +76,8 @@ export interface ClientToServerEvents {
 
 export interface PlayerView extends UserView {
   readonly connected: boolean;
+  /** Level of a computer opponent (PLAN-M4), null for a person. */
+  readonly bot: 'easy' | 'medium' | 'hard' | null;
 }
 
 /**

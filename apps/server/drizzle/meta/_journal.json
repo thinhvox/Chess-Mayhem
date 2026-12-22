@@ -15,6 +15,13 @@
       "when": 1797873307209,
       "tag": "0001_system_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797963429462,
+      "tag": "0002_bot_users",
+      "breakpoints": true
     }
   ]
 }

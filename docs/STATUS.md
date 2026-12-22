@@ -9,8 +9,8 @@ Cập nhật lần cuối: 2026-12-23
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
 | M4.1 AI trong engine (search, đánh giá, 3 mức, vote, xin hòa) | **Xong** | `packages/engine/src/ai/`, `test/ai.test.ts` |
-| M4.2 AI tự đấu, đo tỉ lệ thắng Trắng (D-019) | Chưa | `scripts/ai-match.ts`, `docs/BALANCE.md` |
-| M4.3 Server: user máy, trận với máy, worker thread | Chưa | |
+| M4.2 AI tự đấu, đo tỉ lệ thắng Trắng (D-019) | **Đang chạy đo** | Script `scripts/ai-match.ts` xong; lần chạy 200+200 ván Medium bị dừng vì quá giới hạn thời gian tác vụ nền → chạy từng đợt nhỏ, ghi `docs/BALANCE.md` |
+| M4.3 Server: user máy, trận với máy, worker thread | **Xong** | `apps/server/src/ai/`, migration `0002_bot_users`, actor |
 | M4.4 Web + E2E đấu máy | Chưa | |
 
 ### Tiến độ M3 (phiên sau đọc phần này trước)
@@ -102,10 +102,18 @@ Cập nhật lần cuối: 2026-12-23
 ### Milestone 4 — các bước đã xong
 - **M4.1 (2026-12-23):** `packages/engine/src/ai/` — `evaluate.ts` (vật chất + bảng ô tính bằng công thức, vua giữa ván/tàn cuộc, điểm cơ động đếm theo luật đang có hiệu lực cho Hard), `search.ts` (negamax alpha-beta, iterative deepening, gia hạn khi bị chiếu, quiescence, MVV-LVA + killer, giới hạn số nút để tái lập được + giới hạn thời gian tuỳ chọn; điều kiện thắng của luật và hòa lặp 3 lần được tính trong cây), `player.ts` (`chooseMove`, `chooseVote`, `acceptsDraw`, 3 mức theo PLAN-M4 A-02; nước gốc lấy đúng danh sách game cho phép, kể cả bộ lọc an toàn của Đen trước luật sắp có hiệu lực). Tốc độ ~120 nghìn nút/giây (tsx). Chạy thử: Hard thắng Easy cả khi cầm Trắng lẫn Đen (ván có luật), Medium–Medium chơi hết ván.
   - Test `test/ai.test.ts` (11): chiếu hết 1 nước (cả 3 mức), chiếu hết 2 nước, không để mất Hậu, ăn quân miễn phí, thắng bằng L-010, giới hạn nút/thời gian, tái lập theo seed, 40 nửa nước có luật chỉ đi nước hợp lệ, vote có lợi/tránh luật có hại, Easy vote ngẫu nhiên, xin hòa. Đã kiểm độ nhạy: tắt điều kiện thắng của luật trong search → test L-010 và test vote đỏ; cho vote ngẫu nhiên → test vote đỏ.
+- **M4.3 (2026-12-23):** server đấu với máy.
+  - Migration `0002_bot_users`: cột `users.bot_difficulty` (không đặt tên `bot_level` vì test CON-005 cấm cột chứa "level") + 3 user máy id cố định `cpu_easy/medium/hard`, mật khẩu `!` (không phải hash Argon2 hợp lệ). Đăng nhập lọc `bot_difficulty IS NULL`; tên bắt đầu bằng `cpu_` (không phân biệt hoa thường) bị từ chối khi đăng ký.
+  - `POST /api/v1/ai-matches` {level, timeControl, colorPref, laws} → tạo trận `mode='ai'` và bắt đầu ngay; tối đa 3 trận đấu máy chưa xong mỗi người (`TOO_MANY_MATCHES`, có bản dịch).
+  - `src/ai/service.ts` + `worker.ts`: một worker thread (tsx), dựng lại ván bằng `replayGame` từ các lệnh đã ghi rồi gọi `chooseMove/chooseVote/acceptsDraw`. Thời gian nghĩ = min(mức, thời gian còn lại / 30).
+  - Actor: khi tới lượt máy / cần phiếu của máy / có lời xin hòa / câu hỏi P-01 → hỏi worker; câu trả lời quay lại qua hàng đợi và đi qua đúng `process` của người chơi (kiểm `expectedVersion`, lượt, luật — FR-235), `clientActionId = ai-<version>-<loại>` nên lặp lại không xử lý 2 lần; câu trả lời cho thế cờ đã cũ bị bỏ và hỏi lại. Câu trả lời bị từ chối = lỗi AI → thử lại sau 1 s, tối đa 3 lần. Máy luôn "có mặt" (không tính vào huỷ khi cả hai vắng), tự chọn tiếp tục sau sự cố dài. Sau restart, máy đang nghĩ dở thì nghĩ lại.
+  - `MatchState.players.*.bot` = mức của máy hoặc null.
+  - Test `apps/server/test/ai.test.ts` (8): user máy không đăng nhập được, cấm tên `cpu_`, cần phiên + body đúng, máy trả lời nước đi (ghi log với actor là máy), máy cầm Trắng đi trước, máy từ chối hòa khi cân bằng + vote + không bị tính vắng, giới hạn 3 trận, AI trả nước sai luật → bị từ chối, thử lại 3 lần rồi thôi, bàn cờ không đổi; restart khi máy đang nghĩ → nghĩ lại và đi. Đã kiểm độ nhạy: tính máy là "vắng" → test A-06 đỏ; bỏ gọi AI lúc trận bắt đầu → test máy cầm Trắng đỏ.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
-- Sau M4.1 (2026-12-23): `npm run check` xanh, **23 file, 324 test pass**.
+- Sau M4.3 (2026-12-23): `npm run check` xanh, **24 file, 332 test pass**.
+- Sau M4.1 (2026-12-23): 23 file, 324 test pass.
 
 ### Sau M3.6
 - Ngày: 2026-12-23, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2, Playwright 1.66.1 + Edge.
@@ -147,7 +155,7 @@ Cập nhật lần cuối: 2026-12-23
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
-| 4 | AI đối thủ (Easy/Medium/Hard) | Đang code (M4.1 xong) |
+| 4 | AI đối thủ (Easy/Medium/Hard) | Đang code (M4.1, M4.3 xong; M4.2 đang đo) |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
 | 7 | Admin, phân tích sau trận, spectator, phần còn lại | Chưa bắt đầu |

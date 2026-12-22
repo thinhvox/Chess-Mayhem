@@ -28,6 +28,7 @@ export const API_ERROR_CODES = [
   'CONTROL_LOST',
   'RECOVERY_NOT_PENDING',
   'RECOVERY_PENDING',
+  'TOO_MANY_MATCHES',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

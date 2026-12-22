@@ -29,6 +29,8 @@ export const users = pgTable(
       .notNull()
       .default('active'),
     createdAt: ts('created_at').notNull(),
+    /** Computer opponents only (PLAN-M4 A-04): these accounts cannot log in. */
+    botDifficulty: text('bot_difficulty', { enum: ['easy', 'medium', 'hard'] }),
   },
   // Usernames are unique regardless of case.
   (t) => [uniqueIndex('users_username_lower_idx').on(sql`lower(${t.username})`)],

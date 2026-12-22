@@ -13,8 +13,8 @@ export function stateOf(
     version: 0,
     serverNow: 1_000_000,
     players: {
-      w: { id: 'u-w', username: 'alice', connected: true },
-      b: { id: 'u-b', username: 'bob', connected: true },
+      w: { id: 'u-w', username: 'alice', connected: true, bot: null },
+      b: { id: 'u-b', username: 'bob', connected: true, bot: null },
     },
     status: 'active',
     cancelReason: null,
