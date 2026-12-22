@@ -450,12 +450,14 @@
       "title": "Luật đặc biệt",
       "none": "Chưa có luật đặc biệt nào.",
       "remaining": "còn {{rounds}} lượt",
-      "pending": "Có hiệu lực sau lượt {{round}}"
+      "pending": "Có hiệu lực sau lượt {{round}}",
+      "pendingWhite": "Có hiệu lực sau nước của Trắng ở lượt {{round}}; Đen đi trước dưới luật này"
     },
     "notice": {
       "vote_started": "Vote luật đặc biệt: chọn 1 trong 4 luật.",
       "vote_random": "{{color}} không vote kịp: chọn ngẫu nhiên {{law}}.",
       "law_announced": "{{law}} thắng vote, có hiệu lực sau lượt {{round}}.",
+      "law_announced_white": "{{law}} thắng vote, có hiệu lực sau nước của Trắng ở lượt {{round}}: Đen là bên đi trước dưới luật này.",
       "law_activated": "{{law}} có hiệu lực trong {{rounds}} lượt.",
       "law_expired": "{{law}} đã hết hạn.",
       "law_cancelled": "{{law}} bị huỷ vì sẽ làm ván kết thúc ngay.",

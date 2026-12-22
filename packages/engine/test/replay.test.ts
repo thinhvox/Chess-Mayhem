@@ -3,6 +3,8 @@ import { Game, applyCommand, gameSnapshot, replayGame, type GameCommand } from '
 import { playRandomMatch } from '../scripts/random-match.js';
 
 const TC = { initialMs: 60_000, incrementMs: 1_000 };
+/** Law settings of new server matches, used by playRandomMatch's votes mode (D-021 C + B). */
+const NEW_MATCH = { balanceFilter: true, alternateFirstMover: true };
 
 /** Plays commands on a live game, returning it so its state can be compared with a replay. */
 function live(options: ConstructorParameters<typeof Game>[0], cmds: GameCommand[]): Game {
@@ -63,14 +65,14 @@ describe('replayGame (PLAN-M3 P-02)', () => {
   it('rebuilds votes, including a vote decided at the deadline', () => {
     const report = playRandomMatch(7);
     expect(report.actions.some((a) => a.type === 'tick')).toBe(true);
-    const g = replayGame({ laws: { seed: 7, maxRounds: 300 } }, report.actions);
+    const g = replayGame({ laws: { seed: 7, maxRounds: 300, ...NEW_MATCH } }, report.actions);
     expect(g.fen).toBe(report.finalFen);
     expect(JSON.stringify(g.lawEvents)).toBe(report.eventsJson);
   });
 
   it('rebuilds every prefix of a game with laws to the same state as the live game', () => {
     const report = playRandomMatch(11);
-    const options = { laws: { seed: 11, maxRounds: 300 } };
+    const options = { laws: { seed: 11, maxRounds: 300, ...NEW_MATCH } };
     const g = new Game(options);
     report.actions.forEach((cmd, i) => {
       applyCommand(g, cmd);

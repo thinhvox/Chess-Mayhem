@@ -25,7 +25,11 @@ export interface GameSnapshot {
   readonly laws: {
     readonly roundsCompleted: number;
     readonly active: readonly ActiveLaw[];
-    readonly pending: { readonly id: string; readonly activatesAfterRound: number } | null;
+    readonly pending: {
+      readonly id: string;
+      readonly activatesAfterRound: number;
+      readonly side?: 'w';
+    } | null;
     readonly vote: {
       readonly round: number;
       readonly options: readonly string[];

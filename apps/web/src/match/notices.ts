@@ -45,10 +45,16 @@ export function lawNoticeText(e: LawEvent, t: T): NoticeText | null {
           }
         : null;
     case 'law_announced':
-      return {
-        key: 'web.notice.law_announced',
-        params: { law: law(e.lawId), round: e.activatesAfterRound },
-      };
+      // D-021 B: a law with side 'w' takes effect after White's move in the round after.
+      return e.side === 'w'
+        ? {
+            key: 'web.notice.law_announced_white',
+            params: { law: law(e.lawId), round: e.activatesAfterRound + 1 },
+          }
+        : {
+            key: 'web.notice.law_announced',
+            params: { law: law(e.lawId), round: e.activatesAfterRound },
+          };
     case 'law_activated':
       return {
         key: 'web.notice.law_activated',

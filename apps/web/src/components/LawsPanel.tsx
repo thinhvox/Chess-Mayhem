@@ -19,7 +19,9 @@ export function LawsPanel({ laws }: { readonly laws: NonNullable<MatchState['gam
           <li className="pending">
             <strong>{t(`laws.${laws.pending.id}.name`)}</strong>{' '}
             <span className="muted">
-              {t('web.laws.pending', { round: laws.pending.activatesAfterRound })}
+              {laws.pending.side === 'w'
+                ? t('web.laws.pendingWhite', { round: laws.pending.activatesAfterRound + 1 })
+                : t('web.laws.pending', { round: laws.pending.activatesAfterRound })}
             </span>
             <p>{t(`laws.${laws.pending.id}.description`)}</p>
           </li>

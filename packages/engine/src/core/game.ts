@@ -91,6 +91,12 @@ export interface LawOptions {
    * before D-021 replay unchanged); new matches store true.
    */
   readonly balanceFilter?: boolean;
+  /**
+   * D-021 B: every second law that wins a vote takes effect after a White move instead of a
+   * Black move, so Black is the first to move under it; it then also expires after a White move
+   * (it lasts its full number of rounds). Default false (older matches replay unchanged).
+   */
+  readonly alternateFirstMover?: boolean;
   /** Laws already active at the start (tests, restoring a match), in activation order. */
   readonly initialActive?: ReadonlyArray<{ readonly id: string; readonly remaining: number }>;
 }
@@ -173,6 +179,8 @@ export type LawEvent =
       readonly lawId: string;
       /** Takes effect once this round is complete. */
       readonly activatesAfterRound: number;
+      /** D-021 B: 'w' = takes effect after White's next move once that round is complete. */
+      readonly side?: 'w';
     }
   | {
       readonly type: 'law_cancelled';
@@ -212,9 +220,16 @@ interface LawRuntime {
   readonly weights: Readonly<Record<Rarity, number>>;
   readonly announceRounds: 0 | 1;
   readonly balanceFilter: boolean;
-  active: Array<{ law: LawDefinition; remaining: number }>;
-  /** Law that won the vote and takes effect after `activatesAfterRound` (D-019). */
-  pending: { law: LawDefinition; activatesAfterRound: number } | null;
+  readonly alternateFirstMover: boolean;
+  /** Laws won by vote so far (D-021 B alternates on this count). */
+  wins: number;
+  /** `phase` = the colour after whose moves the law counts down (D-021 B; 'b' otherwise). */
+  active: Array<{ law: LawDefinition; remaining: number; phase: Color }>;
+  /**
+   * Law that won the vote (D-019): takes effect after the Black move completing round
+   * `activatesAfterRound` (side 'b'), or after the first White move after it (side 'w').
+   */
+  pending: { law: LawDefinition; activatesAfterRound: number; side: Color } | null;
   used: Set<string>;
   vote: VoteState | null;
   readonly events: LawEvent[];
@@ -307,9 +322,18 @@ export class Game {
     return this.laws?.active.map((a) => ({ id: a.law.id, remaining: a.remaining })) ?? [];
   }
   /** Law announced by the last vote that has not taken effect yet (D-019), or null. */
-  get pendingLaw(): { readonly id: string; readonly activatesAfterRound: number } | null {
+  get pendingLaw(): {
+    readonly id: string;
+    readonly activatesAfterRound: number;
+    readonly side?: 'w';
+  } | null {
     const p = this.laws?.pending;
-    return p ? { id: p.law.id, activatesAfterRound: p.activatesAfterRound } : null;
+    if (!p) return null;
+    return {
+      id: p.law.id,
+      activatesAfterRound: p.activatesAfterRound,
+      ...(p.side === 'w' ? { side: 'w' as const } : {}),
+    };
   }
   /** The vote in progress (options, deadline, public votes), or null. */
   get currentVote(): VoteState | null {
@@ -362,21 +386,35 @@ export class Game {
     const legal = generateLegalMoves(this.pos, this.ruleSet);
     const laws = this.laws;
     const pending = laws?.pending;
-    if (!laws || !pending || this.pos.turn !== BLACK) return legal;
-    if (this.rounds + 1 < pending.activatesAfterRound) return legal;
-    const next = compileRules(this.rulesAfterRoundEnd(pending.law));
+    if (!laws || !pending || !this.takesEffectAfterThisMove(pending)) {
+      return legal;
+    }
+    const mover = this.pos.turn;
+    const next = compileRules(this.rulesAfterMove(pending.side, pending.law));
     const safe = legal.filter((m) => {
       const undo = makeMove(this.pos, m);
-      const ok = !isInCheck(this.pos, BLACK, next);
+      const ok = !isInCheck(this.pos, mover, next);
       unmakeMove(this.pos, m, undo);
       return ok;
     });
     return safe.length > 0 ? safe : legal;
   }
 
-  /** Laws in force after the current round ends: active ones that do not expire, plus `extra`. */
-  private rulesAfterRoundEnd(extra: LawDefinition): LawDefinition[] {
-    const staying = this.laws!.active.filter((a) => a.remaining > 1).map((a) => a.law);
+  /** Whether the pending law takes effect right after the move the side to move makes now. */
+  private takesEffectAfterThisMove(pending: NonNullable<LawRuntime['pending']>): boolean {
+    const mover = this.pos.turn === BLACK ? 'b' : 'w';
+    if (mover !== pending.side) return false;
+    // A Black move completes a round (rounds + 1); a White move starts the next one.
+    return mover === 'b'
+      ? this.rounds + 1 >= pending.activatesAfterRound
+      : this.rounds >= pending.activatesAfterRound;
+  }
+
+  /** Laws in force after a move of `side`: active ones that do not expire then, plus `extra`. */
+  private rulesAfterMove(side: Color, extra: LawDefinition): LawDefinition[] {
+    const staying = this.laws!.active.filter((a) => a.phase !== side || a.remaining > 1).map(
+      (a) => a.law,
+    );
     return [...staying, extra];
   }
 
@@ -469,8 +507,12 @@ export class Game {
     const winIndex = rules ? rules.wins.findIndex((w) => w(this.pos, toCode(mover))) : -1;
     if (roundEnds) {
       this.rounds++;
-      this.expireLaws(this.moves.length + 1);
-      this.activatePending(this.moves.length + 1);
+      this.expireLaws(this.moves.length + 1, 'b');
+      this.activatePending(this.moves.length + 1, 'b');
+    } else if (mover === 'w' && this.laws?.alternateFirstMover) {
+      // D-021 B: laws taking effect after White's moves count down and start here.
+      this.expireLaws(this.moves.length + 1, 'w');
+      this.activatePending(this.moves.length + 1, 'w');
     }
     // Check / mate are shown for the rules the opponent will move under (after expiries).
     const checked = isInCheck(this.pos, this.pos.turn, this.ruleSet);
@@ -584,13 +626,17 @@ export class Game {
     return true;
   }
 
-  /** Round end: every active law loses one round; laws reaching 0 expire (SPEC §14). */
-  private expireLaws(ply: number): void {
+  /**
+   * Round end: every active law loses one round; laws reaching 0 expire (SPEC §14). Laws of
+   * phase 'w' (D-021 B) count their rounds from White's moves instead.
+   */
+  private expireLaws(ply: number, phase: Color): void {
     const laws = this.laws;
     if (!laws || laws.active.length === 0) return;
     const kept: LawRuntime['active'] = [];
     for (const a of laws.active) {
-      if (a.remaining - 1 > 0) kept.push({ law: a.law, remaining: a.remaining - 1 });
+      if (a.phase !== phase) kept.push(a);
+      else if (a.remaining - 1 > 0) kept.push({ ...a, remaining: a.remaining - 1 });
       else laws.events.push({ type: 'law_expired', ply, lawId: a.law.id });
     }
     if (kept.length !== laws.active.length) {
@@ -606,10 +652,12 @@ export class Game {
    * It is cancelled instead (and may be offered again) if taking effect would leave the side that
    * just moved in check or end the game at once (LAWS.md G-05 b/b2).
    */
-  private activatePending(ply: number): void {
+  private activatePending(ply: number, side: Color): void {
     const laws = this.laws;
     const pending = laws?.pending;
-    if (!laws || !pending || this.rounds < pending.activatesAfterRound) return;
+    if (!laws || !pending || pending.side !== side || this.rounds < pending.activatesAfterRound) {
+      return;
+    }
     laws.pending = null;
     const law = pending.law;
     const next = compileRules([...laws.active.map((a) => a.law), law]);
@@ -623,7 +671,7 @@ export class Game {
       laws.events.push({ type: 'law_cancelled', ply, lawId: law.id, reason });
       return;
     }
-    laws.active.push({ law, remaining: law.duration });
+    laws.active.push({ law, remaining: law.duration, phase: side });
     laws.events.push({ type: 'law_activated', ply, lawId: law.id, remaining: law.duration });
     this.ruleSet = next;
   }
@@ -690,14 +738,23 @@ export class Game {
     const law = laws.byId.get(outcome.winner)!;
     laws.used.add(law.id);
     laws.vote = null;
+    laws.wins++;
     if (laws.announceRounds === 1) {
-      // D-019: announced now, takes effect after one more complete round.
+      // D-019: announced now, takes effect after one more complete round. D-021 B: every second
+      // law waits for White's next move after that, so Black moves first under it.
       const activatesAfterRound = this.rounds + 1;
-      laws.pending = { law, activatesAfterRound };
-      laws.events.push({ type: 'law_announced', ply, lawId: law.id, activatesAfterRound });
+      const side: Color = laws.alternateFirstMover && laws.wins % 2 === 0 ? 'w' : 'b';
+      laws.pending = { law, activatesAfterRound, side };
+      laws.events.push({
+        type: 'law_announced',
+        ply,
+        lawId: law.id,
+        activatesAfterRound,
+        ...(side === 'w' ? { side: 'w' as const } : {}),
+      });
     } else {
       // The round that ended before the vote does not count (SPEC §14): full duration from now.
-      laws.active.push({ law, remaining: law.duration });
+      laws.active.push({ law, remaining: law.duration, phase: 'b' });
       laws.events.push({ type: 'law_activated', ply, lawId: law.id, remaining: law.duration });
       this.ruleSet = compileRules(laws.active.map((a) => a.law));
     }
@@ -769,7 +826,7 @@ function createLawRuntime(options: LawOptions): LawRuntime {
   const active = (options.initialActive ?? []).map(({ id, remaining }) => {
     const law = byId.get(id);
     if (!law || !positiveInt(remaining)) throw new EngineError('LAW_OPTIONS_INVALID');
-    return { law, remaining };
+    return { law, remaining, phase: 'b' as Color };
   });
   return {
     catalog,
@@ -783,6 +840,8 @@ function createLawRuntime(options: LawOptions): LawRuntime {
     weights: options.weights ?? DEFAULT_RARITY_WEIGHTS,
     announceRounds,
     balanceFilter: options.balanceFilter === true,
+    alternateFirstMover: options.alternateFirstMover === true,
+    wins: 0,
     pending: null,
     active,
     used: new Set(active.map((a) => a.law.id)),

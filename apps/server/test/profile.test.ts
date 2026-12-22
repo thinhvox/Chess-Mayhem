@@ -248,12 +248,14 @@ describe('pinned law catalog (PLAN-M6 E-02)', () => {
     expect(row!.lawConfig).toEqual({
       catalogIds: LAW_CATALOG.map((l) => l.id),
       balanceFilter: true,
+      alternateFirstMover: true,
     });
     expect(gameOptionsOf(row!).laws?.balanceFilter).toBe(true);
     expect(gameOptionsOf(row!).laws?.catalogIds).toEqual(LAW_CATALOG.map((l) => l.id));
     const old = gameOptionsOf({ ...row!, lawConfig: {} });
     expect(old.laws?.catalogIds).toEqual(LEGACY_LAW_IDS);
     expect(old.laws?.balanceFilter).toBeUndefined();
+    expect(old.laws?.alternateFirstMover).toBeUndefined();
     expect(LEGACY_LAW_IDS).toHaveLength(10);
     // Plain data: it goes to the AI worker with postMessage.
     expect(() => structuredClone(old)).not.toThrow();

@@ -3,9 +3,9 @@
  * special laws (real votes, both AIs voting strategically) and without, over worker threads.
  * Run from packages/engine:
  *   node --import tsx scripts/ai-match.ts [gamesPerMode] [level] [firstSeed] [both|laws|plain]
- *     [catalog: all|legacy] [balance: off|c]
- * `legacy` = the ten M2 laws; `c` = the D-021 C filter (default: all laws, filter on, as new
- * matches on the server).
+ *     [catalog: all|legacy] [balance: off|c|cb]
+ * `legacy` = the ten M2 laws; `c` = the D-021 C filter; `cb` = C plus B, the alternating first
+ * mover (default: all laws with C and B, as new matches on the server).
  * Prints a JSON summary per mode. Reproducible: node limits only, no time limit.
  */
 import { availableParallelism } from 'node:os';
@@ -106,7 +106,8 @@ if (isMainThread) {
   const mode = process.argv[5] ?? 'both';
   const lawSettings: Omit<LawOptions, 'seed'> = {
     ...(process.argv[6] === 'legacy' && { catalogIds: LEGACY_LAW_IDS }),
-    balanceFilter: (process.argv[7] ?? 'c') === 'c',
+    balanceFilter: (process.argv[7] ?? 'cb').startsWith('c'),
+    alternateFirstMover: (process.argv[7] ?? 'cb') === 'cb',
   };
   const workers = Math.max(1, availableParallelism() - 1);
   const run = async (laws: boolean) => {

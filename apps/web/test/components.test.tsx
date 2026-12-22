@@ -208,6 +208,22 @@ describe('i18n', () => {
       t,
     )!;
     expect(t(text.key, text.params)).toContain('sau lượt 6');
+    // D-021 B: a law taking effect after White's move says so, with the round it happens in.
+    const white = noticeText(
+      {
+        type: 'law',
+        event: {
+          type: 'law_announced',
+          ply: 20,
+          lawId: 'L-001',
+          activatesAfterRound: 11,
+          side: 'w',
+        },
+      },
+      s,
+      t,
+    )!;
+    expect(t(white.key, white.params)).toContain('sau nước của Trắng ở lượt 12');
     const presence = noticeText({ type: 'presence', color: 'b', connected: false }, s, t)!;
     expect(t(presence.key, presence.params)).toBe('bob mất kết nối.');
     expect(

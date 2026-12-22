@@ -74,10 +74,20 @@ function randomCombo(rng: ReturnType<typeof createRng>): Array<{ id: string; rem
   return chosen;
 }
 
+/**
+ * Votes mode plays with the settings of new server matches (D-021: filter C, alternating first
+ * mover B); combo mode keeps the defaults, so both paths stay covered.
+ */
+function newMatchLaws(combo: boolean): { balanceFilter?: boolean; alternateFirstMover?: boolean } {
+  return combo ? {} : { balanceFilter: true, alternateFirstMover: true };
+}
+
 export function playRandomMatch(seed: number, combo = false): MatchReport {
   const rng = createRng(seed ^ 0x5bd1e995);
   const initialActive = combo ? randomCombo(rng) : [];
-  const g = new Game({ laws: { seed, maxRounds: MAX_ROUNDS, initialActive } });
+  const g = new Game({
+    laws: { seed, maxRounds: MAX_ROUNDS, initialActive, ...newMatchLaws(combo) },
+  });
   const initialMap = new Map(initialActive.map((a) => [a.id, a.remaining]));
   const actions: Action[] = [];
   const violations: string[] = [];
@@ -133,7 +143,14 @@ export function playRandomMatch(seed: number, combo = false): MatchReport {
  */
 export function replayDiffers(report: MatchReport): string | null {
   const g = replayGame(
-    { laws: { seed: report.seed, maxRounds: MAX_ROUNDS, initialActive: report.initialActive } },
+    {
+      laws: {
+        seed: report.seed,
+        maxRounds: MAX_ROUNDS,
+        initialActive: report.initialActive,
+        ...newMatchLaws(report.initialActive.length > 0),
+      },
+    },
     report.actions,
   );
   if (g.fen !== report.finalFen) return 'final position';

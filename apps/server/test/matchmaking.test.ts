@@ -101,7 +101,11 @@ describe('queue over sockets', () => {
     const [m] = await t.database.db.select().from(matches).where(eq(matches.id, a.matched[0]!));
     expect(m).toMatchObject({ mode: 'random', status: 'active' });
     expect(m!.timeControl).toEqual(TIME_PRESETS[1]);
-    expect(m!.lawConfig).toEqual({ catalogIds: LAW_CATALOG.map((l) => l.id), balanceFilter: true });
+    expect(m!.lawConfig).toEqual({
+      catalogIds: LAW_CATALOG.map((l) => l.id),
+      balanceFilter: true,
+      alternateFirstMover: true,
+    });
     expect(await a.join(m!.id)).toEqual({ ok: true });
     expect(t.ctx.matchmaker.size).toBe(0);
 

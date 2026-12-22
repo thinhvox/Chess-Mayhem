@@ -450,12 +450,14 @@
       "title": "Special laws",
       "none": "No special law is active.",
       "remaining": "{{rounds}} rounds left",
-      "pending": "Takes effect after round {{round}}"
+      "pending": "Takes effect after round {{round}}",
+      "pendingWhite": "Takes effect after White's move in round {{round}}; Black moves first under it"
     },
     "notice": {
       "vote_started": "Special-law vote: choose one of 4 laws.",
       "vote_random": "{{color}} did not vote in time: {{law}} was chosen at random.",
       "law_announced": "{{law}} won the vote and takes effect after round {{round}}.",
+      "law_announced_white": "{{law}} won the vote and takes effect after White's move in round {{round}}: Black is the first to move under it.",
       "law_activated": "{{law}} is now in force for {{rounds}} rounds.",
       "law_expired": "{{law}} has expired.",
       "law_cancelled": "{{law}} was cancelled: it would have ended the game at once.",

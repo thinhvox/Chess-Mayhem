@@ -67,7 +67,11 @@ export interface ReplayMove {
   readonly atMs: number;
   /** Laws in force and the announced law right after this move. */
   readonly activeLaws: readonly ActiveLaw[];
-  readonly pendingLaw: { readonly id: string; readonly activatesAfterRound: number } | null;
+  readonly pendingLaw: {
+    readonly id: string;
+    readonly activatesAfterRound: number;
+    readonly side?: 'w';
+  } | null;
 }
 
 /** Non-law events of a replay; `ply` = moves played when it happened. */

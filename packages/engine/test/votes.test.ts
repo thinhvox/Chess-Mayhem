@@ -437,3 +437,79 @@ describe('D-019: announced one round before taking effect', () => {
     expect(g.activeLaws).toEqual([{ id, remaining: getLaw(id)!.duration }]);
   });
 });
+describe('D-021 B: every second law takes effect after a White move', () => {
+  /** Plays random moves, both sides voting for the first option, until `laws` laws took effect. */
+  function run(seed: number, alternateFirstMover: boolean, laws = 2) {
+    const g = newGame({ seed, alternateFirstMover, maxActive: 4 });
+    const rng = createRng(seed);
+    let now = 0;
+    const activated = () => g.lawEvents.filter((e) => e.type === 'law_activated');
+    while (!g.isOver && activated().length < laws && g.history.length < 400) {
+      now += 1_000;
+      const vote = g.currentVote;
+      if (vote) {
+        g.vote('w', vote.options[0]!, now);
+        g.vote('b', vote.options[0]!, now);
+      } else randomMove(g, rng, now);
+    }
+    return { g, activated: activated() };
+  }
+
+  it('first law after Black, second after White (announced with side w), full duration', () => {
+    let checked = 0;
+    let expiries = 0;
+    for (let seed = 1; seed < 40 && checked < 3; seed++) {
+      const { g, activated } = run(seed, true);
+      if (activated.length < 2) continue;
+      checked++;
+      const announced = g.lawEvents.filter((e) => e.type === 'law_announced');
+      expect(announced[0]).not.toHaveProperty('side');
+      expect(announced[1]).toMatchObject({ side: 'w' });
+      // Even ply = after Black's move; odd ply = after White's move.
+      expect(activated[0]!.ply % 2).toBe(0);
+      expect(activated[1]!.ply % 2).toBe(1);
+      // Black is to move right after the second law took effect.
+      expect(g.history[activated[1]!.ply - 1]!.color).toBe('w');
+      // It took effect after White's first move once its announcement round was complete.
+      const a1 = announced[1] as { activatesAfterRound: number };
+      expect(activated[1]!.ply).toBe(2 * a1.activatesAfterRound + 1);
+      // And it lasts its full number of rounds: it expires after a White move, duration later.
+      const id = activated[1]!.lawId;
+      const law = getLaw(id)!;
+      let more = 0;
+      const rng = createRng(seed + 1000);
+      let now = 10_000_000;
+      while (
+        !g.isOver &&
+        !g.lawEvents.some((e) => e.type === 'law_expired' && e.lawId === id) &&
+        more++ < 400
+      ) {
+        now += 1_000;
+        const vote = g.currentVote;
+        if (vote) {
+          g.vote('w', vote.options[0]!, now);
+          g.vote('b', vote.options[0]!, now);
+        } else randomMove(g, rng, now);
+      }
+      const expired = g.lawEvents.find((e) => e.type === 'law_expired' && e.lawId === id);
+      if (expired) {
+        expect(expired.ply).toBe(activated[1]!.ply + 2 * law.duration);
+        expiries++;
+      }
+    }
+    expect(checked).toBe(3);
+    expect(expiries).toBeGreaterThan(0);
+  });
+
+  it('off by default: every law takes effect after a Black move (older matches unchanged)', () => {
+    let checked = 0;
+    for (let seed = 1; seed < 40 && checked < 3; seed++) {
+      const { g, activated } = run(seed, false);
+      if (activated.length < 2) continue;
+      checked++;
+      expect(activated.every((e) => e.ply % 2 === 0)).toBe(true);
+      expect(g.lawEvents.some((e) => e.type === 'law_announced' && 'side' in e)).toBe(false);
+    }
+    expect(checked).toBe(3);
+  });
+});
