@@ -15,6 +15,8 @@ Mở http://localhost:8080 ở 2 trình duyệt (hoặc 1 cửa sổ thường +
 - Tài khoản (M5): 10 mã khôi phục hiện 1 lần khi đăng ký (dùng ở "Quên mật khẩu?"), Cài đặt (`#/settings`: avatar, ai xem lịch sử, đổi mật khẩu, thiết bị đang đăng nhập, mã mới, tải dữ liệu, xoá tài khoản), Hồ sơ (`#/profile/<tên>`: thắng/thua/hòa, lịch sử), Xem lại trận (`#/replay/<id>`: tua, chạy/dừng, tốc độ, timeline vote/luật, thống kê). Không có ELO/XP/level.
 - Mạng xã hội (M6): đủ **50 luật đặc biệt**; đối thủ ngẫu nhiên trong sảnh (ghép theo số trận + tỉ lệ điểm, ngưỡng nới dần, không ghép người đã chặn); **Bạn bè** (`#/friends`: tìm người chơi, lời mời, online/offline, mời vào phòng, chặn/bỏ chặn); **Chat** trong trận và nhắn riêng (`#/chat/<tên>`: chữ + emoji, sửa 15 phút, thu hồi 2 phút, đã gửi/đã nhận/đã đọc, đang gõ); thông báo realtime. Chưa gửi ảnh trong chat.
 
+- Quản trị và an toàn (M7): Admin/Moderator với quyền riêng, nhật ký kiểm toán chỉ thêm, bảo trì, bật/tắt luật, changelog; báo cáo người chơi, hình phạt (cảnh cáo, cấm chat, tạm khoá, khoá), kháng nghị; xem trận đang diễn ra có độ trễ (`#/watch`); phân tích sau trận bằng engine riêng (Basic tự động, Advanced/Deep theo yêu cầu); trang Trợ giúp và Có gì mới.
+
 ## Chạy trên máy (dev)
 Cần Node.js ≥ 24 và Docker Desktop.
 

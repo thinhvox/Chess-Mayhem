@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-12-23
 
 ## Giai đoạn hiện tại
-**Milestone 6 đang code** (`docs/PLAN-M6.md`, tự duyệt E-01 → E-07 — xem "Câu hỏi mở"). **Milestone 5 đã code xong (M5.1 → M5.4), chờ nghiệm thu** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
+**M3 → M7 đã code xong, toàn bộ test pass (2026-12-23); đã tạo `docs/ALL_DONE`.** Chờ chủ dự án nghiệm thu M3 → M7 và quyết các mục trong "Câu hỏi mở" (đặc biệt Q-19 → Q-22 và 40 luật mới L-011 → L-050). Cách thử: `docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt (README); Admin đầu tiên: `npm run admin:grant -w @chess/server -- <tên>`.
 
 ### Tiến độ M7 (phiên sau đọc phần này trước)
 Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
@@ -16,7 +16,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 | M7.4 Phân tích sau trận | **Xong** | `packages/engine/src/ai/analysis.ts`, `apps/server/src/analysis/`, migration 0009 |
 | M7.5 Dọn dẹp định kỳ, sao lưu | **Xong** | `apps/server/src/admin/cleanup.ts`, `apps/server/src/ops/` |
 | M7.6 Web | **Xong** | `apps/web/src/pages/{Admin,Restricted,Watch,Changelog,Help}Page.tsx`, `AnalysisPanel`, `ReportButton`, `MaintenanceBanner` |
-| M7.7 E2E, tài liệu, nghiệm thu | Chưa | |
+| M7.7 E2E, tài liệu, nghiệm thu | **Xong** | E2E M7 trong `e2e/resilience.spec.ts`, RTM, ARCHITECTURE, README, `docs/ALL_DONE` |
 
 ### Tiến độ M6
 | Bước | Trạng thái | Ghi chú |
@@ -57,6 +57,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 | M3.6 E2E, client ác ý, Docker Compose đủ | **Xong** | `e2e/`, `playwright.config.ts`, `ops/`, `docker-compose.yml` |
 
 ## Đã xong
+- **M7.7 (2026-12-23):** nghiệm thu cuối. E2E mới (dùng lại carol/dave/eve vì giới hạn đăng ký): cấp Admin bằng CLI thật trên DB E2E → bỏ chặn → Admin đặt trễ người xem 0 và thêm changelog → xem trận ngẫu nhiên thấy nước đi → báo cáo đối thủ trong trận → đầu hàng → phân tích Basic tự xong trên trang xem lại → Admin xử lý báo cáo và tạm khoá Dave → Dave chỉ thấy trang thông báo, gửi kháng nghị → Admin chấp nhận → Dave dùng lại bình thường → banner bảo trì → trang Có gì mới và Trợ giúp. Thêm test server "trận đang chơi vẫn đi tiếp khi bảo trì". RTM: 43 dòng M7 cập nhật theo test thật (ghi rõ phần chưa làm / không làm), ghi chú các dòng M3–M4 cần rà lại. ARCHITECTURE ghi kiến trúc thực tế (worker thread trong server, chưa có process worker/pg-boss). README thêm phần quản trị, sao lưu, khôi phục.
 - **M7.6 (2026-12-23):** web cho M7. **Trang quản trị** `#/admin` (link chỉ hiện với staff; Moderator chỉ thấy tab Báo cáo / Hình phạt / Nhật ký, Admin thấy thêm Kháng nghị / Cấu hình / Luật / Nhân sự / Changelog): danh sách "cần xem xét", báo cáo mở (xử lý / bỏ qua kèm ghi chú, xem tin nhắn làm bằng chứng, xoá tin nhắn), tra cứu và áp dụng / gỡ hình phạt, duyệt kháng nghị, cấu hình (bảo trì + thông báo, ngưỡng, trễ, số người xem, thời hạn lưu), bật/tắt luật, đặt/bỏ Moderator với quyền, thêm/xoá changelog, nhật ký phân trang. **Tài khoản bị khoá** chỉ thấy trang thông báo (quyết định, lý do, hạn) + gửi kháng nghị + đăng xuất (đăng nhập trả `restricted`). **Nút Báo cáo** ở trang cá nhân và trong trận (đối thủ là người). **Xem trận** `#/watch` (danh sách) và `#/watch/ID` (bàn cờ chỉ xem, đồng hồ đếm ngược, luật, vote đang diễn ra không lộ phiếu; hỏi lại mỗi 2 s; rời trang thì báo server). **Phân tích** trong trang xem lại (chỉ người chơi): tab Cơ bản / Nâng cao / Chuyên sâu, nhãn + điểm + giải thích + cờ kém chắc chắn, bấm nước để nhảy bàn cờ, yêu cầu / huỷ / xoá, tiến độ realtime. **Banner bảo trì** cho mọi người (`/status` mỗi 60 s). **Changelog** `#/changelog` (kèm phiên bản app/engine) và **Trợ giúp** `#/help` (8 mục, công khai, link ở chân trang). Chủ phòng chọn ai được xem khi tạo phòng. ~150 chuỗi i18n vi/en mới. `m7.test.tsx` 9 test.
 - **M7.5 (2026-12-23):** dọn dẹp và sao lưu. **Dọn dẹp** chạy lúc khởi động rồi mỗi giờ (theo đồng hồ server): xoá tin nhắn riêng / chat trận cũ hơn số ngày Admin đặt (0 = giữ mãi, mặc định), **giữ tin nhắn tới/từ người đang có báo cáo mở**, xoá phân tích đã xong/lỗi/huỷ cũ hơn `analysisRetentionDays` (mặc định 90; không đụng việc đang chạy); ghi số bản ghi đã xoá vào audit (`cleanup`, khi có xoá). **Sao lưu**: `npm run db:backup` (pg_dump định dạng custom trong container `db` → `backups/chess-<giờ UTC>.dump` + `.sha256`, tự kiểm tra), `npm run db:verify -- <file>` (SHA-256 + `pg_restore --list`), `npm run db:restore -- <file> [database]` (kiểm tra trước, **phải gõ đúng tên database**, `--single-transaction`). Đã chạy tay thật: sao lưu DB dev → kiểm tra OK → gõ sai xác nhận thì không làm gì → khôi phục vào database tạm `chess_restore_check` đủ 8/8 bảng → xoá database tạm; file bị sửa 1 byte → `NOT VALID: checksum`. `backups/` trong `.gitignore`; README có hướng dẫn khôi phục. `cleanup.test.ts` 4 test (3 đột biến bị bắt), `backup.test.ts` 2 test.
 - **M7.4 (2026-12-23):** phân tích sau trận. Engine `analyzeGame` (dùng search tự viết, dựng lại ván theo lệnh nên luật đang có hiệu lực ở từng nước là đúng): mỗi nước có điểm nước tốt nhất / nước đã đi, mất bao nhiêu (cp), nhãn Brilliant…Blunder (ngưỡng 10/30/80/150/300 cp), điểm 0–100 (`100·e^(−mất/200)`), mã giải thích (`best`, `hangs_piece`, `allows_mate`, `missed_mate`, `missed_win`…), nước tốt hơn (SAN), cờ **độ tin cậy thấp** khi có luật đang hoạt động/sắp có; độ chính xác mỗi bên. **Brilliant** chỉ khi nước tốt nhất là hi sinh rõ (đối thủ ăn lời ≥ 3 bằng trao đổi tĩnh mà điểm vẫn ≥ −0,5). Ba mức theo giới hạn nút (tái lập được): Basic ~30 ms/nước, Advanced ~0,4 s, Deep ~2 s. Server: bảng `analyses` (mới nhất mỗi mức), **Basic tự chạy khi trận kết thúc** (không chạy khi trận bị huỷ), Advanced/Deep theo yêu cầu (`POST /matches/:id/analysis`, `ANALYSIS_BUSY` nếu đang chạy, yêu cầu lại thay kết quả cũ). Hàng đợi FIFO **1 việc một lúc**, mỗi việc chạy trong worker thread riêng (tách khỏi worker AI), tiến độ realtime `analysis:progress` tới hai người chơi, huỷ (`…/:level/cancel` — dừng thread ngay), xoá Advanced/Deep của mình (`DELETE …/:level`), thông báo `analysis_done` cho người yêu cầu. Chỉ hai người chơi xem (người khác 404). Khởi động lại server: việc dở được chạy lại. Engine `analysis.test.ts` 4 test, server `analysis.test.ts` 4 test (worker thật); 5 đột biến (chạy song song, bỏ kiểm người chơi, bỏ tự chạy Basic, xoá của người khác, huỷ không dừng) đều bị bắt.
@@ -177,6 +178,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- **Nghiệm thu cuối M7 (2026-12-23):** `npm run check` xanh, **40 file, 532 test pass**; `npm run e2e` **7/7 pass** (Edge, server + DB `chess_e2e` thật); `vite build` OK.
 - Sau M7.6 (2026-12-23): `npm run check` xanh, **40 file, 531 test pass**; `vite build` OK.
 - Sau M7.5 (2026-12-23): `npm run check` xanh, **39 file, 522 test pass**.
 - Sau M7.4 (2026-12-23): `npm run check` xanh, **37 file, 516 test pass**.
@@ -218,7 +220,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- M7.7 E2E cho M7, RTM, tài liệu, nghiệm thu cuối.
+- Không có. M3 → M7 đã xong; chờ chủ dự án nghiệm thu.
 
 ## Câu hỏi mở
 - **Q-19 (2026-12-23) — PLAN-M7 F-01 → F-14 tự duyệt** theo chỉ thị chạy tự động. Chủ dự án xem lại khi tiện, đặc biệt: F-10 quyền riêng tư mặc định của phòng = bạn bè, trễ 30 s, không chat cho người xem; F-11 phân tích bằng search tự viết (chưa Stockfish), chưa chia sẻ công khai; F-13 không tải backup qua web; F-14 các phần **không làm** ở M7: giải đấu, phần thưởng trang trí, hướng dẫn tương tác, góp ý, Web Push, API AI ngoài, ảnh trong chat.
@@ -233,9 +235,10 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 - M3, M4 chưa được chủ dự án nghiệm thu; M5 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-1. M7.1 → M7.7 theo `docs/PLAN-M7.md`.
-2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
-3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
+1. Chủ dự án nghiệm thu M3 → M7 (README: chạy Docker, tạo Admin bằng CLI) và quyết Câu hỏi mở (Q-19 → Q-22, 40 luật mới, PLAN-M7 F-14: giải đấu, phần thưởng trang trí, hướng dẫn tương tác, góp ý, Web Push, ảnh trong chat, Stockfish, chia sẻ phân tích).
+2. Rà lại các dòng RTM của M3–M4 còn ghi "Chưa làm" (đối chiếu từng test trước khi đổi trạng thái).
+3. Chọn hosting miễn phí và nơi lưu bản sao lưu ngoài máy (cần chủ dự án quyết; không tự tạo tài khoản); đặt lịch `npm run db:backup` hằng ngày.
+4. Hiệu chỉnh ngưỡng nhãn phân tích với ván thật (Q-22).
 
 
 ## Milestone

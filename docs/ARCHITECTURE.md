@@ -290,6 +290,7 @@ Loại sự kiện trong `match_events`: `move`, `clock_flag`, `vote_opened` (4 
 - **Compose production**: `caddy`, `server`, `worker`, `postgres`, `uptime-kuma` (tuỳ chọn). Web build tĩnh do Caddy phục vụ.
 - **Deploy**: build image trong GitHub Actions → deploy thủ công có xác nhận (NFR-081). Graceful shutdown: ngừng nhận trận mới, chờ/ghim trận đang chơi; vì event log ghi trước khi phát nên restart không mất nước đã xác nhận.
 - **Backup**: `pg_dump -Fc` hằng ngày + trước mỗi migration → SHA-256 → giữ 7 bản ngày + 4 bản tuần trên VM, **và một bản ra ngoài VM** (bắt buộc vì VM free có thể bị thu hồi; nơi lưu cần bạn chọn). Diễn tập restore vào DB trống mỗi milestone, ghi kết quả vào STATUS.
+**Thực tế sau M7 (2026-12-23):** chưa có process `worker` riêng và chưa dùng pg-boss. Việc nền chạy trong process server: AI trong 1 worker thread (PLAN-M4 A-03), phân tích sau trận mỗi việc 1 worker thread, hàng đợi FIFO 1 việc (`apps/server/src/analysis/`), dọn dẹp mỗi giờ trên scheduler của server (`admin/cleanup.ts`). Sao lưu là script chạy tay `npm run db:backup | db:verify | db:restore` (`apps/server/src/ops/`); lịch chạy hằng ngày và bản sao ngoài máy chờ chủ dự án chọn nơi lưu (miễn phí). Module server nằm thẳng trong `apps/server/src/<module>/` (auth, rooms, match, ai, profile, social, chat, matchmaking, admin, moderation, spectate, analysis, ops).
 - **Mục tiêu** (đề xuất): RPO ≤ 24 h cho dữ liệu tổng thể; nước đi/vote đã xác nhận không mất khi process crash (đã nằm trong Postgres); RTO ≤ 4 h khi phải dựng VM mới.
 
 ---

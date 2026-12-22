@@ -8,7 +8,7 @@ import type { AuditEntry, ChangelogEntry, StatusView, SystemConfig } from '@ches
 import { loadConfig } from '../src/admin/config.js';
 import { auditLog, matches, users } from '../src/db/schema.js';
 import { Client, ORIGIN, createTestApp, type TestApp } from './helpers/app.js';
-import { listen, openSocket } from './helpers/socket.js';
+import { listen, openSocket, play, startMatch } from './helpers/socket.js';
 
 // PLAN-M7 M7.1: roles, audit log, settings, maintenance, laws, changelog (real Postgres).
 let t: TestApp;
@@ -228,5 +228,22 @@ describe('changelog (F-09)', () => {
     ]);
     const [row] = await t.database.db.select().from(users).where(eq(users.username, admin.name));
     expect(row!.role).toBe('admin');
+  });
+});
+
+describe('maintenance and matches in progress (F-07)', () => {
+  it('a match already started goes on during maintenance', async () => {
+    const [w, b] = await startMatch(t, url, [`mw_${n++}`, `mb_${n++}`], { laws: false });
+    try {
+      await play(t, w, b, ['e2e4']);
+      await admin.c.patch('/admin/settings', { maintenance: { mode: 'normal', notice: 'x' } });
+      await play(t, w, b, ['e7e5', 'g1f3']);
+      expect(w.moves.map((m) => m.uci)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+      expect(w.state.status).toBe('active');
+    } finally {
+      await admin.c.patch('/admin/settings', { maintenance: { mode: 'off', notice: '' } });
+      w.close();
+      b.close();
+    }
   });
 });

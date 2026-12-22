@@ -3,6 +3,8 @@
 Phiên bản: 1.0 · Ngày: 2026-12-21 · Nguồn yêu cầu: `docs/SRS.md` (221 yêu cầu)
 
 Mỗi yêu cầu trong SRS nối tới module, API, bảng dữ liệu, task và test.
+
+> **Lưu ý (2026-12-23):** các dòng M6 và M7 đã cập nhật theo test thật. Nhiều dòng M3–M4 vẫn ghi "Chưa làm" dù tính năng đã có test (xem `docs/STATUS.md` mục Đã xong) — cần rà lại từng dòng, chưa làm để tránh ghi trạng thái khi chưa đối chiếu test.
 Module, API, bảng và tên test hiện là **dự kiến** theo kiến trúc đề xuất (`docs/ARCHITECTURE.md`, chưa duyệt). Khi code thật, cột Test sẽ ghi đường dẫn file test có thật và cột Trạng thái chỉ đổi khi có bằng chứng.
 
 ## Viết tắt
@@ -86,8 +88,8 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-118 | `eng/ai/sim`, script báo cáo | — | — | M4 | T:sim báo cáo cân bằng | Chưa làm |
 | FR-119 | `eng/laws/resolver`, `eng/core/rules` | WS `law:expired` | `match_events` | M2 | packages/engine/test/laws.test.ts (L-006 hết hạn → hòa thiếu quân; L-010 hết hạn), votes.test.ts | Test tự động pass (M2) |
 | FR-120 | `web/game/law-announce`, `i18n` | WS `vote:result` | — | M3 (nội dung), M5 (hiệu ứng) | T:e hiện thông tin luật VI/EN | Chưa làm |
-| FR-121 | `srv/admin/laws`, `web/admin/laws` | REST `/api/v1/admin/laws` | `law_definitions`, `law_versions` | M7 | T:i CRUD + audit | Chưa làm |
-| FR-122 | `srv/admin/laws` | REST `.../laws/:id/approve` | `law_versions.status` | M7 | T:i luật chưa duyệt không vào pool | Chưa làm |
+| FR-121 | `srv/admin/laws`, `web/admin/laws` | REST `/api/v1/admin/laws` | `law_definitions`, `law_versions` | M7 | `admin.test.ts` (bật/tắt luật, tối thiểu 4, audit) | Một phần (M7.1): Admin bật/tắt luật có sẵn trong code; chưa sửa nội dung luật qua web |
+| FR-122 | `srv/admin/laws` | REST `.../laws/:id/approve` | `law_versions.status` | M7 | — | Chưa làm: luật mới thêm bằng code + duyệt của chủ dự án (PLAN-M7 F-14) |
 | FR-123 | `srv/match`, `eng/laws/registry` | — | `matches.config_snapshot`, `matches.engine_version` | M2 (snapshot từ code), M7 (từ DB) | `LawOptions` (seed, catalog, tham số) truyền vào Game lúc tạo trận | Một phần — snapshot DB ở M3/M7 |
 | FR-124 | `eng/ai/vote` | — | — | M4 | T:u AI chọn luật có lợi hơn theo độ khó | Chưa làm |
 | FR-125 | `srv/vote`, `shared` | WS `vote:cast` (kèm `voteId`, `seq`) | `match_events` | M3 | T:i trùng / sai người / quá hạn / đổi phiếu bị từ chối | Chưa làm |
@@ -95,7 +97,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-127 | `packages/engine/test/laws/*` | — | — | M2 | packages/engine/test/votes.test.ts, laws.test.ts, property.test.ts | Test tự động pass (M2) |
 | FR-128 | `apps/server/test/replay`, `.../reconnect` | — | `match_events` | M3, M5 | T:i replay event log = trạng thái cuối; reconnect | Chưa làm |
 | FR-129 | `eng/ai/sim` | — | — | M4 | T:sim N ván tự chơi, seed ghi lại | Chưa làm |
-| FR-130 | `srv/admin/laws/sandbox`, `wrk/law-test` | REST `.../laws/:id/test` | `law_test_runs` | M7 | T:i chạy test luật từ admin | Chưa làm |
+| FR-130 | `srv/admin/laws/sandbox`, `wrk/law-test` | REST `.../laws/:id/test` | `law_test_runs` | M7 | — | Chưa làm: chạy thử luật bằng `npm run test:property` (PLAN-M7 F-14) |
 
 ## 3. Chế độ chơi, phòng, matchmaking, AI, đồng hồ, reconnect
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
@@ -147,7 +149,7 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-401 | `srv/social/invites` | WS `invite:room` | `room_invites` | M6 | `social.test.ts` (chỉ bạn bè, chỉ phòng mở của mình, thông báo realtime `notify`); web `InviteFriends` | Test tự động pass (M6.3) — qua REST `POST /friends/:username/invite` |
 | FR-402 | `srv/social`, `srv/settings` | — | `system_settings` | M6 | `social.test.ts` (200 bạn, 50 lời mời chờ) | Một phần (M6.3): giới hạn là hằng số; Admin chỉnh ở M7 |
 | FR-420 | `srv/social/blocks` | REST `/blocks` | `blocks` | M6 | `social.test.ts` (huỷ kết bạn + lời mời, ẩn profile/lịch sử/tìm kiếm/phòng hai chiều, không nhắn tin, không ghép); `chat.test.ts`, `matchmaking.test.ts`; E2E | Test tự động pass (M6.3–M6.5) |
-| FR-421 | `srv/spectator` | WS `spectate:revoked` | `blocks` | M7 | T:i | Chưa làm |
+| FR-421 | `srv/spectator` | WS `spectate:revoked` | `blocks` | M7 | `spectate.test.ts` (người bị chặn không xem/không thấy trận) | Test tự động pass (M7.3) |
 | FR-422 | `srv/social/blocks`, `srv/history` | — | — | M6 | `social.test.ts`; người chơi luôn xem được replay trận của mình (`profile.test.ts`) | Test tự động pass (M6.3): chặn không đụng tới trận đang chơi |
 | FR-423 | `srv/social/blocks` | — | `security_events` | M6 | `social.test.ts` (người bị chặn không nhận thông báo; `security_events` block/unblock) | Test tự động pass (M6.3) |
 | FR-424 | `srv/social/blocks`, `srv/admin` | REST `/admin/users/:id/blocks` | `blocks` | M6, M7 | T:i quyền | Chưa làm |
@@ -155,21 +157,21 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-431 | `srv/assets/image-pipeline` | REST `POST /chat/images` | `assets` | M6 | — | Chưa làm: chưa gửi ảnh (PLAN-M6 E-06, cần lưu trữ + kiểm duyệt — chờ chủ dự án) |
 | FR-432 | `srv/chat` | WS `chat:edit` | `message_edits` | M6 | `chat.test.ts` (sửa trong 15 phút, quá hạn bị từ chối, lịch sử sửa lưu nội bộ) | Test tự động pass (M6.5) |
 | FR-433 | `srv/chat` | WS `chat:recall` | `messages.recalled_at`, `sensitive_access_log` | M6 | `chat.test.ts` (thu hồi trong 2 phút, người dùng không thấy nội dung gốc, giữ nội bộ) | Test tự động pass (M6.5) — chưa có `sensitive_access_log` (M7) |
-| FR-434 | `wrk/retention` | — | `system_settings`, `messages` | M6 | T:i tin có báo cáo mở không bị xoá | Chưa làm |
+| FR-434 | `wrk/retention` | — | `system_settings`, `messages` | M6 | `cleanup.test.ts` (giữ tin của người có báo cáo mở) | Test tự động pass (M7.5) |
 
 ## 6. Báo cáo, kháng cáo, kiểm duyệt
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
-| FR-500 | `srv/moderation/reports` | REST `POST /reports` | `reports` | M7 | T:i người bị báo cáo không thấy người báo cáo | Chưa làm |
-| FR-501 | `srv/moderation/reports` | WS `admin:alert` | `reports` | M7 | T:i ngưỡng cảnh báo, không tự ban | Chưa làm |
-| FR-502 | `srv/moderation`, `web/admin/reports` | REST `/admin/reports` | `reports` | M7 | T:i quyền | Chưa làm |
-| FR-510 | `srv/moderation/appeals` | REST `POST /appeals` | `appeals` | M7 | T:i | Chưa làm |
-| FR-511 | `srv/moderation/appeals` | REST `/admin/appeals/:id/decide` | `appeals` | M7 | T:i Moderator bị 403 | Chưa làm |
-| FR-512 | `srv/moderation/appeals`, `wrk/reminders` | — | `appeals.deadline` | M7 | T:i | Chưa làm |
-| FR-513 | `srv/auth` (chế độ hạn chế) | — | `sanctions` | M7 | T:i tài khoản khoá chỉ vào được trang kháng cáo | Chưa làm |
-| FR-520 | `srv/moderation/sanctions` | REST `/admin/sanctions` | `sanctions`, `sanction_policies` | M7 | T:i từng loại hạn chế | Chưa làm |
-| FR-521 | `srv/admin/permissions`, `srv/audit` | — | `moderator_permissions`, `audit_logs` | M7 | T:i mọi hành động mod có audit | Chưa làm |
-| FR-522 | `srv/moderation/filters` | — | `moderation_flags` | M7 | T:u bộ lọc spam/từ khoá | Chưa làm |
+| FR-500 | `srv/moderation/reports` | REST `POST /reports` | `reports` | M7 | `moderation.test.ts` (1 báo cáo mở/cặp, người bị báo cáo không có API xem người báo cáo); web `m7.test.tsx`; E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.2, M7.6) |
+| FR-501 | `srv/moderation/reports` | WS `admin:alert` | `reports` | M7 | `moderation.test.ts` (đạt ngưỡng → `staff_alert` 1 lần cho staff có quyền; không tự phạt) | Test tự động pass (M7.2) |
+| FR-502 | `srv/moderation`, `web/admin/reports` | REST `/admin/reports` | `reports` | M7 | `moderation.test.ts` (quyền `reports`, xử lý có audit, xem bằng chứng có audit); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.2, M7.6) |
+| FR-510 | `srv/moderation/appeals` | REST `POST /appeals` | `appeals` | M7 | `moderation.test.ts` (1 kháng nghị/hình phạt); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.2) |
+| FR-511 | `srv/moderation/appeals` | REST `/admin/appeals/:id/decide` | `appeals` | M7 | `moderation.test.ts` (Moderator bị 403, Admin chấp nhận = gỡ hình phạt) | Test tự động pass (M7.2) |
+| FR-512 | `srv/moderation/appeals`, `wrk/reminders` | — | `appeals.deadline` | M7 | `moderation.test.ts` (hết 14 ngày → `APPEAL_CLOSED`, Admin gia hạn) | Test tự động pass (M7.2) — chưa có nhắc hạn |
+| FR-513 | `srv/auth` (chế độ hạn chế) | — | `sanctions` | M7 | `moderation.test.ts` (API 403 `ACCOUNT_RESTRICTED` trừ `/me`, thông báo, kháng nghị; socket bị từ chối/ngắt); web `m7.test.tsx`; E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.2, M7.6) |
+| FR-520 | `srv/moderation/sanctions` | REST `/admin/sanctions` | `sanctions`, `sanction_policies` | M7 | `moderation.test.ts` (cảnh cáo, cấm chat, tạm khoá, khoá vĩnh viễn, quyền theo loại, tự hết hạn) | Test tự động pass (M7.2) |
+| FR-521 | `srv/admin/permissions`, `srv/audit` | — | `moderator_permissions`, `audit_logs` | M7 | `admin.test.ts`, `moderation.test.ts` (quyền từng Moderator, audit mọi hành động, audit chỉ thêm) | Test tự động pass (M7.1, M7.2) |
+| FR-522 | `srv/moderation/filters` | — | `moderation_flags` | M7 | — | Chưa làm: chưa có bộ lọc từ khoá tự động (PLAN-M7 F-14) |
 
 ## 7. Thông báo, spectator, lịch sử, replay, thống kê, phân tích
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
@@ -181,30 +183,30 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-604 | `srv/history/replay`, `eng` (phiên bản ghim) | REST `GET /matches/:id/replay` | `match_events`, `matches.engine_version` | M5 | `profile.test.ts` (replay khớp nước đi người chơi thấy, luật theo từng nước, không lộ seed) | Test tự động pass (M5.2) |
 | FR-605 | `web/replay` | — | — | M5 | web `account.test.tsx` (bước, chạy/dừng, tốc độ, thanh trượt, nhảy nước, timeline); E2E `game.spec.ts` | Test tự động pass (M5.3) |
 | FR-606 | `srv/history/stats` | REST `GET /matches/:id/stats` | `match_stats` | M5 | `profile.test.ts` (quân bị ăn, thời gian nghĩ, luật đã dùng) — trả trong `GET /matches/:id/replay` | Test tự động pass (M5.2) |
-| FR-640 | `srv/spectator` | REST `GET /live-matches` | `matches.privacy` | M7 | T:i lọc theo quyền | Chưa làm |
-| FR-641 | `srv/spectator`, `web/spectate` | WS `spectate:join`, `spectate:event` | — | M7 | T:i spectator không gửi được nước | Chưa làm |
-| FR-642 | `srv/spectator` | — | `matches.privacy`, `spectator_invites` | M7 | T:i 3 mức riêng tư | Chưa làm |
-| FR-643 | `srv/spectator/delay` | — | `system_settings` | M7 | T:i mọi sự kiện trễ đúng D giây | Chưa làm |
-| FR-644 | `srv/spectator` | — | — | M7 | T:i giới hạn số người xem, 1 trận/người | Chưa làm |
-| FR-660 | `wrk/analysis`, `eng/ai/eval` | — | `analysis_results` | M7 | T:i thế cờ có luật không gửi cho Stockfish | Chưa làm |
-| FR-661 | `wrk/analysis`, `srv/analysis` | REST `POST /matches/:id/analysis` | `analysis_jobs`, `analysis_results` | M7 | T:i Basic tự chạy sau trận | Chưa làm |
-| FR-662 | `srv/analysis` | REST `DELETE /analysis/:id`, `PATCH .../sharing` | `analysis_results` | M7 | T:i xoá không ảnh hưởng replay | Chưa làm |
-| FR-663 | `wrk/analysis`, `srv/settings` | — | `system_settings` | M7 | T:u giới hạn độ sâu/thời gian | Chưa làm |
-| FR-664 | `wrk/analysis/classify` | — | `analysis_results` | M7 | T:u phân loại theo độ chênh; nhãn "không chắc" | Chưa làm |
-| FR-665 | `web/analysis` | — | — | M7 | T:e | Chưa làm |
-| FR-666 | `wrk/analysis/laws` | — | `analysis_results` | M7 | T:u | Chưa làm |
-| FR-667 | `wrk/analysis`, `srv/notify` | WS `analysis:progress`, `analysis:done`, REST `.../cancel` | `analysis_jobs` | M7 | T:i huỷ, logout→chờ thông báo | Chưa làm |
-| FR-668 | `wrk/queue` (pg-boss) | — | `pgboss.*`, `system_settings` | M7 | T:i quá tải → trận vẫn mượt (load test) | Chưa làm |
-| FR-669 | `srv/analysis/ai-provider` (adapter, mặc định tắt) | — | `ai_provider_config`, `ai_usage` | M7 | T:u chạm ngân sách → chuyển local | Chưa làm |
-| FR-670 | `wrk/retention` | — | `analysis_results`, `audit_logs` | M7 | T:i kết quả mới thay cũ; xoá theo retention | Chưa làm |
-| FR-671 | `srv/analysis` | — | — | M7 | T:i người ngoài trận bị 403 | Chưa làm |
+| FR-640 | `srv/spectator` | REST `GET /live-matches` | `matches.privacy` | M7 | `spectate.test.ts` (danh sách lọc theo quyền riêng tư, bạn bè, chặn) | Test tự động pass (M7.3) |
+| FR-641 | `srv/spectator`, `web/spectate` | WS `spectate:join`, `spectate:event` | — | M7 | `spectate.test.ts` (REST mỗi 2 s thay WS, Q-21; người xem không có nước hợp lệ); web `m7.test.tsx`; E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.3, M7.6) |
+| FR-642 | `srv/spectator` | — | `matches.privacy`, `spectator_invites` | M7 | `spectate.test.ts` (public / friends / private) | Test tự động pass (M7.3) |
+| FR-643 | `srv/spectator/delay` | — | `system_settings` | M7 | `spectate.test.ts` (dựng lại tới now − trễ; nước, vote, kết thúc đều trễ; Admin đổi trễ) | Test tự động pass (M7.3) |
+| FR-644 | `srv/spectator` | — | — | M7 | `spectate.test.ts` (tối đa người xem, 1 trận/người, hết hạn 15 s) | Test tự động pass (M7.3) |
+| FR-660 | `wrk/analysis`, `eng/ai/eval` | — | `analysis_results` | M7 | engine `analysis.test.ts` (search tự viết hiểu luật; không dùng Stockfish, PLAN-M7 F-11) | Test tự động pass (M7.4) |
+| FR-661 | `wrk/analysis`, `srv/analysis` | REST `POST /matches/:id/analysis` | `analysis_jobs`, `analysis_results` | M7 | server `analysis.test.ts` (Basic tự chạy sau trận, Advanced/Deep theo yêu cầu); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.4) |
+| FR-662 | `srv/analysis` | REST `DELETE /analysis/:id`, `PATCH .../sharing` | `analysis_results` | M7 | server `analysis.test.ts` (xoá Advanced/Deep của mình) | Test tự động pass (M7.4) — chưa chia sẻ công khai (Q-19) |
+| FR-663 | `wrk/analysis`, `srv/settings` | — | `system_settings` | M7 | engine `analysis.test.ts` (giới hạn nút theo mức, tái lập được) | Test tự động pass (M7.4) |
+| FR-664 | `wrk/analysis/classify` | — | `analysis_results` | M7 | engine `analysis.test.ts` (nhãn theo độ chênh, Brilliant chỉ khi hi sinh rõ) | Test tự động pass (M7.4) |
+| FR-665 | `web/analysis` | — | — | M7 | web `m7.test.tsx` (nhãn, giải thích, độ chính xác, tiến độ, huỷ) | Test tự động pass (M7.6) |
+| FR-666 | `wrk/analysis/laws` | — | `analysis_results` | M7 | engine `analysis.test.ts` (nước có luật → độ tin cậy thấp) | Test tự động pass (M7.4) |
+| FR-667 | `wrk/analysis`, `srv/notify` | WS `analysis:progress`, `analysis:done`, REST `.../cancel` | `analysis_jobs` | M7 | server `analysis.test.ts` (tiến độ socket, huỷ dừng worker, thông báo khi xong) | Test tự động pass (M7.4) |
+| FR-668 | `wrk/queue` (pg-boss) | — | `pgboss.*`, `system_settings` | M7 | server `analysis.test.ts` (FIFO 1 việc, worker thread riêng) | Một phần (M7.4): hàng đợi trong process (không pg-boss); chưa load test |
+| FR-669 | `srv/analysis/ai-provider` (adapter, mặc định tắt) | — | `ai_provider_config`, `ai_usage` | M7 | — | Không làm: không dùng API AI ngoài (CLAUDE.md, PLAN-M7 F-14) |
+| FR-670 | `wrk/retention` | — | `analysis_results`, `audit_logs` | M7 | server `analysis.test.ts` (yêu cầu lại thay kết quả cũ); `cleanup.test.ts` (xoá theo số ngày) | Test tự động pass (M7.4, M7.5) |
+| FR-671 | `srv/analysis` | — | — | M7 | server `analysis.test.ts` (người ngoài trận 404) | Test tự động pass (M7.4) |
 
 ## 8. UI/UX, i18n, âm thanh, tutorial, accessibility
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
 | FR-700 | `web/ui` (design tokens) | — | — | M3 nền, M5 hoàn thiện | T:e visual regression (M5+) | Chưa làm |
 | FR-701 | `web/dashboard` | REST `GET /me/dashboard` | — | M5 | T:e | Chưa làm |
-| FR-702 | `web/admin` (route riêng, bundle riêng) | — | — | M7 | T:e người chơi không vào được | Chưa làm |
+| FR-702 | `web/admin` (route riêng, bundle riêng) | — | — | M7 | web `m7.test.tsx` (người chơi không thấy trang quản trị; Moderator chỉ thấy tab của mình); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.6) — chung bundle với web |
 | FR-703 | `web/board` | WS `match:state` | — | M3 | T:e + T:u component | Chưa làm |
 | FR-704 | `web/*` layout mobile | — | — | M5 | T:e viewport mobile | Chưa làm |
 | FR-705 | `web/board/input` | — | — | M3 | T:e tap-tap và drag-drop | Chưa làm |
@@ -226,20 +228,20 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 ## 9. Admin và vận hành
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
-| FR-800 | `srv/admin`, `web/admin` | REST `/api/v1/admin/*` | nhiều | M7 | T:i RBAC | Chưa làm |
-| FR-801 | `srv/settings` | REST `/admin/settings` | `system_settings`, `audit_logs` | M7 | T:i đổi cấu hình có audit, phiên bản | Chưa làm |
-| FR-802 | `srv/admin/permissions` | REST `/admin/moderators/:id/permissions` | `moderator_permissions` | M7 | T:i từng quyền | Chưa làm |
-| FR-803 | `srv/admin/releases` | REST `/admin/releases` | `releases` | M7 | T:i | Chưa làm |
-| FR-804 | `srv/admin/maintenance` | REST `/admin/maintenance`, WS `system:maintenance` | `maintenance_windows` | M7 | T:i chặn trận mới, trận cũ tiếp tục | Chưa làm |
-| FR-805 | `ops/backup`, `wrk/backup`, `web/admin/backups` | REST `/admin/backups` | `backups` | M3 script, M7 UI | T:i backup → restore DB trống → so checksum | Chưa làm |
-| FR-806 | `srv/audit`, logger | REST `/admin/logs` | `audit_logs`, `security_events` | M3 ghi, M7 UI | T:i Moderator không xoá được log | Chưa làm |
+| FR-800 | `srv/admin`, `web/admin` | REST `/api/v1/admin/*` | nhiều | M7 | `admin.test.ts`, `moderation.test.ts` (RBAC từng route); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.1, M7.2, M7.6) |
+| FR-801 | `srv/settings` | REST `/admin/settings` | `system_settings`, `audit_logs` | M7 | `admin.test.ts` (đổi cấu hình có audit) | Test tự động pass (M7.1) |
+| FR-802 | `srv/admin/permissions` | REST `/admin/moderators/:id/permissions` | `moderator_permissions` | M7 | `admin.test.ts` (quyền từng Moderator, không cấp Admin qua API) | Test tự động pass (M7.1) |
+| FR-803 | `srv/admin/releases` | REST `/admin/releases` | `releases` | M7 | `admin.test.ts` (changelog vi/en công khai); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.1, M7.6) |
+| FR-804 | `srv/admin/maintenance` | REST `/admin/maintenance`, WS `system:maintenance` | `maintenance_windows` | M7 | `admin.test.ts` (normal chặn tạo phòng, vào phòng, đấu máy; full chỉ Admin đăng nhập, socket người khác bị từ chối; trận đang chơi vẫn đi tiếp khi bảo trì); web `m7.test.tsx` (banner); E2E `resilience.spec.ts` (M7) | Test tự động pass (M7.1, M7.6) |
+| FR-805 | `ops/backup`, `wrk/backup`, `web/admin/backups` | REST `/admin/backups` | `backups` | M3 script, M7 UI | `backup.test.ts` (checksum); chạy tay sao lưu → kiểm tra → khôi phục vào DB tạm (STATUS M7.5) | Test tự động pass + test tay (M7.5) — không có UI tải backup (Q-19) |
+| FR-806 | `srv/audit`, logger | REST `/admin/logs` | `audit_logs`, `security_events` | M3 ghi, M7 UI | `admin.test.ts` (audit chỉ thêm: UPDATE/DELETE bị trigger chặn; Moderator cần quyền `reports` để xem) | Test tự động pass (M7.1) |
 | FR-807 | `srv/flags` | REST `/admin/flags` | `feature_flags` | M7 | T:i trận đang chơi không đổi | Chưa làm |
 | FR-808 | `srv/ops/quota` | WS `admin:alert` | `resource_usage` | M5 | T:u ngưỡng cảnh báo | Chưa làm |
 
 ## 10. Help center, feedback, cộng đồng, giải đấu, cosmetic, tài sản, pháp lý
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
-| FR-900 | `srv/help`, `web/help` | REST `/help/*` | `help_articles`, `support_requests` | M7 | T:i tìm kiếm full-text | Chưa làm |
+| FR-900 | `srv/help`, `web/help` | REST `/help/*` | `help_articles`, `support_requests` | M7 | web `m7.test.tsx` (8 mục vi/en) | Một phần (M7.6): trang trợ giúp tĩnh; chưa có tìm kiếm / yêu cầu hỗ trợ |
 | FR-901 | `srv/feedback` | REST `/feedback` | `feedback`, `feedback_votes` | M7 | T:i ẩn danh, chống spam | Chưa làm |
 | FR-902 | `srv/community` | REST `/community/*` | `posts`, `comments` | M7 | T:i quyền xem | Chưa làm |
 | FR-903 | `srv/tournament` | REST `/tournaments` | `tournaments`, `tournament_participants`, `tournament_rounds` | M7 | T:u tạo bracket; T:i vắng mặt | Chưa làm |
@@ -275,11 +277,11 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | NFR-034 | `srv/match`, metrics | — | — | M3 đo | Benchmark + k6/autocannon | Chưa làm |
 | NFR-040 | `srv/audit` | — | `audit_logs` (append-only, hash chain, quyền DB chỉ INSERT) | M5 | T:i sửa 1 dòng → kiểm chuỗi hash báo lỗi | Chưa làm |
 | NFR-050 | `apps/worker` (pg-boss) | — | `pgboss.*` | M4 | T:i job retry | Chưa làm |
-| NFR-060 | `ops/backup` | — | — | M3 script, M5 diễn tập | Diễn tập restore ghi vào STATUS | Chưa làm |
+| NFR-060 | `ops/backup` | — | — | M3 script, M5 diễn tập | Diễn tập khôi phục vào DB tạm ghi ở STATUS (M7.5) | Test tay (M7.5) |
 | NFR-070 | `/healthz`, `/metrics` (prom-client), Uptime Kuma | — | — | M3 health, M5 metrics | T:i health endpoint | Chưa làm |
 | NFR-071 | rate limit, hàng đợi, `srv/ops/quota` | — | `resource_usage` | M5 | Load test | Chưa làm |
 | NFR-072 | Grafana / dashboard | — | — | M7 | Review | Chưa làm |
-| NFR-073 | `wrk/*` cron | — | — | M7 | T:i | Chưa làm |
+| NFR-073 | `wrk/*` cron | — | — | M7 | `cleanup.test.ts` (chạy lúc khởi động rồi mỗi giờ) | Test tự động pass (M7.5) |
 | NFR-080 | `.env.*`, Compose profiles | — | DB riêng mỗi môi trường | M1 dev/test, M3 prod | Review cấu hình prod | Chưa làm |
 | NFR-081 | `.github/workflows` | — | — | M1 (khi có remote GitHub) | `.github/workflows/ci.yml` (npm ci + npm run check mỗi push/PR) | Đã cài (2026-12-21) — chờ lần chạy đầu tiên trên GitHub |
 | NFR-082 | `CHANGELOG.md`, `ops/deploy` | `/healthz` | — | M3 | Diễn tập rollback | Chưa làm |

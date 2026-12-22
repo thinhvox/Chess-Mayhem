@@ -1,0 +1,9 @@
+M3 → M7 đã code xong và toàn bộ test pass — 2026-12-23.
+
+Bằng chứng (đã chạy thật, xem docs/STATUS.md mục "Kết quả test gần nhất"):
+- npm run check: typecheck + ESLint + Prettier + i18n (713 khoá × 2 ngôn ngữ) + Vitest 40 file, 532 test pass.
+- npm run e2e: 7/7 pass (Edge, server và PostgreSQL thật, database chess_e2e).
+- vite build OK.
+
+Chưa xong theo nghĩa nghiệm thu: chủ dự án chưa nghiệm thu M3 → M7. Các mục cố ý không làm ở M7
+(PLAN-M7 F-14) và các quyết định tự chọn đang chờ duyệt nằm trong docs/STATUS.md, mục "Câu hỏi mở".
