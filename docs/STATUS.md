@@ -1,9 +1,9 @@
 # STATUS — Trạng thái dự án
 
-Cập nhật lần cuối: 2026-12-21
+Cập nhật lần cuối: 2026-12-23
 
 ## Giai đoạn hiện tại
-**Milestone 3 đang code** (kế hoạch `docs/PLAN-M3.md` đã duyệt 2026-12-21, D-020). Quy trình mỗi bước: `npm run check` → commit → push → cập nhật STATUS.
+**Milestone 3 đã code xong M3.1 → M3.6, chờ chủ dự án nghiệm thu** (kế hoạch `docs/PLAN-M3.md`, D-020). Cách nghiệm thu: `docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt (xem README).
 
 ### Tiến độ M3 (phiên sau đọc phần này trước)
 | Bước | Trạng thái | Ghi chú |
@@ -12,8 +12,8 @@ Cập nhật lần cuối: 2026-12-21
 | M3.2 server, DB, auth | **Xong** | `apps/server`, `docker-compose.yml` (db), CI có Postgres |
 | M3.3 phòng, Match Actor, Socket.IO, timer | **Xong** | `src/match/`, `src/rooms/`, `src/realtime/` |
 | M3.4 reconnect, presence, khôi phục sau restart | **Xong** | actor + `heartbeat.ts` + `recoverAll` |
-| M3.5 web | **Xong (chưa chạy thử tay trên trình duyệt)** | `apps/web` |
-| M3.6 E2E, client ác ý, Docker Compose đủ | Chưa | |
+| M3.5 web | **Xong** | `apps/web` (đã chạy trên trình duyệt thật qua E2E) |
+| M3.6 E2E, client ác ý, Docker Compose đủ | **Xong** | `e2e/`, `playwright.config.ts`, `ops/`, `docker-compose.yml` |
 
 ## Đã xong
 ### Giai đoạn 0
@@ -80,10 +80,25 @@ Cập nhật lần cuối: 2026-12-21
   - Tắt server: `preClose` chờ hàng đợi các actor xong rồi mới đóng WebSocket (sửa lỗi treo khi tắt và lỗi ghi vào DB đã đóng).
   - Test: `presence.test.ts` (7), `recovery.test.ts` (7, hai instance server dùng chung DB, đồng hồ giả: thời gian ngừng/hỏi không bị trừ chính xác tới ms), `restart.process.test.ts` (1, **process server thật bị SIGKILL giữa ván**, process mới khôi phục, đồng hồ không bị trừ thời gian ngừng, chơi tiếp tới hết ván). Đã kiểm độ nhạy: bỏ phần bù thời gian ngừng → 3 test đỏ.
 - **M3.5 (2026-12-22):** `apps/web` — React 19 + Vite 8, router theo hash (`#/login`, `#/register`, `#/` sảnh, `#/room/CODE` chủ phòng chờ, `#/join/CODE` link mời, `#/match/ID`). Bàn cờ tự viết (Unicode, click hoặc kéo thả, phong cấp, lật bàn, nhãn cho trình đọc màn hình), đồng hồ đếm ngược từ số liệu server, khung vote (phiếu công khai), bảng luật đang/sắp có hiệu lực, danh sách nước đi, xin hòa/đầu hàng, kết quả, hộp thoại khôi phục P-01, banner mất kết nối/mất quyền điều khiển/đã khôi phục, thông báo luật. i18n dùng chung `packages/i18n` qua i18next (khoá `web.*`, VI/EN, lưu lựa chọn). ESLint cấm chữ viết thẳng trong JSX và `dangerouslySetInnerHTML` (đã kiểm luật bắt lỗi thật). `npm run web` (dev, proxy tới server :3000), `npm run build:web` (bundle 457 KB, gzip 142 KB). Test: `apps/web/test` (21 test: ghép trạng thái/seq nhảy cóc, đồng hồ, FEN, router, bàn cờ click/kéo thả/phong cấp, vote, đổi ngôn ngữ, thông báo).
+- **M3.6 (2026-12-23):**
+  - Docker Compose đủ 3 service: `db` (Postgres 17), `server` (`ops/server.Dockerfile`, node:24-alpine, không mở cổng ra ngoài), `web` (`ops/web.Dockerfile`: build SPA rồi `caddy:2-alpine` phục vụ ở `127.0.0.1:8080`, `ops/Caddyfile`: CSP chặt, nosniff, no-referrer, chuyển `/api` + `/socket.io` sang server). `docker compose up -d --build` → http://localhost:8080.
+  - E2E Playwright (`npm run e2e`, 4 test): tự bật server thật trên DB riêng `chess_e2e` + Vite, hoặc chạy vào stack Docker với `E2E_BASE_URL=http://localhost:8080`. Dùng Edge/Chrome có sẵn (`channel`), không tải trình duyệt.
+    1. Hai trình duyệt (một tiếng Anh, một tiếng Việt) đăng ký qua giao diện → tạo phòng → vào bằng link mời → 5 lượt → vote 4 luật (thấy phiếu đối thủ) → luật được công bố "có hiệu lực sau lượt 6" → lượt 6 → luật có hiệu lực → đầu hàng → cả hai thấy kết quả bằng ngôn ngữ của mình, bàn cờ khoá.
+    2. Một bên mất mạng (`setOffline`): bên đó thấy banner "đang kết nối lại", đối thủ thấy thông báo mất kết nối + chấm presence xám; có mạng lại → đồng bộ lại trạng thái, đi tiếp được.
+    3. Mở trận trên thiết bị thứ hai → thiết bị cũ mất quyền điều khiển, bấm "Chơi trên thiết bị này" để lấy lại.
+    4. Client ác ý từ trình duyệt: người ngoài mở trận (NOT_A_PLAYER, không thấy bàn cờ), cookie phiên giả (bị chuyển tới đăng nhập, `/me` 401), POST thiếu CSRF token (403), Origin lạ (403), WebSocket từ Origin lạ kèm cookie thật (bị từ chối).
+  - Danh sách client ác ý PLAN-M3 §4 → test: đi sai lượt/quân đối phương, nước sai luật, sai định dạng, gói quá lớn, đi khi đang vote, vote 2 lần/luật không có/sau hạn, lặp `clientActionId`, `expectedVersion` cũ, người ngoài gửi lệnh, spam socket, client gửi thời gian (schema strict từ chối trường thừa) → `apps/server/test/realtime.test.ts`; dò mã phòng → `rooms.test.ts`; giả cookie, CSRF → `auth.test.ts` + E2E 4; WebSocket Origin lạ → `realtime.test.ts` + E2E 4.
+  - `tsx` chuyển thành dependency của server (image Docker cài `--omit=dev`).
+  - Sửa test chập chờn `presence.test.ts` (race trong test, không phải lỗi server): khi người cuối cùng rời trận, helper chờ cố định 100 ms rồi mới tua đồng hồ giả; máy bận thì server xử lý disconnect sau lúc tua nên hẹn giờ huỷ không chạy. Nay chờ tới khi sự kiện `presence` đã ghi vào DB. `hookTimeout` Vitest 30 s (tạo DB thật trong `beforeAll` chậm khi cả bộ test chạy song song).
+  - CI chạy thêm `npm run e2e` sau `npm run check` (Chrome có sẵn trên runner; lỗi thì tải trace lên artifact 7 ngày).
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
-## Kết quả test gần nhất (đã chạy thật, sau M3.5)
-- Ngày: 2026-12-21, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2.
+## Kết quả test gần nhất (đã chạy thật, sau M3.6)
+- Ngày: 2026-12-23, máy dev Windows 11, Node v24.22.1, Vitest 5.1.2, Playwright 1.66.1 + Edge.
+- `npm run check` chạy 2 lần liên tiếp sau khi sửa test chập chờn: đều xanh, **22 file, 313 test pass**.
+- `npm run e2e` (server + Vite tự bật): **4/4 pass** (2 lần, ~1,7 phút; test mất mạng ~48 s vì chờ server phát hiện).
+- `E2E_BASE_URL=http://localhost:8080 npm run e2e` vào stack `docker compose` (Caddy + CSP + server + Postgres trong container): **4/4 pass**.
+- Trước đó (sau M3.5):
 - `npm run check`: typecheck OK · ESLint OK · Prettier OK · i18n OK (2 ngôn ngữ × 134 khoá) · i18n 251 khoá · **22 file test, 313 test pass, 0 fail** (cần Postgres đang chạy: `docker compose up -d db`). Test server (56) chạy thêm 2 lần liên tiếp đều xanh.
   - M3.2 thêm `apps/server/test/auth.test.ts` (17 test: migration, không có cột rating, healthz, 404, JSON hỏng, body quá lớn, CSRF, đăng ký, cookie HttpOnly, hash Argon2id, tên trùng khác hoa thường, body sai, phiên giả, logout thu hồi, phiên hết hạn 30 ngày, rate limit đăng ký, đăng nhập đổi token, sai mật khẩu = không có user, khoá tài khoản 15 phút, log không chứa mật khẩu/token).
   - M3.1 thêm `replay.test.ts` (9 test: khôi phục ván có đồng hồ, xin hòa, đầu hàng, hết giờ, vote hết hạn, mọi tiền tố của ván có luật; log sai → lỗi; snapshot không lộ seed) và `shared.test.ts` (9 test schema + mã lỗi có bản dịch).
@@ -98,14 +113,14 @@ Cập nhật lần cuối: 2026-12-21
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- M3.6: chạy thử tay web + server (`npm run server` + `npm run web`, mở 2 trình duyệt), E2E Playwright (2 trình duyệt chơi hết ván có vote, ngắt mạng), Dockerfile server + Caddy phục vụ `apps/web/dist` ở `localhost:8080`, `docker compose up` đủ 3 service, cập nhật DEPENDENCIES (gói web) và tài liệu.
+- Không có. Chờ chủ dự án nghiệm thu M3.
 
 ## Câu hỏi mở
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 
 ## Việc tiếp theo
-1. M3.2 → M3.6 theo `docs/PLAN-M3.md` (mỗi bước: test → commit → push → STATUS).
-2. Sau M3: chủ dự án nghiệm thu, rồi chọn hosting.
+1. Chủ dự án nghiệm thu M3 theo PLAN-M3 §7 (`docker compose up -d --build`, 2 trình duyệt, cả VI và EN).
+2. Sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
 
@@ -115,7 +130,7 @@ Cập nhật lần cuối: 2026-12-21
 | 0 | SRS, RTM, kiến trúc | Đã duyệt |
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
-| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Đang code (M3.1–M3.5 xong, còn M3.6) |
+| 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Chưa bắt đầu |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
@@ -136,13 +151,17 @@ Node v24.22.1, npm 11.19.1, Docker 29.9.2, Git 2.56.
 
 ## Repo và CI
 - Remote: GitHub `thinhvox/Chess-Mayhem` (private), nhánh `main`. Push sau mỗi milestone.
-- GitHub Actions `.github/workflows/ci.yml`: `npm ci` + `npm run check` (Node 24, Ubuntu) cho mỗi push lên `main` và mỗi pull request.
+- GitHub Actions `.github/workflows/ci.yml`: `npm ci` + `npm run check` + `npm run e2e` (Node 24, Ubuntu) cho mỗi push lên `main` và mỗi pull request.
 - Property test lớn (`npm run test:property`) chỉ chạy khi bấm tay: Actions → CI → Run workflow → tick "property". Lý do: tiết kiệm phút miễn phí (repo private trên gói Free có 2.000 phút/tháng).
 
 ## Bug đã biết
 - Chưa có bug mở. Bug tìm thấy và đã sửa trong M2: sự kiện `law_expired` ghi `ply` lệch 1; CLI in trạng thái 2 lần khi luật hết hạn.
 
 ## Hạn chế đã biết (không phải bug)
+- Khi một người mất mạng hẳn (không đóng kết nối), server cần tới ~45 s mới biết (chu kỳ ping mặc định của Socket.IO 25 s + 20 s), nên đối thủ thấy thông báo "mất kết nối" trễ chừng đó. Đóng tab thì báo ngay. Có thể giảm `pingInterval` nếu cần.
+- Bản build web có source map và Caddy phục vụ cả file `.map` (lộ mã nguồn giao diện, không lộ bí mật). Có thể tắt khi lên hosting.
+- E2E vào stack Docker tạo tài khoản thử trong DB của stack; đăng ký giới hạn 5 lần / 10 phút mỗi IP nên không chạy lại liền được.
+- `npx playwright install chromium` bị treo ở 0 byte trên máy dev (curl tải cùng file được, ~285 KB/s) nên E2E dùng Edge có sẵn; đặt `E2E_CHANNEL=chromium` nếu muốn dùng Chromium của Playwright.
 - Heartbeat mỗi 5 s ⇒ thời gian ngừng đo sai tối đa ~5 s (có lợi cho người đang tới lượt). Một process server duy nhất (đã duyệt).
 - Phiên hết hạn hoặc bị thu hồi từ chỗ khác (không phải logout của chính phiên đó) không ngắt socket đang mở; socket chỉ được xác thực lúc kết nối.
 - Test đối xứng màu (FR-117) mới làm một phần: một số test luật cho Đen + property test cả hai màu; chưa có test "gương" cho từng luật.

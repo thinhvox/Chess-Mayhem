@@ -23,10 +23,12 @@
     "test:property": "cd packages/engine && node --import tsx scripts/law-property.ts 10000 1 votes && node --import tsx scripts/law-property.ts 10000 100001 combo",
     "server": "npm run start -w @chess/server",
     "web": "npm run dev -w @chess/web",
-    "build:web": "npm run build -w @chess/web"
+    "build:web": "npm run build -w @chess/web",
+    "e2e": "playwright test"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "chess.js": "^1.4.0",
     "eslint": "^10.17.0",

@@ -1,6 +1,6 @@
 # PLAN-M3 — Kế hoạch Milestone 3: chơi online realtime (chạy local bằng Docker)
 
-Ngày: 2026-12-21 · Trạng thái: **ĐÃ DUYỆT (2026-12-21)**, gồm P-01 → P-06 theo đề xuất. Đang code theo thứ tự M3.1 → M3.6; mỗi bước: test → commit → push → cập nhật STATUS.
+Ngày: 2026-12-21 · Trạng thái: **ĐÃ DUYỆT (2026-12-21)**, gồm P-01 → P-06 theo đề xuất. Đã code xong M3.1 → M3.6 (2026-12-23), chờ nghiệm thu; kết quả test thật trong STATUS.
 
 ## 1. Mục tiêu và phạm vi
 Hai người, ở hai trình duyệt khác nhau, tạo phòng riêng và chơi hết một ván có vote luật. Server quyết định mọi thứ: nước đi, đồng hồ, vote, kết quả. Toàn bộ hệ thống chạy trên máy bạn bằng **Docker Compose**.

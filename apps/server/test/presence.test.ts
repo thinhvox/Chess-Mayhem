@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { and, count, eq } from 'drizzle-orm';
 import { ABANDON_TIMEOUT_MS } from '@chess/shared';
-import { matches } from '../src/db/schema.js';
+import { matchEvents, matches } from '../src/db/schema.js';
 import { EVICT_AFTER_MS } from '../src/match/actor.js';
 import { createTestApp, type TestApp } from './helpers/app.js';
 import { Player, listen, play, startMatch } from './helpers/socket.js';
@@ -29,13 +29,30 @@ async function match(laws = false): Promise<[Player, Player]> {
 async function leave(p: Player, watcher: Player): Promise<void> {
   const color = p === watcher ? null : p.name.includes('_w_') ? 'w' : 'b';
   const after = watcher.state.seq;
+  const logged = await presenceEvents(watcher.matchId);
   p.close();
   if (color) {
     await watcher.waitFor(
       (s) => s.seq > after && s.notices.some((x) => x.type === 'presence' && !x.connected),
       `${p.name} away`,
     );
-  } else await new Promise((r) => setTimeout(r, 100));
+  } else {
+    // Nobody is left to receive a notice: wait until the server has logged the disconnect, so
+    // that a fake-clock advance afterwards is measured from it (no race on a slow machine).
+    const deadline = Date.now() + 5_000;
+    while ((await presenceEvents(watcher.matchId)) === logged) {
+      if (Date.now() > deadline) throw new Error(`timed out: ${p.name} away`);
+      await new Promise((r) => setTimeout(r, 10));
+    }
+  }
+}
+
+async function presenceEvents(matchId: string): Promise<number> {
+  const [row] = await t.database.db
+    .select({ n: count() })
+    .from(matchEvents)
+    .where(and(eq(matchEvents.matchId, matchId), eq(matchEvents.type, 'presence')));
+  return row!.n;
 }
 
 /** Opens a new socket for the same browser session and joins the match again. */

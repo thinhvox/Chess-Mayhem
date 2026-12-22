@@ -1,4 +1,5 @@
-# Local development / test stack (PLAN-M3). Start the database only: `docker compose up -d db`.
+# Local stack (PLAN-M3). Everything: `docker compose up -d --build` → http://localhost:8080.
+# Database only (dev mode with `npm run server` + `npm run web`): `docker compose up -d db`.
 # Secrets come from .env (copy .env.example; never commit .env).
 name: chess-mayhem
 
@@ -20,6 +21,37 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  server:
+    build:
+      context: .
+      dockerfile: ops/server.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://chess:${POSTGRES_PASSWORD}@db:5432/chess
+      IP_HASH_SALT: ${IP_HASH_SALT:?set IP_HASH_SALT in .env}
+      APP_ORIGINS: http://localhost:8080
+      COOKIE_SECURE: 'false'
+      # Caddy is the only client and sets X-Forwarded-For.
+      TRUST_PROXY: 'true'
+      PORT: '3000'
+      HOST: 0.0.0.0
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    # No published port: reachable only through Caddy.
+    stop_grace_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: ops/web.Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+    ports:
+      - '127.0.0.1:8080:8080'
 
 volumes:
   db-data:

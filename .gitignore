@@ -1,7 +1,12 @@
 node_modules/
 dist/
 coverage/
+test-results/
+playwright-report/
 .env
 .env.*
 !.env.example
 *.log
+
+auto-run.log
+docs/STOP
