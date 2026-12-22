@@ -15,6 +15,7 @@ import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import { matches, rooms, users } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
+import { newLawConfig } from '../match/manager.js';
 
 type RoomRow = typeof rooms.$inferSelect;
 
@@ -114,7 +115,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
           blackId: hostWhite ? user.id : r.hostId,
           timeControl: { initialMs: r.timeInitialMs, incrementMs: r.incrementMs },
           engineVersion: ENGINE_VERSION,
-          lawConfig: r.laws ? {} : null,
+          lawConfig: r.laws ? newLawConfig() : null,
           // Secret until the match ends (D-014); never sent to clients.
           rngSeed: randomInt(0, 2 ** 32),
           createdAt: new Date(now),

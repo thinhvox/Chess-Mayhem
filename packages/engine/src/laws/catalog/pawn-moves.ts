@@ -88,7 +88,7 @@ export const PAWN_RETREAT: LawDefinition = {
   power: 2,
   duration: 5,
   priority: 100,
-  conflictsWith: [],
+  conflictsWith: ['L-027'],
   isEligible: (pos) => bothSides((c) => retreatMoves(pos.board, c).length > 0),
   effects: {
     addMoves: (pos, out) => {

@@ -17,7 +17,7 @@ export interface SessionOptions {
   /** Time source (injected so tests can control time). */
   now: () => number;
   /** Special laws on (with this RNG seed) or off (standard chess). */
-  laws?: { seed: number };
+  laws?: { seed: number; catalogIds?: readonly string[] };
 }
 
 export interface Reply {
@@ -68,7 +68,7 @@ export class CliSession {
     this.game = new Game({
       ...(options.fen !== undefined ? { fen: options.fen } : {}),
       ...(options.timeControl ? { timeControl: options.timeControl, now: options.now() } : {}),
-      ...(options.laws ? { laws: { seed: options.laws.seed } } : {}),
+      ...(options.laws ? { laws: { ...options.laws } } : {}),
     });
   }
 

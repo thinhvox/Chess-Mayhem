@@ -16,6 +16,8 @@ export interface MaterialRule {
   readonly bishopsAsKnights: boolean;
   /** Knights are stronger: count them as mating material (L-005, conservative). */
   readonly knightsAsMajor: boolean;
+  /** Bishops are stronger: count them as mating material (L-037, conservative). */
+  readonly bishopsAsMajor: boolean;
 }
 
 /**

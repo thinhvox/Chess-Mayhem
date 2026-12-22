@@ -71,7 +71,7 @@ export const KING_OF_THE_HILL: LawDefinition = {
   power: 5,
   duration: 4,
   priority: 300,
-  conflictsWith: [],
+  conflictsWith: ['L-028'],
   isEligible: (pos) => {
     const dw = distanceToCenter(pos.kings[0]);
     const db = distanceToCenter(pos.kings[1]);

@@ -169,6 +169,86 @@
     "L-010": {
       "name": "Vua Chiếm Đỉnh",
       "description": "Bên nào đưa vua lên một trong 4 ô trung tâm (d4, e4, d5, e5) thì thắng ngay."
+    },
+    "L-011": {
+      "name": "Vua Sải Bước",
+      "description": "Vua được đi thêm 2 ô theo một đường thẳng (mọi hướng) nếu cả 2 ô đều trống. Cách đi này không ăn quân, và không đi ngang 2 ô từ e1/e8."
+    },
+    "L-012": {
+      "name": "Xe Nhảy Rào",
+      "description": "Xe được nhảy qua quân đứng sát bên (theo hàng hoặc cột) xuống ô trống ngay phía sau. Cách đi này không ăn quân."
+    },
+    "L-013": {
+      "name": "Tốt Bước Ngang",
+      "description": "Tốt được bước ngang 1 ô sang ô trống. Bước này không đặt lại bộ đếm 50 nước."
+    },
+    "L-014": {
+      "name": "Hậu Phi Mã",
+      "description": "Hậu được đi và ăn thêm như quân mã."
+    },
+    "L-015": {
+      "name": "Mã Linh Hoạt",
+      "description": "Mã được đi và ăn thêm 1 ô theo mọi hướng, như vua."
+    },
+    "L-016": {
+      "name": "Xe Bước Chéo",
+      "description": "Xe được đi và ăn thêm 1 ô theo đường chéo."
+    },
+    "L-017": {
+      "name": "Tốt Đi Chéo",
+      "description": "Tốt được đi chéo lên 1 ô vào ô trống (không vào hàng cuối)."
+    },
+    "L-018": {
+      "name": "Vua Phi Mã",
+      "description": "Vua được đi và ăn thêm như quân mã."
+    },
+    "L-019": {
+      "name": "Hậu Hòa Hoãn",
+      "description": "Hậu không được ăn quân. Hậu vẫn chiếu và khống chế ô như thường."
+    },
+    "L-020": {
+      "name": "Mã Đình Chiến",
+      "description": "Mã không được ăn quân. Mã vẫn chiếu và khống chế ô như thường."
+    },
+    "L-021": {
+      "name": "Quân Nặng Đình Chiến",
+      "description": "Xe và hậu không được ăn quân. Chúng vẫn chiếu và khống chế ô như thường."
+    },
+    "L-022": {
+      "name": "Pháo Đài Nhà",
+      "description": "Quân đứng trên 2 hàng đầu tiên phía mình không thể bị ăn."
+    },
+    "L-023": {
+      "name": "Lá Chắn Biên",
+      "description": "Quân đứng trên cột a hoặc cột h không thể bị ăn."
+    },
+    "L-024": {
+      "name": "Tường Tốt",
+      "description": "Tốt chỉ có thể bị tốt ăn."
+    },
+    "L-025": {
+      "name": "Đổi Ngang Giá",
+      "description": "Một quân chỉ được ăn quân có giá trị bằng hoặc cao hơn (tốt 1, mã và tượng 3, xe 5, hậu 9). Vua được ăn mọi quân."
+    },
+    "L-026": {
+      "name": "Vua Hiền",
+      "description": "Vua không được ăn quân."
+    },
+    "L-027": {
+      "name": "Không Lùi Bước",
+      "description": "Các quân trừ vua không được đi lùi về phía mình."
+    },
+    "L-028": {
+      "name": "Khóa Trung Tâm",
+      "description": "Không quân nào được đi vào 4 ô trung tâm d4, e4, d5, e5."
+    },
+    "L-029": {
+      "name": "Hậu Bất Khả Xâm Phạm",
+      "description": "Hậu không thể bị ăn."
+    },
+    "L-030": {
+      "name": "Xe Sắt",
+      "description": "Xe không thể bị ăn."
     }
   },
   "web": {

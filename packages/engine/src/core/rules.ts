@@ -67,6 +67,11 @@ function material(pos: Position, color: ColorCode, rules: RuleSet | undefined): 
     m.others += m.knights;
     m.knights = 0;
   }
+  if (rules?.material.bishopsAsMajor) {
+    m.others += m.bishops;
+    m.bishops = 0;
+    m.bishopSquareColors.clear();
+  }
   if (rules?.material.bishopsAsKnights) {
     m.knights += m.bishops;
     m.bishops = 0;

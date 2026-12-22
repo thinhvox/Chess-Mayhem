@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
   Game,
   LAW_CATALOG,
+  LEGACY_LAW_IDS,
+  catalogOf,
   createRng,
   getLaw,
   ineligibleReason,
@@ -13,6 +15,9 @@ import {
   type GameOptions,
   type LawOptions,
 } from '../src/index.js';
+
+/** The ten M2 laws: the probabilities in LAWS.md were computed for them. */
+const TEN = catalogOf(LEGACY_LAW_IDS);
 
 /** Five quiet rounds: no piece in the centre, kings on their start squares. */
 const FIVE_ROUNDS = ['Nf3', 'Nf6', 'Nc3', 'Nc6', 'e3', 'e6', 'Be2', 'Be7', 'a3', 'a6'];
@@ -232,12 +237,12 @@ describe('selection', () => {
 
   it('used laws are not offered until fewer than 4 unused remain, then the pool refreshes', () => {
     const used = new Set(['L-001', 'L-002', 'L-003', 'L-005', 'L-006', 'L-008']);
-    const a = selectLaws({ catalog: LAW_CATALOG, pos: pos(), active: [], used, rng: createRng(1) });
+    const a = selectLaws({ catalog: TEN, pos: pos(), active: [], used, rng: createRng(1) });
     expect(a.refreshed).toBe(false);
     for (const l of a.options) expect(used.has(l.id)).toBe(false);
 
     used.add('L-007');
-    const b = selectLaws({ catalog: LAW_CATALOG, pos: pos(), active: [], used, rng: createRng(1) });
+    const b = selectLaws({ catalog: TEN, pos: pos(), active: [], used, rng: createRng(1) });
     expect(b.refreshed).toBe(true);
     expect(b.options).toHaveLength(4);
   });
@@ -272,13 +277,13 @@ describe('selection', () => {
     );
   });
 
-  it('weighted sampling matches the probabilities in LAWS.md (±1.5 points)', () => {
+  it('weighted sampling matches the probabilities in LAWS.md for the first 10 laws (±1.5 points)', () => {
     const weights = { common: 50, uncommon: 30, rare: 15, very_rare: 5 } as const;
     const rng = createRng(2026);
     const hits = new Map<string, number>();
     const N = 100_000;
     for (let i = 0; i < N; i++) {
-      for (const l of weightedSample(LAW_CATALOG, (x) => weights[x.rarity], 4, rng)) {
+      for (const l of weightedSample(TEN, (x) => weights[x.rarity], 4, rng)) {
         hits.set(l.rarity, (hits.get(l.rarity) ?? 0) + 1);
       }
     }

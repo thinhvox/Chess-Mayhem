@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { LAW_CATALOG } from '../src/index.js';
 import { playRandomMatch, replayDiffers } from '../scripts/random-match.js';
 
 interface Summary {
@@ -46,7 +47,7 @@ describe('special-law property test', () => {
     expect(s.failures).toEqual([]);
     expect(s.games).toBe(500);
     expect(s.replays).toBe(50);
-    expect(Object.keys(s.activations).sort()).toHaveLength(10); // every law was played
+    expect(Object.keys(s.activations).sort()).toHaveLength(LAW_CATALOG.length); // every law was played
   });
 
   it('500 matches with 1–4 laws combined from the start', { timeout: 300_000 }, () => {

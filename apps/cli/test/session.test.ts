@@ -1,4 +1,5 @@
 import {
+  LEGACY_LAW_IDS,
   ENGINE_ERROR_CODES,
   LAW_CATALOG,
   lawDescriptionKey,
@@ -112,7 +113,12 @@ describe('CLI session with special laws', () => {
 
   it('shows the vote, takes both votes and announces the law', () => {
     let now = 0;
-    const s = new CliSession({ locale: 'en', now: () => now, laws: { seed: 3 } });
+    // The ten M2 laws: the scripted moves below fit the law this seed picks among them.
+    const s = new CliSession({
+      locale: 'en',
+      now: () => now,
+      laws: { seed: 3, catalogIds: LEGACY_LAW_IDS },
+    });
     expect(s.handle('laws').lines).toEqual(['No special law is active.']);
     let last: string[] = [];
     for (const m of FIVE_ROUNDS) last = s.handle(m).lines;

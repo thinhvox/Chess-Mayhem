@@ -19,6 +19,7 @@ export function compileRules(active: readonly LawDefinition[]): RuleSet | undefi
     material: {
       bishopsAsKnights: fx.some((e) => e.material?.bishopsAsKnights === true),
       knightsAsMajor: fx.some((e) => e.material?.knightsAsMajor === true),
+      bishopsAsMajor: fx.some((e) => e.material?.bishopsAsMajor === true),
     },
   };
 }

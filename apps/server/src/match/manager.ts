@@ -1,16 +1,27 @@
 import { eq } from 'drizzle-orm';
-import type { GameOptions } from '@chess/engine';
+import { LAW_CATALOG, LEGACY_LAW_IDS, type GameOptions } from '@chess/engine';
 import { matches } from '../db/schema.js';
 import { MatchActor, type ActorDeps } from './actor.js';
 import { readHeartbeat, writeHeartbeat } from './heartbeat.js';
 import { loadMatch, type MatchRow } from './store.js';
 
-/** Engine options of a stored match (the seed stays on the server, D-014). */
+/** Law settings stored with a new match: the catalog is pinned (PLAN-M6 E-02). */
+export function newLawConfig(): Record<string, unknown> {
+  return { catalogIds: LAW_CATALOG.map((l) => l.id) };
+}
+
+/**
+ * Engine options of a stored match (the seed stays on the server, D-014). Plain data only: the
+ * options are also sent to the AI worker. Matches stored before E-02 use the ten M2 laws.
+ */
 export function gameOptionsOf(match: MatchRow): GameOptions {
+  const config = match.lawConfig as { catalogIds?: string[] } | null;
   return {
     timeControl: match.timeControl,
     now: match.createdAt.getTime(),
-    ...(match.lawConfig && { laws: { ...match.lawConfig, seed: match.rngSeed } }),
+    ...(config && {
+      laws: { ...config, catalogIds: config.catalogIds ?? LEGACY_LAW_IDS, seed: match.rngSeed },
+    }),
   };
 }
 

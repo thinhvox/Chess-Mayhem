@@ -34,8 +34,14 @@ function play(g: Game, ...moves: string[]): void {
 const fenField = (g: Game, i: number): string => g.fen.split(' ')[i]!;
 
 describe('catalog', () => {
-  it('has the 10 approved laws with the specified rarity, duration and priority', () => {
-    const summary = LAW_CATALOG.map((l) => [l.id, l.rarity, l.duration, l.power, l.priority]);
+  it('starts with the 10 approved laws with the specified rarity, duration and priority', () => {
+    const summary = LAW_CATALOG.slice(0, 10).map((l) => [
+      l.id,
+      l.rarity,
+      l.duration,
+      l.power,
+      l.priority,
+    ]);
     expect(summary).toEqual([
       ['L-001', 'common', 4, 2, 100],
       ['L-002', 'common', 3, 2, 200],
@@ -50,7 +56,40 @@ describe('catalog', () => {
     ]);
   });
 
-  it('conflicts are symmetric and refer to existing laws (only L-002 ↔ L-007)', () => {
+  it('the M6 laws follow LAWS.md (rarity, duration, power, priority)', () => {
+    const summary = LAW_CATALOG.slice(10, 30).map((l) => [
+      l.id,
+      l.rarity,
+      l.duration,
+      l.power,
+      l.priority,
+    ]);
+    expect(summary).toEqual([
+      ['L-011', 'common', 4, 2, 100],
+      ['L-012', 'common', 4, 2, 100],
+      ['L-013', 'common', 4, 1, 100],
+      ['L-014', 'uncommon', 3, 3, 100],
+      ['L-015', 'uncommon', 4, 3, 100],
+      ['L-016', 'uncommon', 4, 3, 100],
+      ['L-017', 'common', 4, 2, 100],
+      ['L-018', 'rare', 3, 3, 100],
+      ['L-019', 'common', 3, 2, 200],
+      ['L-020', 'common', 4, 2, 200],
+      ['L-021', 'uncommon', 3, 3, 200],
+      ['L-022', 'uncommon', 4, 3, 200],
+      ['L-023', 'common', 5, 2, 200],
+      ['L-024', 'uncommon', 4, 3, 200],
+      ['L-025', 'uncommon', 4, 3, 200],
+      ['L-026', 'common', 4, 2, 200],
+      ['L-027', 'uncommon', 3, 3, 200],
+      ['L-028', 'common', 4, 2, 200],
+      ['L-029', 'uncommon', 3, 3, 200],
+      ['L-030', 'common', 3, 2, 200],
+    ]);
+    expect(new Set(LAW_CATALOG.map((l) => l.id)).size).toBe(LAW_CATALOG.length);
+  });
+
+  it('conflicts are symmetric and refer to existing laws', () => {
     for (const l of LAW_CATALOG) {
       for (const c of l.conflictsWith) {
         expect(getLaw(c), `${l.id} → ${c}`).toBeDefined();
@@ -59,7 +98,11 @@ describe('catalog', () => {
     }
     expect(LAW_CATALOG.filter((l) => l.conflictsWith.length > 0).map((l) => l.id)).toEqual([
       'L-002',
+      'L-003',
       'L-007',
+      'L-010',
+      'L-027',
+      'L-028',
     ]);
   });
 });

@@ -238,3 +238,19 @@ describe('statistics and history (C-05)', () => {
     expect((await w.http.get(`/users/${w.name}/matches?page=0`)).status).toBe(400);
   });
 });
+
+describe('pinned law catalog (PLAN-M6 E-02)', () => {
+  it('new matches store the catalog; matches stored before use the ten M2 laws', async () => {
+    const { LAW_CATALOG, LEGACY_LAW_IDS } = await import('@chess/engine');
+    const { gameOptionsOf } = await import('../src/match/manager.js');
+    const [w] = await match(true);
+    const [row] = await t.database.db.select().from(matches).where(eq(matches.id, w.matchId));
+    expect(row!.lawConfig).toEqual({ catalogIds: LAW_CATALOG.map((l) => l.id) });
+    expect(gameOptionsOf(row!).laws?.catalogIds).toEqual(LAW_CATALOG.map((l) => l.id));
+    const old = gameOptionsOf({ ...row!, lawConfig: {} });
+    expect(old.laws?.catalogIds).toEqual(LEGACY_LAW_IDS);
+    expect(LEGACY_LAW_IDS).toHaveLength(10);
+    // Plain data: it goes to the AI worker with postMessage.
+    expect(() => structuredClone(old)).not.toThrow();
+  });
+});

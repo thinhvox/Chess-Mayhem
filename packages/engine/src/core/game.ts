@@ -64,6 +64,11 @@ export interface LawOptions {
   readonly seed: number;
   /** Laws that can be offered (default: the full catalog). */
   readonly catalog?: readonly LawDefinition[];
+  /**
+   * Ids of the laws that can be offered, as stored with a match (PLAN-M6 E-02): plain data, so
+   * the options can be sent to a worker. Ignored when `catalog` is given.
+   */
+  readonly catalogIds?: readonly string[];
   /** A vote after every N complete rounds (default 5, D-004). */
   readonly voteEveryRounds?: number;
   /** Vote duration in ms (default 15 s). */
@@ -726,8 +731,18 @@ export class Game {
   }
 }
 
+function pinnedCatalog(ids: readonly string[]): LawDefinition[] {
+  const all = new Map(LAW_CATALOG.map((l) => [l.id, l]));
+  return ids.map((id) => {
+    const law = all.get(id);
+    if (!law) throw new EngineError('LAW_OPTIONS_INVALID');
+    return law;
+  });
+}
+
 function createLawRuntime(options: LawOptions): LawRuntime {
-  const catalog = options.catalog ?? LAW_CATALOG;
+  const catalog =
+    options.catalog ?? (options.catalogIds ? pinnedCatalog(options.catalogIds) : LAW_CATALOG);
   const byId = new Map(catalog.map((l) => [l.id, l]));
   const positiveInt = (v: number): boolean => Number.isSafeInteger(v) && v > 0;
   const voteEveryRounds = options.voteEveryRounds ?? 5;

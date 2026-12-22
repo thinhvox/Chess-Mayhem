@@ -6,6 +6,7 @@ import { MAX_ACTIVE_AI_MATCHES, createAiMatchBodySchema } from '@chess/shared';
 import type { AppContext } from '../context.js';
 import { matches } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
+import { newLawConfig } from '../match/manager.js';
 import { BOT_IDS } from '../match/bots.js';
 
 /** Matches against the computer (PLAN-M4 A-05): created and started at once, no waiting room. */
@@ -45,7 +46,7 @@ export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
         blackId: userWhite ? botId : user.id,
         timeControl: body.timeControl,
         engineVersion: ENGINE_VERSION,
-        lawConfig: body.laws ? {} : null,
+        lawConfig: body.laws ? newLawConfig() : null,
         rngSeed: randomInt(0, 2 ** 32),
         createdAt: new Date(now),
       })

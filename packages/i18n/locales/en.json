@@ -169,6 +169,86 @@
     "L-010": {
       "name": "King of the Hill",
       "description": "The first side to bring its king onto one of the four centre squares (d4, e4, d5, e5) wins immediately."
+    },
+    "L-011": {
+      "name": "King's Stride",
+      "description": "The king may also move two squares in a straight line (any direction) if both squares are empty. It never captures this way, and never steps sideways two squares from e1/e8."
+    },
+    "L-012": {
+      "name": "Rook Vault",
+      "description": "A rook may jump over the piece right next to it (orthogonally) onto the empty square just behind. It never captures this way."
+    },
+    "L-013": {
+      "name": "Pawn Sidestep",
+      "description": "A pawn may step one square sideways onto an empty square. This step does not reset the fifty-move counter."
+    },
+    "L-014": {
+      "name": "Queen's Leap",
+      "description": "Queens may also move and capture like a knight."
+    },
+    "L-015": {
+      "name": "Nimble Knights",
+      "description": "Knights may also move and capture one square in any direction, like a king."
+    },
+    "L-016": {
+      "name": "Rook Diagonal Step",
+      "description": "Rooks may also move and capture one square diagonally."
+    },
+    "L-017": {
+      "name": "Pawn Slant",
+      "description": "A pawn may move one square diagonally forward onto an empty square (not onto the last rank)."
+    },
+    "L-018": {
+      "name": "Royal Knight",
+      "description": "Kings may also move and capture like a knight."
+    },
+    "L-019": {
+      "name": "Queen's Peace",
+      "description": "Queens cannot capture. They still give check and control squares."
+    },
+    "L-020": {
+      "name": "Knight Truce",
+      "description": "Knights cannot capture. They still give check and control squares."
+    },
+    "L-021": {
+      "name": "Heavy Truce",
+      "description": "Rooks and queens cannot capture. They still give check and control squares."
+    },
+    "L-022": {
+      "name": "Home Fortress",
+      "description": "Pieces standing on their own first two ranks cannot be captured."
+    },
+    "L-023": {
+      "name": "Edge Shield",
+      "description": "Pieces standing on the a- or h-file cannot be captured."
+    },
+    "L-024": {
+      "name": "Pawn Wall",
+      "description": "Pawns can only be captured by pawns."
+    },
+    "L-025": {
+      "name": "Fair Trade",
+      "description": "A piece may only capture a piece of equal or higher value (pawn 1, knight and bishop 3, rook 5, queen 9). Kings may capture anything."
+    },
+    "L-026": {
+      "name": "Gentle Kings",
+      "description": "Kings cannot capture."
+    },
+    "L-027": {
+      "name": "No Retreat",
+      "description": "Pieces other than the king cannot move back towards their own side."
+    },
+    "L-028": {
+      "name": "Centre Lock",
+      "description": "No piece may move onto the four centre squares d4, e4, d5, e5."
+    },
+    "L-029": {
+      "name": "Untouchable Queens",
+      "description": "Queens cannot be captured."
+    },
+    "L-030": {
+      "name": "Iron Rooks",
+      "description": "Rooks cannot be captured."
     }
   },
   "web": {

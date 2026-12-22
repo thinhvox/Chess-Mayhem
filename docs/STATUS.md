@@ -3,9 +3,21 @@
 Cập nhật lần cuối: 2026-12-23
 
 ## Giai đoạn hiện tại
-**Milestone 5 đã code xong (M5.1 → M5.4), chờ nghiệm thu** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
+**Milestone 6 đang code** (`docs/PLAN-M6.md`, tự duyệt E-01 → E-07 — xem "Câu hỏi mở"). **Milestone 5 đã code xong (M5.1 → M5.4), chờ nghiệm thu** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
 
-### Tiến độ M5 (phiên sau đọc phần này trước)
+### Tiến độ M6 (phiên sau đọc phần này trước)
+| Bước | Trạng thái | Ghi chú |
+|------|-----------|---------|
+| M6.1 Engine 0.3.0: ghim catalog theo trận (E-02) + L-011 → L-030 | **Xong** | `laws/catalog/kit.ts`, `m6-a.ts`, `test/laws-m6.test.ts` |
+| M6.2 L-031 → L-050, property test 50 luật | Chưa | |
+| D-021 Cân bằng C kèm A (+ B nếu cần), đo lại | Chưa | chủ dự án đã duyệt; làm ngay sau M6.2 |
+| M6.3 Bạn bè + chặn + thông báo | Chưa | |
+| M6.4 Matchmaking | Chưa | |
+| M6.5 Chat | Chưa | |
+| M6.6 Web | Chưa | |
+| M6.7 E2E + tài liệu | Chưa | |
+
+### Tiến độ M5
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
 | M5.1 Server tài khoản: mã khôi phục, đổi mật khẩu, phiên, cài đặt, xuất dữ liệu, xoá | **Xong** | `src/account/`, `src/auth/recovery.ts`, migration `0003_accounts` |
@@ -119,6 +131,9 @@ Cập nhật lần cuối: 2026-12-23
   - Test `apps/server/test/ai.test.ts` (8): user máy không đăng nhập được, cấm tên `cpu_`, cần phiên + body đúng, máy trả lời nước đi (ghi log với actor là máy), máy cầm Trắng đi trước, máy từ chối hòa khi cân bằng + vote + không bị tính vắng, giới hạn 3 trận, AI trả nước sai luật → bị từ chối, thử lại 3 lần rồi thôi, bàn cờ không đổi; restart khi máy đang nghĩ → nghĩ lại và đi. Đã kiểm độ nhạy: tính máy là "vắng" → test A-06 đỏ; bỏ gọi AI lúc trận bắt đầu → test máy cầm Trắng đỏ.
 - **M4.4 (2026-12-23):** web — thẻ "Đấu với máy" ở sảnh (độ khó, thời gian, màu, bật/tắt luật) → `POST /ai-matches` → vào thẳng trận. Tên máy dịch theo ngôn ngữ ("Máy (Dễ)" / "Computer (Easy)") ở thanh người chơi, khung vote, thông báo. i18n 259 khoá. Test web +2 (form đấu máy, tên máy); E2E +1 (đấu máy từ sảnh: máy tự trả lời, đổi ngôn ngữ đổi tên máy, đầu hàng → kết quả). E2E 5/5 cả ở chế độ local và vào stack Docker (worker AI chạy được trong container).
 - **M4.2 (2026-12-23):** `packages/engine/scripts/ai-match.ts` (worker threads, chế độ both|laws|plain, tái lập theo seed). Đo AI Medium tự đấu: **có luật Trắng 80,3% ± 6,8 (132 ván), không luật 61,9% ± 10,1 (88 ván)**, chênh +18,4 điểm, có ý nghĩa thống kê. Lần chạy 200+200 ván đầu tiên bị dừng vì quá giới hạn thời gian của tác vụ nền nên chia đợt (44 + 88 ván có luật, 88 ván không luật; ~3–7 phút mỗi đợt). Chi tiết và đề xuất: `docs/BALANCE.md`, D-019.
+### Milestone 6 — các bước đã xong
+- **M6.1 (2026-12-23):** engine **0.3.0**. E-02: `LawOptions.catalogIds` (dữ liệu thuần, gửi được sang worker AI); trận mới lưu `law_config.catalogIds` = toàn bộ catalog lúc tạo; trận cũ (không có trường này) dùng `LEGACY_LAW_IDS` = L-001 → L-010, nên replay/khôi phục trận cũ không đổi. 20 luật L-011 → L-030 (`laws/catalog/m6-a.ts`, helper `kit.ts`: `leaps`, `captureLeaps`, `forbid`, `protect`) — 8 luật thêm nước (4 có thêm tấn công theo G-03), 12 luật hạn chế. Cờ thiếu quân mới `bishopsAsMajor` (dùng ở L-037). Xung đột mới: L-003 ↔ L-027, L-010 ↔ L-028. Đặc tả trong `docs/LAWS.md` mục "Bộ luật M6" (đủ các trường SPEC §11), i18n vi/en. Test `laws-m6.test.ts` (48 test, helper `ucis` báo lỗi nếu ván đã kết thúc để không có khẳng định rỗng); test cũ phụ thuộc vào 10 luật gốc (xác suất trong LAWS.md, pool, CLI theo seed) nay ghim `LEGACY_LAW_IDS`; property test 500 ván vote: cả 30 luật đều được kích hoạt, 0 vi phạm. Test server: trận mới ghim catalog, trận cũ dùng 10 luật, options clone được.
+
 ### Milestone 5 — các bước đã xong
 - **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - **M5.2 (2026-12-23):** `GET /users/:username` (cần đăng nhập; username không phân biệt hoa thường; máy, tài khoản đã xoá, không tồn tại → 404; thắng/thua/hòa tách "với người"/"với máy", trận huỷ không tính). `GET /users/:username/matches?page=` (20 trận/trang, mới nhất trước, gồm cả trận huỷ; chỉ chủ tài khoản, hoặc mọi người nếu đặt "Mọi người", ngược lại 403). `GET /matches/:id/replay`: dựng lại trên server bằng engine từ log — từng nước kèm luật đang hiệu lực / luật đã công bố sau nước đó, thời gian nghĩ, mốc thời gian; toàn bộ sự kiện luật (kể cả phiếu của từng bên); sự kiện xin hòa/từ chối/đầu hàng/huỷ; thống kê (số nước, thời lượng, tổng thời gian nghĩ mỗi bên, quân bị ăn, luật đã dùng). Không gửi seed. Trận đang chơi → 409 `MATCH_NOT_FINISHED` (mã lỗi mới, có vi/en); người ngoài chỉ xem được khi một người chơi đặt lịch sử công khai, ngược lại 404. Test `profile.test.ts` (6). Kiểm độ nhạy: bỏ kiểm quyền replay; đếm cả trận huỷ; bỏ luật đang hiệu lực trong replay → đều đỏ.
@@ -127,6 +142,7 @@ Cập nhật lần cuối: 2026-12-23
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M6.1 (2026-12-23): `npm run check` xanh, **28 file, 411 test pass**.
 - Sau M5.4 (2026-12-23): `npm run check` xanh, **27 file, 361 test pass** (lần chạy đầu `restart.process.test.ts` đỏ vì điều kiện tiền đề thời gian: server mới khởi động nhanh nên tổng thời gian sập 7,9 s < 8 s; đã cho chờ 8,5 s thay vì 6 s, giữ nguyên các khẳng định); `npm run e2e` **5/5** local và **5/5** vào stack Docker (build lại image).
 - Sau M5.3 (2026-12-23): 27 file, 360 test pass.
 - Sau M5.2: 26 file, 349 test pass.
@@ -160,12 +176,14 @@ Cập nhật lần cuối: 2026-12-23
 ## Câu hỏi mở
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 - **PLAN-M4 A-01 → A-08 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất** theo chỉ thị chạy tự động ("gặp câu hỏi cần chủ dự án quyết: chọn phương án an toàn và đơn giản nhất, ghi vào STATUS"). Chủ dự án xem lại khi tiện: A-01 chỉ dùng search tự viết (chưa Stockfish); A-02 tham số 3 mức; A-03 AI chạy trong worker thread của server; A-04 3 user hệ thống `cpu_easy/medium/hard` không đăng nhập được, cấm đăng ký tên `cpu_*`; A-05 trận đấu máy bắt đầu ngay, máy nghĩ tối đa 0,3/1/3 s; A-06 máy luôn "có mặt", người bỏ đi thì hết giờ thua; A-07 máy nhận hòa khi kém ≥ 2 tốt, không tự xin hòa; A-08 không ELO/XP.
-- **Q-18 (2026-12-23) — Cân bằng Trắng/Đen khi có luật (D-019, `docs/BALANCE.md`).** Đo AI tự đấu cho thấy luật làm lợi thế Trắng tăng ~18 điểm. Đổi luật chơi là quyết định thiết kế nên **chưa đổi gì** (phương án an toàn). Đề xuất: C kèm A (không đưa ra vote luật cho Trắng nước ăn quân mới có lợi), hoặc B (luân phiên bên đi đầu dưới luật mới). Chờ chủ dự án chọn.
+- **Q-18 (2026-12-23) — Cân bằng Trắng/Đen khi có luật (D-019, `docs/BALANCE.md`).** Đo AI tự đấu cho thấy luật làm lợi thế Trắng tăng ~18 điểm. Đổi luật chơi là quyết định thiết kế nên **chưa đổi gì** (phương án an toàn). Đề xuất: C kèm A (không đưa ra vote luật cho Trắng nước ăn quân mới có lợi), hoặc B (luân phiên bên đi đầu dưới luật mới). **ĐÃ QUYẾT 2026-12-23: C kèm A, xem D-021. Làm ngay sau M6.2, trước M6.3.**
 - **PLAN-M5 C-01 → C-09 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất.** Đáng chú ý: chưa cho upload avatar (cần kiểm duyệt, Q-14) — chỉ thư viện 12 mẫu; lịch sử trận/replay mặc định "chỉ mình tôi"; chưa có email (chưa có SMTP); xoá tài khoản = ẩn danh hoá, không hoàn tác.
+- **PLAN-M6 E-01 → E-07 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất.** Đáng chú ý: **40 luật mới L-011 → L-050 là thiết kế luật chơi, tự cài nhưng chờ duyệt** (luật bị bác thì gỡ khỏi catalog; trận cũ vẫn xem lại được nhờ E-02); chat chỉ văn bản + emoji, **chưa gửi ảnh** (cần lưu file + kiểm duyệt); hàng chờ matchmaking nằm trong bộ nhớ server; mốc sửa/thu hồi tin nhắn 15 phút / 2 phút (Admin chỉnh ở M7).
 - M3, M4 chưa được chủ dự án nghiệm thu; M5 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-1. M6 (mở rộng 50 luật, matchmaking, bạn bè, chat): viết `docs/PLAN-M6.md` rồi làm theo từng bước.
+0. **Q-18 / D-021 (chủ dự án đã duyệt): cài phương án C kèm A rồi đo lại cân bằng — làm ngay sau M6.2, trước M6.3.**
+1. M6.2 (L-031 → L-050) rồi D-021, rồi M6.3 → M6.7 theo `docs/PLAN-M6.md`.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
@@ -177,7 +195,7 @@ Cập nhật lần cuối: 2026-12-23
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
-| 4 | AI đối thủ (Easy/Medium/Hard) | Code xong M4.1–M4.4, chờ nghiệm thu; Q-18 chờ quyết |
+| 4 | AI đối thủ (Easy/Medium/Hard) | Code xong M4.1–M4.4, chờ nghiệm thu; Q-18 đã quyết (D-021), chưa cài |
 | 5 | Tài khoản, profile, lịch sử, replay | Code xong M5.1–M5.4, chờ nghiệm thu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
 | 7 | Admin, phân tích sau trận, spectator, phần còn lại | Chưa bắt đầu |
