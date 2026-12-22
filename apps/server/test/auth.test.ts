@@ -27,6 +27,8 @@ describe('database', () => {
       'login_attempts',
       'match_events',
       'matches',
+      'message_edits',
+      'messages',
       'recovery_codes',
       'rooms',
       'security_events',

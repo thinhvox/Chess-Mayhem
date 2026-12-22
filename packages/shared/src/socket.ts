@@ -3,6 +3,7 @@ import type { Color, GameSnapshot, LawEvent } from '@chess/engine';
 import type { ApiError } from './errors.js';
 import { TIME_PRESETS, type UserView } from './rest.js';
 import type { Notification } from './social.js';
+import type { ChatMessage, TypingPayload } from './chat.js';
 
 /** Largest socket payload the server accepts, in bytes (ARCHITECTURE §8: input size limits). */
 export const SOCKET_MAX_PAYLOAD_BYTES = 4_096;
@@ -87,6 +88,8 @@ export interface ClientToServerEvents {
   'match:recovery-choice': (payload: RecoveryChoicePayload, ack: AckCallback) => void;
   'queue:join': (payload: QueueJoinPayload, ack: AckCallback) => void;
   'queue:leave': (payload: Record<string, never>, ack: AckCallback) => void;
+  /** PLAN-M6 E-06: "is typing", relayed and never stored. */
+  'chat:typing': (payload: TypingPayload, ack: AckCallback) => void;
 }
 
 export interface PlayerView extends UserView {
@@ -150,4 +153,9 @@ export interface ServerToClientEvents {
   notify: (notification: Notification) => void;
   /** PLAN-M6 E-03: an opponent was found; the match exists. */
   'queue:matched': (payload: { readonly matchId: string }) => void;
+  /** PLAN-M6 E-06: a new message (sent to both people). */
+  'chat:message': (message: ChatMessage) => void;
+  /** A message was edited, recalled, delivered or read (sent to both people). */
+  'chat:update': (message: ChatMessage) => void;
+  'chat:typing': (payload: { readonly from: string; readonly matchId: string | null }) => void;
 }

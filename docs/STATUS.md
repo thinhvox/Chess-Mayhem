@@ -13,7 +13,7 @@ Cập nhật lần cuối: 2026-12-23
 | D-021 Cân bằng C kèm A (+ B nếu cần), đo lại | Code C xong (engine 0.4.0, commit 9dde338); **đang đo** | đo AI chạy nền (tốn ~1 giờ CPU); M6.3 làm song song trong lúc chờ, chỉ chạm server |
 | M6.3 Bạn bè + chặn + thông báo | **Xong** | `apps/server/src/social/`, migration 0004 |
 | M6.4 Matchmaking | **Xong** | `apps/server/src/matchmaking/` |
-| M6.5 Chat | Chưa | |
+| M6.5 Chat | **Xong** | `apps/server/src/chat/`, migration 0005 |
 | M6.6 Web | Chưa | |
 | M6.7 E2E + tài liệu | Chưa | |
 
@@ -140,6 +140,8 @@ Cập nhật lần cuối: 2026-12-23
 
 - **M6.4 (2026-12-23):** matchmaking ngẫu nhiên (E-03), hàng chờ trong bộ nhớ, gắn với socket. Socket `queue:join {preset, laws}` (preset = chỉ số trong TIME_PRESETS), `queue:leave`; server gửi `queue:matched {matchId}` cho cả hai. Độ gần = chênh log₂(1 + số trận với người đã xong) + 2 × chênh tỉ lệ điểm (huỷ không tính; chưa có trận = 0,5). Ngưỡng 0,5, +0,5 mỗi 10 s, sau 60 s ghép bất kỳ ai cùng lựa chọn; người chờ lâu nhất chọn trước, chọn ngẫu nhiên trong ứng viên đủ gần. Không bao giờ ghép hai người có quan hệ chặn (kiểm cả lúc tạo trận). Có trận với người chưa xong → `ALREADY_IN_MATCH`. Ngắt socket/đăng xuất → rời hàng chờ. Trận tạo ra: `mode = 'random'`, màu ngẫu nhiên, luật ghim catalog + bộ lọc D-021. `matchmaking.test.ts` 8 test.
 
+- **M6.5 (2026-12-23):** chat (E-06). Bảng `messages` (nhắn riêng: `match_id` null; trong trận: giữa 2 người chơi) và `message_edits` (lịch sử sửa, nội bộ). API: `POST /chat/messages` (`{to}` = bạn bè, hoặc `{matchId}` = đối thủ là người, không có quan hệ chặn; không chat với máy), `PATCH /chat/messages/:id` (sửa trong 15 phút), `POST /chat/messages/:id/recall` (thu hồi trong 2 phút; nội dung ẩn với người dùng, giữ nội bộ), `GET /chat/direct/:username?before=` và `GET /chat/match/:matchId?before=` (trang 50 tin, mở = đã nhận), `POST /chat/direct/:username/read` (đã đọc), `GET /chat/unread`. Socket: `chat:message`, `chat:update` (gửi cho cả hai người), `chat:typing` (chỉ chuyển tiếp, không lưu). Văn bản 1–500 ký tự, bỏ ký tự điều khiển, emoji Unicode; **chưa gửi ảnh** (E-06). Giới hạn 5 tin / 5 giây mỗi người (trong bộ nhớ). Người bị chặn: 404 cả đọc lẫn gửi. `chat.test.ts` 6 test (đột biến bỏ giới hạn tốc độ / bỏ hạn thu hồi đều bị bắt).
+
 ### Milestone 5 — các bước đã xong
 - **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - **M5.2 (2026-12-23):** `GET /users/:username` (cần đăng nhập; username không phân biệt hoa thường; máy, tài khoản đã xoá, không tồn tại → 404; thắng/thua/hòa tách "với người"/"với máy", trận huỷ không tính). `GET /users/:username/matches?page=` (20 trận/trang, mới nhất trước, gồm cả trận huỷ; chỉ chủ tài khoản, hoặc mọi người nếu đặt "Mọi người", ngược lại 403). `GET /matches/:id/replay`: dựng lại trên server bằng engine từ log — từng nước kèm luật đang hiệu lực / luật đã công bố sau nước đó, thời gian nghĩ, mốc thời gian; toàn bộ sự kiện luật (kể cả phiếu của từng bên); sự kiện xin hòa/từ chối/đầu hàng/huỷ; thống kê (số nước, thời lượng, tổng thời gian nghĩ mỗi bên, quân bị ăn, luật đã dùng). Không gửi seed. Trận đang chơi → 409 `MATCH_NOT_FINISHED` (mã lỗi mới, có vi/en); người ngoài chỉ xem được khi một người chơi đặt lịch sử công khai, ngược lại 404. Test `profile.test.ts` (6). Kiểm độ nhạy: bỏ kiểm quyền replay; đếm cả trận huỷ; bỏ luật đang hiệu lực trong replay → đều đỏ.
@@ -148,6 +150,7 @@ Cập nhật lần cuối: 2026-12-23
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M6.5 (2026-12-23): `npm run check` xanh, **31 file, 474 test pass**.
 - Sau M6.4 (2026-12-23): `npm run check` xanh, **30 file, 466 test pass**.
 - Sau M6.3 (2026-12-23): `npm run check` xanh, **29 file, 458 test pass**.
 - Sau D-021 C (2026-12-23): `npm run check` xanh, 28 file, 448 test pass.
@@ -193,7 +196,7 @@ Cập nhật lần cuối: 2026-12-23
 
 ## Việc tiếp theo
 0. D-021: đọc kết quả đo (chạy nền), ghi vào BALANCE.md + D-021; nếu Trắng > 65% thì cài B và đo lại.
-1. M6.5 → M6.7 theo `docs/PLAN-M6.md`.
+1. M6.6 → M6.7 theo `docs/PLAN-M6.md`.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 

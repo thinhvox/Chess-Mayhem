@@ -80,7 +80,10 @@
     "NOT_FRIENDS": "Người chơi này không có trong danh sách bạn bè.",
     "FRIEND_LIMIT": "Danh sách bạn bè đã đầy ({{max}} người).",
     "FRIEND_REQUEST_LIMIT": "Bạn có quá nhiều lời mời kết bạn đang chờ ({{max}}).",
-    "ALREADY_IN_MATCH": "Bạn đang có một trận với người chưa kết thúc."
+    "ALREADY_IN_MATCH": "Bạn đang có một trận với người chưa kết thúc.",
+    "CHAT_EDIT_EXPIRED": "Chỉ sửa được tin nhắn trong {{minutes}} phút.",
+    "CHAT_RECALL_EXPIRED": "Chỉ thu hồi được tin nhắn trong {{minutes}} phút.",
+    "CHAT_RECALLED": "Tin nhắn này đã bị thu hồi."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",

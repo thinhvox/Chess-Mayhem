@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify';
-import type { Notification, UserView } from '@chess/shared';
+import type { ChatMessage, Notification, UserView } from '@chess/shared';
 import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import type { MatchManager } from './match/manager.js';
@@ -44,6 +44,8 @@ export interface AppContext {
   notifyRoomStarted(code: string, matchId: string): void;
   /** Sends a notification to every open socket of the user (nothing if offline). */
   notify(userId: string, notification: Notification): void;
+  /** Sends a chat message or its update to every open socket of the user (E-06). */
+  chatEvent(userId: string, event: 'chat:message' | 'chat:update', message: ChatMessage): void;
   /** Whether the user has an open socket. */
   isOnline(userId: string): boolean;
   readonly limits: RateLimits;

@@ -9,6 +9,7 @@ import { registerAccountRoutes } from './account/routes.js';
 import { registerAiRoutes } from './ai/routes.js';
 import { createWorkerAi, type AiService } from './ai/service.js';
 import { registerAuthRoutes } from './auth/routes.js';
+import { registerChatRoutes } from './chat/routes.js';
 import { SESSION_COOKIE, findSessionUser } from './auth/sessions.js';
 import type { Config } from './config.js';
 import { DEFAULT_LIMITS, type AppContext, type RateLimits } from './context.js';
@@ -97,6 +98,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       realtime.io?.to(waitingRoom(code)).emit('room:started', { code, matchId }),
     notify: (userId, notification) =>
       realtime.io?.to(userRoom(userId)).emit('notify', notification),
+    chatEvent: (userId, event, message) => realtime.io?.to(userRoom(userId)).emit(event, message),
     isOnline: (userId) => (realtime.io?.sockets.adapter.rooms.get(userRoom(userId))?.size ?? 0) > 0,
     limits: { ...DEFAULT_LIMITS, ...deps.limits },
     currentUser: (req) =>
@@ -154,6 +156,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerAccountRoutes(api, ctx);
       registerProfileRoutes(api, ctx);
       registerSocialRoutes(api, ctx);
+      registerChatRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

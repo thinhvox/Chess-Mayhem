@@ -244,3 +244,46 @@ export const securityEvents = pgTable(
   },
   (t) => [index('security_events_user_idx').on(t.userId, t.createdAt)],
 );
+
+/**
+ * PLAN-M6 E-06: chat messages, direct (between friends, `matchId` null) or inside a match
+ * (between its two players). A recalled message keeps its text internally.
+ */
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    senderId: uuid('sender_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    matchId: uuid('match_id').references(() => matches.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    createdAt: ts('created_at').notNull(),
+    editedAt: ts('edited_at'),
+    recalledAt: ts('recalled_at'),
+    deliveredAt: ts('delivered_at'),
+    readAt: ts('read_at'),
+  },
+  (t) => [
+    index('messages_pair_idx').on(t.senderId, t.recipientId, t.createdAt),
+    index('messages_recipient_idx').on(t.recipientId, t.readAt),
+    index('messages_match_idx').on(t.matchId, t.createdAt),
+  ],
+);
+
+/** Earlier versions of edited messages (internal, for moderation in M7). */
+export const messageEdits = pgTable(
+  'message_edits',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    messageId: uuid('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'cascade' }),
+    body: text('body').notNull(),
+    editedAt: ts('edited_at').notNull(),
+  },
+  (t) => [index('message_edits_message_idx').on(t.messageId)],
+);

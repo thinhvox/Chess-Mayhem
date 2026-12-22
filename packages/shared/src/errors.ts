@@ -36,6 +36,9 @@ export const API_ERROR_CODES = [
   'FRIEND_LIMIT',
   'FRIEND_REQUEST_LIMIT',
   'ALREADY_IN_MATCH',
+  'CHAT_EDIT_EXPIRED',
+  'CHAT_RECALL_EXPIRED',
+  'CHAT_RECALLED',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

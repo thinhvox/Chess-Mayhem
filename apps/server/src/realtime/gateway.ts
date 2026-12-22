@@ -8,6 +8,7 @@ import {
   movePayloadSchema,
   emptyPayloadSchema,
   queueJoinPayloadSchema,
+  typingPayloadSchema,
   recoveryChoicePayloadSchema,
   roomWatchPayloadSchema,
   simplePayloadSchema,
@@ -22,6 +23,7 @@ import type { AppContext, SessionUser } from '../context.js';
 import type { PlayerCommand } from '../match/actor.js';
 import { HttpError } from '../http/errors.js';
 import { queueEntry } from '../matchmaking/service.js';
+import { typingTarget } from '../chat/typing.js';
 import { roomForHost } from '../rooms/routes.js';
 
 interface SocketData {
@@ -193,6 +195,16 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
     });
     on('queue:leave', emptyPayloadSchema, async () => {
       await ctx.matchmaker.leave(user.id);
+      return { ok: true };
+    });
+
+    // PLAN-M6 E-06: "is typing" goes to the other person only, never stored.
+    on('chat:typing', typingPayloadSchema, async (p) => {
+      const target = await typingTarget(ctx, user.id, p);
+      if (!target) return fail('NOT_FOUND');
+      socket
+        .to(userRoom(target))
+        .emit('chat:typing', { from: user.username, matchId: 'matchId' in p ? p.matchId : null });
       return { ok: true };
     });
 
