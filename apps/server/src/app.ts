@@ -22,11 +22,13 @@ import {
   createRealtime,
   matchRoom,
   sessionRoom,
+  userRoom,
   waitingRoom,
   type IoServer,
 } from './realtime/gateway.js';
 import { registerProfileRoutes } from './profile/routes.js';
 import { registerRoomRoutes } from './rooms/routes.js';
+import { registerSocialRoutes } from './social/routes.js';
 
 export interface AppDeps {
   readonly config: Config;
@@ -84,6 +86,9 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     onLogout: (sessionId) => realtime.io?.in(sessionRoom(sessionId)).disconnectSockets(true),
     notifyRoomStarted: (code, matchId) =>
       realtime.io?.to(waitingRoom(code)).emit('room:started', { code, matchId }),
+    notify: (userId, notification) =>
+      realtime.io?.to(userRoom(userId)).emit('notify', notification),
+    isOnline: (userId) => (realtime.io?.sockets.adapter.rooms.get(userRoom(userId))?.size ?? 0) > 0,
     limits: { ...DEFAULT_LIMITS, ...deps.limits },
     currentUser: (req) =>
       findSessionUser(database.db, req.cookies[SESSION_COOKIE], new Date(ctx.now())),
@@ -139,6 +144,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerAiRoutes(api, ctx);
       registerAccountRoutes(api, ctx);
       registerProfileRoutes(api, ctx);
+      registerSocialRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

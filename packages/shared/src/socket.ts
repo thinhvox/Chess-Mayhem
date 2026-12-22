@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Color, GameSnapshot, LawEvent } from '@chess/engine';
 import type { ApiError } from './errors.js';
 import type { UserView } from './rest.js';
+import type { Notification } from './social.js';
 
 /** Largest socket payload the server accepts, in bytes (ARCHITECTURE §8: input size limits). */
 export const SOCKET_MAX_PAYLOAD_BYTES = 4_096;
@@ -131,4 +132,6 @@ export interface ServerToClientEvents {
   'match:state': (state: MatchState) => void;
   /** Another device of the same player took control of this match (ARCHITECTURE §6). */
   'match:control-lost': (payload: { readonly matchId: string }) => void;
+  /** PLAN-M6 E-07: friend requests, accepted requests, room invites (online only). */
+  notify: (notification: Notification) => void;
 }

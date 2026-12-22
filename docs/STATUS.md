@@ -10,8 +10,8 @@ Cập nhật lần cuối: 2026-12-23
 |------|-----------|---------|
 | M6.1 Engine 0.3.0: ghim catalog theo trận (E-02) + L-011 → L-030 | **Xong** | `laws/catalog/kit.ts`, `m6-a.ts`, `test/laws-m6.test.ts` |
 | M6.2 L-031 → L-050, property test 50 luật | **Xong** | `laws/catalog/m6-b.ts`, lý do thắng riêng theo luật |
-| D-021 Cân bằng C kèm A (+ B nếu cần), đo lại | Chưa | chủ dự án đã duyệt; làm ngay sau M6.2 |
-| M6.3 Bạn bè + chặn + thông báo | Chưa | |
+| D-021 Cân bằng C kèm A (+ B nếu cần), đo lại | Code C xong (engine 0.4.0, commit 9dde338); **đang đo** | đo AI chạy nền (tốn ~1 giờ CPU); M6.3 làm song song trong lúc chờ, chỉ chạm server |
+| M6.3 Bạn bè + chặn + thông báo | **Xong** | `apps/server/src/social/`, migration 0004 |
 | M6.4 Matchmaking | Chưa | |
 | M6.5 Chat | Chưa | |
 | M6.6 Web | Chưa | |
@@ -135,6 +135,9 @@ Cập nhật lần cuối: 2026-12-23
 - **M6.2 (2026-12-23):** 20 luật L-031 → L-050 (`laws/catalog/m6-b.ts`): 5 thêm nước có tấn công (G-03), 11 hạn chế, 4 điều kiện thắng. Luật thắng nay báo **lý do kết thúc riêng** (`winReason`: `deep_pawn`, `royal_march`, `queen_hunt`, `bare_king`; L-010 giữ `king_of_the_hill`), có bản dịch vi/en. Xung đột mới: L-001 ↔ L-046; L-047 ↔ L-009/L-012/L-016/L-035. Catalog đủ **50 luật**: 20 thường, 17 mạnh, 8 hiếm, 5 rất hiếm; bảng xác suất xuất hiện mới trong LAWS.md (mô phỏng bằng hàm chọn thật). `laws-m6.test.ts` 81 test. **Property test đầy đủ (`npm run test:property`): 10.000 ván vote (3.260.142 nước) + 10.000 ván tổ hợp tối đa 4 luật (2.944.335 nước): 0 vi phạm bất biến, mọi ván kết thúc, 1.000/1.000 replay khớp mỗi chế độ, cả 50 luật đều được kích hoạt.** Sửa race trong `presence.test.ts` (test thấy sự kiện trong DB trước khi actor đặt hẹn giờ bỏ trận → giờ chờ hàng đợi actor chạy xong).
 - **M6.1 (2026-12-23):** engine **0.3.0**. E-02: `LawOptions.catalogIds` (dữ liệu thuần, gửi được sang worker AI); trận mới lưu `law_config.catalogIds` = toàn bộ catalog lúc tạo; trận cũ (không có trường này) dùng `LEGACY_LAW_IDS` = L-001 → L-010, nên replay/khôi phục trận cũ không đổi. 20 luật L-011 → L-030 (`laws/catalog/m6-a.ts`, helper `kit.ts`: `leaps`, `captureLeaps`, `forbid`, `protect`) — 8 luật thêm nước (4 có thêm tấn công theo G-03), 12 luật hạn chế. Cờ thiếu quân mới `bishopsAsMajor` (dùng ở L-037). Xung đột mới: L-003 ↔ L-027, L-010 ↔ L-028. Đặc tả trong `docs/LAWS.md` mục "Bộ luật M6" (đủ các trường SPEC §11), i18n vi/en. Test `laws-m6.test.ts` (48 test, helper `ucis` báo lỗi nếu ván đã kết thúc để không có khẳng định rỗng); test cũ phụ thuộc vào 10 luật gốc (xác suất trong LAWS.md, pool, CLI theo seed) nay ghim `LEGACY_LAW_IDS`; property test 500 ván vote: cả 30 luật đều được kích hoạt, 0 vi phạm. Test server: trận mới ghim catalog, trận cũ dùng 10 luật, options clone được.
 
+- **D-021 C (2026-12-23), engine 0.4.0:** G-05d trong LAWS.md: luật nào cho Trắng một nước ăn quân lời hơn trước (trao đổi tĩnh: quân bị ăn − quân đi ăn nếu bị ăn lại ngay) thì không được đưa vào vote. Bật bằng `LawOptions.balanceFilter` (mặc định tắt); trận mới lưu `law_config.balanceFilter = true`, trận cũ giữ nguyên chuỗi luật và replay. Test: `bestCaptureGain`, bộ lọc, mặc định tắt, nối dây tới `Game` (đột biến bỏ dòng truyền cờ bị test bắt).
+- **M6.3 (2026-12-23):** bạn bè, lời mời kết bạn, chặn, mời vào phòng, thông báo realtime (E-04, E-05, E-07). Bảng mới `friendships` (một dòng mỗi cặp), `friend_requests`, `blocks`, `security_events` (migration 0004). API: `GET /users/search?q=` (tiền tố, tối đa 10, ẩn bản thân/máy/tài khoản xoá/người có quan hệ chặn, ký tự `_ %` là chữ thường), `GET /friends` (bạn + chấm online theo socket, lời mời đến/đi chưa hết hạn), `POST /friends/requests` (gửi lại cho người đã mời mình = chấp nhận), `POST /friends/requests/:id/respond`, `DELETE /friends/requests/:id`, `DELETE /friends/:username`, `POST /friends/:username/invite` (chỉ bạn bè, chỉ phòng mở của mình), `GET/POST /blocks`, `DELETE /blocks/:username`. Giới hạn 200 bạn, 50 lời mời chờ, hết hạn 30 ngày. Chặn: huỷ kết bạn + lời mời, ẩn profile/lịch sử/tìm kiếm/replay hai chiều (404), không vào được phòng của nhau (404 ROOM_NOT_FOUND), không báo cho người bị chặn, ghi `security_events`; bỏ chặn không khôi phục kết bạn. Profile có thêm `relation`. Xoá tài khoản xoá luôn bạn bè/lời mời/chặn. Sự kiện socket `notify` gửi tới phòng `user:<id>`. `social.test.ts` 10 test (đột biến bỏ kiểm tra chặn ở profile và phòng đều bị bắt).
+
 ### Milestone 5 — các bước đã xong
 - **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - **M5.2 (2026-12-23):** `GET /users/:username` (cần đăng nhập; username không phân biệt hoa thường; máy, tài khoản đã xoá, không tồn tại → 404; thắng/thua/hòa tách "với người"/"với máy", trận huỷ không tính). `GET /users/:username/matches?page=` (20 trận/trang, mới nhất trước, gồm cả trận huỷ; chỉ chủ tài khoản, hoặc mọi người nếu đặt "Mọi người", ngược lại 403). `GET /matches/:id/replay`: dựng lại trên server bằng engine từ log — từng nước kèm luật đang hiệu lực / luật đã công bố sau nước đó, thời gian nghĩ, mốc thời gian; toàn bộ sự kiện luật (kể cả phiếu của từng bên); sự kiện xin hòa/từ chối/đầu hàng/huỷ; thống kê (số nước, thời lượng, tổng thời gian nghĩ mỗi bên, quân bị ăn, luật đã dùng). Không gửi seed. Trận đang chơi → 409 `MATCH_NOT_FINISHED` (mã lỗi mới, có vi/en); người ngoài chỉ xem được khi một người chơi đặt lịch sử công khai, ngược lại 404. Test `profile.test.ts` (6). Kiểm độ nhạy: bỏ kiểm quyền replay; đếm cả trận huỷ; bỏ luật đang hiệu lực trong replay → đều đỏ.
@@ -143,6 +146,8 @@ Cập nhật lần cuối: 2026-12-23
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M6.3 (2026-12-23): `npm run check` xanh, **29 file, 458 test pass**.
+- Sau D-021 C (2026-12-23): `npm run check` xanh, 28 file, 448 test pass.
 - Sau M6.2 (2026-12-23): `npm run check` xanh, **28 file, 444 test pass** (lần đầu `presence.test.ts` đỏ do race của test, đã sửa, chạy lại 3 lần riêng + check đều xanh).
 - Sau M6.1 (2026-12-23): `npm run check` xanh, **28 file, 411 test pass**.
 - Sau M5.4 (2026-12-23): `npm run check` xanh, **27 file, 361 test pass** (lần chạy đầu `restart.process.test.ts` đỏ vì điều kiện tiền đề thời gian: server mới khởi động nhanh nên tổng thời gian sập 7,9 s < 8 s; đã cho chờ 8,5 s thay vì 6 s, giữ nguyên các khẳng định); `npm run e2e` **5/5** local và **5/5** vào stack Docker (build lại image).
@@ -184,8 +189,8 @@ Cập nhật lần cuối: 2026-12-23
 - M3, M4 chưa được chủ dự án nghiệm thu; M5 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-0. **Q-18 / D-021 (chủ dự án đã duyệt): cài phương án C kèm A rồi đo lại cân bằng — làm ngay sau M6.2, trước M6.3.**
-1. D-021 (C kèm A, đo lại cân bằng), rồi M6.3 → M6.7 theo `docs/PLAN-M6.md`.
+0. D-021: đọc kết quả đo (chạy nền), ghi vào BALANCE.md + D-021; nếu Trắng > 65% thì cài B và đo lại.
+1. M6.4 → M6.7 theo `docs/PLAN-M6.md`.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 

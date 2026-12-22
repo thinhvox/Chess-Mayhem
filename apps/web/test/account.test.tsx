@@ -153,6 +153,7 @@ describe('profile page', () => {
     avatar: 'q-blue' as const,
     joinedAt: '2026-12-01T00:00:00.000Z',
     historyPublic: false,
+    relation: 'none' as const,
     stats: {
       vsPeople: { wins: 3, losses: 1, draws: 2 },
       vsComputer: { wins: 0, losses: 4, draws: 0 },

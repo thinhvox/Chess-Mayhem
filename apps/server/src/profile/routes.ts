@@ -16,6 +16,7 @@ import { matchEvents, matches, users } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
 import { buildReplay } from '../match/replay.js';
 import { loadMatch } from '../match/store.js';
+import { blockedBetween, relationOf } from '../social/graph.js';
 
 const usernameParam = z.object({ username: z.string().min(1).max(64) });
 const matchParam = z.object({ id: z.uuid() });
@@ -25,7 +26,7 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
   const db = ctx.database.db;
 
   /** An active person (not a computer opponent, not deleted), by case-insensitive username. */
-  const findPerson = async (raw: unknown) => {
+  const findPerson = async (raw: unknown, viewer: SessionUser) => {
     const parsed = usernameParam.safeParse(raw);
     if (!parsed.success) throw new HttpError(404, 'NOT_FOUND');
     const [row] = await db
@@ -39,6 +40,10 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
         ),
       );
     if (!row) throw new HttpError(404, 'NOT_FOUND');
+    // PLAN-M6 E-05: blocked users do not see each other's profile or history.
+    if (row.id !== viewer.id && (await blockedBetween(db, viewer.id, row.id))) {
+      throw new HttpError(404, 'NOT_FOUND');
+    }
     return row;
   };
 
@@ -46,8 +51,8 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
     viewer.id === owner.id || owner.historyVisibility === 'public';
 
   app.get('/users/:username', async (req) => {
-    await ctx.requireUser(req);
-    const user = await findPerson(req.params);
+    const viewer = await ctx.requireUser(req);
+    const user = await findPerson(req.params, viewer);
     const rows = await db
       .select({
         whiteId: matches.whiteId,
@@ -80,13 +85,14 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
       joinedAt: user.createdAt.toISOString(),
       historyPublic: user.historyVisibility === 'public',
       stats: { vsPeople: vsPeople as RecordCounts, vsComputer: vsComputer as RecordCounts },
+      relation: await relationOf(db, viewer.id, user.id, ctx.now()),
     };
     return { profile };
   });
 
   app.get('/users/:username/matches', async (req) => {
     const viewer = await ctx.requireUser(req);
-    const user = await findPerson(req.params);
+    const user = await findPerson(req.params, viewer);
     if (!canSeeHistory(viewer, user)) throw new HttpError(403, 'FORBIDDEN');
     const query = historyQuerySchema.safeParse(req.query);
     if (!query.success) throw new HttpError(400, 'VALIDATION_FAILED');
@@ -153,7 +159,7 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
     if (!isPlayer) {
       // Others may watch only if a (person) player made their history public; otherwise the
       // match does not exist for them.
-      const [open] = await db
+      const open = await db
         .select({ id: users.id })
         .from(users)
         .where(
@@ -163,9 +169,10 @@ export function registerProfileRoutes(app: FastifyInstance, ctx: AppContext): vo
             eq(users.status, 'active'),
             isNull(users.botDifficulty),
           ),
-        )
-        .limit(1);
-      if (!open) throw new HttpError(404, 'MATCH_NOT_FOUND');
+        );
+      const visible = [];
+      for (const o of open) if (!(await blockedBetween(db, viewer.id, o.id))) visible.push(o);
+      if (visible.length === 0) throw new HttpError(404, 'MATCH_NOT_FOUND');
     }
     if (m.status === 'active') throw new HttpError(409, 'MATCH_NOT_FINISHED');
     const loaded = await loadMatch(db, m.id);

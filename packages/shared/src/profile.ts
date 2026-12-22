@@ -1,6 +1,7 @@
 import type { ActiveLaw, Color, LawEvent } from '@chess/engine';
 import { z } from 'zod';
 import type { AvatarId } from './account.js';
+import type { Relation } from './social.js';
 import type { TimeControlInput } from './rest.js';
 
 /** PLAN-M5 C-05: wins / losses / draws only (no rating, XP, level or achievements). */
@@ -18,6 +19,8 @@ export interface ProfileView {
   readonly historyPublic: boolean;
   /** Finished matches only; cancelled ones never count. */
   readonly stats: { readonly vsPeople: RecordCounts; readonly vsComputer: RecordCounts };
+  /** PLAN-M6 E-04. */
+  readonly relation: Relation;
 }
 
 export const HISTORY_PAGE_SIZE = 20;

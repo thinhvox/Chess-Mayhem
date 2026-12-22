@@ -50,6 +50,8 @@ class SocketLimiter {
 export const matchRoom = (matchId: string): string => `match:${matchId}`;
 export const waitingRoom = (code: string): string => `room:${code}`;
 export const sessionRoom = (sessionId: string): string => `session:${sessionId}`;
+/** Every socket of a user (notifications, PLAN-M6 E-07). */
+export const userRoom = (userId: string): string => `user:${userId}`;
 
 export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer {
   const io: IoServer = new Server(app.server, {
@@ -82,6 +84,7 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
     const joined = new Set<string>();
     // Logging out (any device of this session) closes this socket too.
     void socket.join(sessionRoom(user.sessionId));
+    void socket.join(userRoom(user.id));
 
     function on<S extends z.ZodType>(
       event: keyof ClientToServerEvents,

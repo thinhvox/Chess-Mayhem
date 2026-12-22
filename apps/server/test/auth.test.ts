@@ -21,11 +21,15 @@ describe('database', () => {
       sql`select table_name from information_schema.tables where table_schema = 'public' order by 1`,
     );
     expect(rows.rows.map((r) => r.table_name)).toEqual([
+      'blocks',
+      'friend_requests',
+      'friendships',
       'login_attempts',
       'match_events',
       'matches',
       'recovery_codes',
       'rooms',
+      'security_events',
       'sessions',
       'system_settings',
       'users',

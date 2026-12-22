@@ -16,6 +16,7 @@ import type { AppContext } from '../context.js';
 import { matches, rooms, users } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
 import { newLawConfig } from '../match/manager.js';
+import { blockedBetween } from '../social/graph.js';
 
 type RoomRow = typeof rooms.$inferSelect;
 
@@ -103,6 +104,8 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
       const [r] = await tx.select().from(rooms).where(eq(rooms.code, code)).for('update');
       if (!r) throw new HttpError(404, 'ROOM_NOT_FOUND');
       if (r.hostId === user.id) throw new HttpError(409, 'ROOM_OWN');
+      // PLAN-M6 E-05: a block hides the room (the blocked user must not learn of the block).
+      if (await blockedBetween(tx, r.hostId, user.id)) throw new HttpError(404, 'ROOM_NOT_FOUND');
       if (r.status !== 'open') throw new HttpError(409, 'ROOM_FULL');
       if (r.expiresAt.getTime() <= now) throw new HttpError(410, 'ROOM_EXPIRED');
       const hostWhite =

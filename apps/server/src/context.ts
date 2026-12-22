@@ -1,5 +1,5 @@
 import type { FastifyRequest } from 'fastify';
-import type { UserView } from '@chess/shared';
+import type { Notification, UserView } from '@chess/shared';
 import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import type { MatchManager } from './match/manager.js';
@@ -39,6 +39,10 @@ export interface AppContext {
   onLogout(sessionId: string): void;
   /** Tells the host waiting in a room that the match exists. */
   notifyRoomStarted(code: string, matchId: string): void;
+  /** Sends a notification to every open socket of the user (nothing if offline). */
+  notify(userId: string, notification: Notification): void;
+  /** Whether the user has an open socket. */
+  isOnline(userId: string): boolean;
   readonly limits: RateLimits;
   currentUser(req: FastifyRequest): Promise<SessionUser | null>;
   /** Throws 401 UNAUTHORIZED without a valid session. */

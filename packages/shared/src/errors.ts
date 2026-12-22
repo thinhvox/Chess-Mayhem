@@ -30,6 +30,11 @@ export const API_ERROR_CODES = [
   'RECOVERY_PENDING',
   'TOO_MANY_MATCHES',
   'MATCH_NOT_FINISHED',
+  'SELF_NOT_ALLOWED',
+  'ALREADY_FRIENDS',
+  'NOT_FRIENDS',
+  'FRIEND_LIMIT',
+  'FRIEND_REQUEST_LIMIT',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -1,0 +1,60 @@
+import { z } from 'zod';
+import type { AvatarId } from './account.js';
+import { USERNAME_MAX } from './rest.js';
+
+/** PLAN-M6 E-04 limits. */
+export const FRIEND_LIMIT = 200;
+export const PENDING_REQUEST_LIMIT = 50;
+export const FRIEND_REQUEST_TTL_MS = 30 * 24 * 60 * 60_000;
+export const USER_SEARCH_LIMIT = 10;
+export const USER_SEARCH_MIN = 2;
+
+/** Another player as listed by search, friends, requests and blocks. */
+export interface SocialUser {
+  readonly username: string;
+  readonly avatar: AvatarId;
+}
+
+export interface FriendView extends SocialUser {
+  /** Has an open socket right now (E-04). */
+  readonly online: boolean;
+  readonly since: string;
+}
+
+export interface FriendRequestView extends SocialUser {
+  readonly id: string;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+}
+
+export interface FriendsView {
+  readonly friends: readonly FriendView[];
+  /** Requests sent to me. */
+  readonly incoming: readonly FriendRequestView[];
+  /** Requests I sent. */
+  readonly outgoing: readonly FriendRequestView[];
+}
+
+export interface BlockView extends SocialUser {
+  readonly since: string;
+}
+
+/** How the viewer is related to a profile (blocked users never see each other's profile). */
+export type Relation = 'self' | 'friend' | 'request_out' | 'request_in' | 'none';
+
+const loose = z.string().min(1).max(USERNAME_MAX);
+export const userSearchQuerySchema = z.object({
+  q: z.string().min(USER_SEARCH_MIN).max(USERNAME_MAX),
+});
+export const usernameBodySchema = z.strictObject({ username: loose });
+export const friendRespondBodySchema = z.strictObject({ accept: z.boolean() });
+export const roomInviteBodySchema = z.strictObject({ code: z.string().min(1).max(16) });
+
+/** Result of sending a request: sent, or accepted at once because they had asked me (E-04). */
+export type FriendRequestResult = { readonly status: 'sent' | 'accepted' };
+
+/** Realtime notifications, only while online (E-07). */
+export type Notification =
+  | { readonly type: 'friend_request'; readonly from: SocialUser }
+  | { readonly type: 'friend_accepted'; readonly by: SocialUser }
+  | { readonly type: 'room_invite'; readonly from: SocialUser; readonly code: string };

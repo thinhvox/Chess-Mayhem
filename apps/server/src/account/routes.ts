@@ -15,6 +15,7 @@ import { SESSION_COOKIE } from '../auth/sessions.js';
 import type { AppContext, SessionUser } from '../context.js';
 import { matches, recoveryCodes, sessions, users } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
+import { eraseSocial } from '../social/graph.js';
 
 /** Account management (PLAN-M5 M5.1): password, sessions, recovery codes, settings, data, deletion. */
 export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): void {
@@ -201,6 +202,7 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): vo
         })
         .where(eq(users.id, user.id));
       await tx.delete(recoveryCodes).where(eq(recoveryCodes.userId, user.id));
+      await eraseSocial(tx, user.id);
     });
     await revokeSessions(user.id, null);
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
