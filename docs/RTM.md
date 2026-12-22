@@ -106,9 +106,9 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-203 | `srv/clock` | — | — | M3 | T:i client gửi timestamp giả không ảnh hưởng; reconnect không reset đồng hồ | Chưa làm |
 | FR-204 | `srv/room` | REST `POST /rooms`, `POST /rooms/:code/join` | `rooms` | M3 | T:u entropy mã; T:i rate limit dò mã | Chưa làm |
 | FR-205 | `srv/room`, `web/room` | REST `POST /rooms` (body cấu hình) | `rooms`, `matches` | M3 | T:i màu đối thủ = màu còn lại; random | Chưa làm |
-| FR-206 | `srv/matchmaking` | WS `mm:join`, `mm:found` | `matchmaking_queue` (bộ nhớ) | M6 | T:u bucket + nới rộng theo thời gian | Chưa làm |
-| FR-207 | `srv/matchmaking` | — | `blocks` | M6 | T:i không ghép cặp có chặn | Chưa làm |
-| FR-208 | `srv/matchmaking`, `srv/settings` | — | `system_settings` | M6 | T:u | Chưa làm |
+| FR-206 | `srv/matchmaking` | WS `mm:join`, `mm:found` | `matchmaking_queue` (bộ nhớ) | M6 | `matchmaking.test.ts` (unit: khoảng cách, ngưỡng nới 0,5→+0,5/10 s→bất kỳ sau 60 s; socket: ghép cùng lựa chọn); E2E `resilience.spec.ts` | Test tự động pass (M6.4): socket `queue:join`/`queue:matched`, bộ nhớ |
+| FR-207 | `srv/matchmaking` | — | `blocks` | M6 | `matchmaking.test.ts` (không ghép người có chặn dù chờ lâu; kiểm lại lúc tạo trận) | Test tự động pass (M6.4) |
+| FR-208 | `srv/matchmaking`, `srv/settings` | — | `system_settings` | M6 | — | Một phần (M6.4): tham số là hằng số `MATCHMAKING`; Admin chỉnh ở M7 |
 | FR-210 | `rt`, `srv/match` | WS `match:sync` (gửi `lastSeq`) | `match_events`, `match_snapshots` | M3 | T:i ngắt/kết nối lại khôi phục đúng state | Chưa làm |
 | FR-211 | `srv/vote`, `rt` | WS `match:sync` khi đang vote | — | M3 | T:i ngắt khi vote, vào lại vote kịp / bị random | Chưa làm |
 | FR-212 | `srv/match/presence` | WS `match:ended(cancelled)` | `matches.status` | M3 | T:i cả hai ngắt > 60 s → huỷ, không đổi thống kê | Chưa làm |
@@ -143,18 +143,18 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 ## 5. Bạn bè, chặn, chat
 | Req ID | Module | API / Event | Bảng DB | Task / Milestone | Test | Trạng thái |
 |--------|--------|-------------|---------|------------------|------|------------|
-| FR-400 | `srv/social/friends`, `web/friends` | REST `/friends`, `/friend-requests` | `friendships`, `friend_requests` | M6 | T:i vòng đời lời mời | Chưa làm |
-| FR-401 | `srv/social/invites` | WS `invite:room` | `room_invites` | M6 | T:i | Chưa làm |
-| FR-402 | `srv/social`, `srv/settings` | — | `system_settings` | M6 | T:u giới hạn | Chưa làm |
-| FR-420 | `srv/social/blocks` | REST `/blocks` | `blocks` | M6 | T:i 10 tác động của chặn | Chưa làm |
+| FR-400 | `srv/social/friends`, `web/friends` | REST `/friends`, `/friend-requests` | `friendships`, `friend_requests` | M6 | `social.test.ts` (gửi, chấp nhận, từ chối, huỷ, hết hạn 30 ngày, gửi ngược = chấp nhận); web `social.test.tsx`; E2E `resilience.spec.ts` | Test tự động pass (M6.3, M6.6) |
+| FR-401 | `srv/social/invites` | WS `invite:room` | `room_invites` | M6 | `social.test.ts` (chỉ bạn bè, chỉ phòng mở của mình, thông báo realtime `notify`); web `InviteFriends` | Test tự động pass (M6.3) — qua REST `POST /friends/:username/invite` |
+| FR-402 | `srv/social`, `srv/settings` | — | `system_settings` | M6 | `social.test.ts` (200 bạn, 50 lời mời chờ) | Một phần (M6.3): giới hạn là hằng số; Admin chỉnh ở M7 |
+| FR-420 | `srv/social/blocks` | REST `/blocks` | `blocks` | M6 | `social.test.ts` (huỷ kết bạn + lời mời, ẩn profile/lịch sử/tìm kiếm/phòng hai chiều, không nhắn tin, không ghép); `chat.test.ts`, `matchmaking.test.ts`; E2E | Test tự động pass (M6.3–M6.5) |
 | FR-421 | `srv/spectator` | WS `spectate:revoked` | `blocks` | M7 | T:i | Chưa làm |
-| FR-422 | `srv/social/blocks`, `srv/history` | — | — | M6 | T:i trận vẫn chạy, replay vẫn xem | Chưa làm |
-| FR-423 | `srv/social/blocks` | — | `security_events` | M6 | T:i không có sự kiện gửi tới người bị chặn | Chưa làm |
+| FR-422 | `srv/social/blocks`, `srv/history` | — | — | M6 | `social.test.ts`; người chơi luôn xem được replay trận của mình (`profile.test.ts`) | Test tự động pass (M6.3): chặn không đụng tới trận đang chơi |
+| FR-423 | `srv/social/blocks` | — | `security_events` | M6 | `social.test.ts` (người bị chặn không nhận thông báo; `security_events` block/unblock) | Test tự động pass (M6.3) |
 | FR-424 | `srv/social/blocks`, `srv/admin` | REST `/admin/users/:id/blocks` | `blocks` | M6, M7 | T:i quyền | Chưa làm |
-| FR-430 | `srv/chat`, `web/chat` | WS `chat:send`, `chat:delivered`, `chat:read`, `chat:typing` | `conversations`, `messages` | M6 | T:i trạng thái gửi/nhận/đọc | Chưa làm |
-| FR-431 | `srv/assets/image-pipeline` | REST `POST /chat/images` | `assets` | M6 | T:u như FR-313 | Chưa làm |
-| FR-432 | `srv/chat` | WS `chat:edit` | `message_edits` | M6 | T:i quá hạn sửa bị từ chối | Chưa làm |
-| FR-433 | `srv/chat` | WS `chat:recall` | `messages.recalled_at`, `sensitive_access_log` | M6 | T:i người chơi không thấy nội dung gốc | Chưa làm |
+| FR-430 | `srv/chat`, `web/chat` | WS `chat:send`, `chat:delivered`, `chat:read`, `chat:typing` | `conversations`, `messages` | M6 | `chat.test.ts` (đã gửi/đã nhận/đã đọc, đang gõ); web `social.test.tsx`; E2E | Test tự động pass (M6.5): ghi qua REST `/chat/messages`, đẩy qua WS `chat:message`/`chat:update`/`chat:typing`; bảng `messages` (không có `conversations`) |
+| FR-431 | `srv/assets/image-pipeline` | REST `POST /chat/images` | `assets` | M6 | — | Chưa làm: chưa gửi ảnh (PLAN-M6 E-06, cần lưu trữ + kiểm duyệt — chờ chủ dự án) |
+| FR-432 | `srv/chat` | WS `chat:edit` | `message_edits` | M6 | `chat.test.ts` (sửa trong 15 phút, quá hạn bị từ chối, lịch sử sửa lưu nội bộ) | Test tự động pass (M6.5) |
+| FR-433 | `srv/chat` | WS `chat:recall` | `messages.recalled_at`, `sensitive_access_log` | M6 | `chat.test.ts` (thu hồi trong 2 phút, người dùng không thấy nội dung gốc, giữ nội bộ) | Test tự động pass (M6.5) — chưa có `sensitive_access_log` (M7) |
 | FR-434 | `wrk/retention` | — | `system_settings`, `messages` | M6 | T:i tin có báo cáo mở không bị xoá | Chưa làm |
 
 ## 6. Báo cáo, kháng cáo, kiểm duyệt

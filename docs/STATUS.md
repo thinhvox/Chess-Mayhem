@@ -15,7 +15,7 @@ Cập nhật lần cuối: 2026-12-23
 | M6.4 Matchmaking | **Xong** | `apps/server/src/matchmaking/` |
 | M6.5 Chat | **Xong** | `apps/server/src/chat/`, migration 0005 |
 | M6.6 Web | **Xong** | trang Bạn bè, Chat, hàng chờ, thông báo |
-| M6.7 E2E + tài liệu | Chưa | |
+| M6.7 E2E + tài liệu | **Xong** | E2E 6/6, RTM, README |
 
 ### Tiến độ M5
 | Bước | Trạng thái | Ghi chú |
@@ -144,6 +144,8 @@ Cập nhật lần cuối: 2026-12-23
 
 - **M6.6 (2026-12-23):** web. Trang **Bạn bè** `#/friends` (tìm người chơi, lời mời đến/đi, chấp nhận/từ chối/huỷ, danh sách bạn có chấm online và số tin chưa đọc, huỷ kết bạn, chặn có xác nhận, danh sách đã chặn + bỏ chặn; tự tải lại khi có thông báo). Trang **Chat** `#/chat/NAME` và **chat trong trận** (chỉ khi đối thủ là người) dùng chung `ChatBox`: tải lịch sử, xem tin cũ hơn, realtime, đang gõ, sửa (15 phút)/thu hồi (2 phút), trạng thái Đã gửi/Đã nhận/Đã đọc. **Đối thủ ngẫu nhiên** trong sảnh (`QueuePanel`: chọn thời gian + luật, đếm giây chờ, dừng tìm, tự vào lại hàng chờ khi kết nối lại, chuyển vào trận khi được ghép). **Profile** có nút Kết bạn/Chấp nhận/Nhắn tin/Chặn theo `relation`. **Phòng chờ** có mục mời bạn bè. **Thông báo** (toast có link) cho lời mời kết bạn, chấp nhận, mời vào phòng, tin nhắn mới; socket mở suốt khi đăng nhập để bạn bè thấy online. i18n vi/en (531 khoá mỗi ngôn ngữ). `social.test.tsx` 11 test (socket giả; đột biến bỏ lọc hội thoại bị bắt). `vite build` OK.
 
+- **M6.7 (2026-12-23):** E2E mới trong `resilience.spec.ts` (tái dùng tài khoản vì giới hạn 5 đăng ký/10 phút/IP): kết bạn qua tìm kiếm + thông báo, chấp nhận, chấm online, nhắn riêng (thông báo, đã đọc), đối thủ ngẫu nhiên (hai người vào cùng trận; chờ tới ~30 s vì chênh tỉ lệ điểm, đúng E-03), chat trong trận, chặn từ profile (không tìm thấy nhau, profile 404). **`npm run e2e` 6/6 pass** (local). RTM cập nhật FR-206/207/208, FR-400–402, FR-420/422/423, FR-430–433. README thêm tính năng M6.
+
 ### Milestone 5 — các bước đã xong
 - **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - **M5.2 (2026-12-23):** `GET /users/:username` (cần đăng nhập; username không phân biệt hoa thường; máy, tài khoản đã xoá, không tồn tại → 404; thắng/thua/hòa tách "với người"/"với máy", trận huỷ không tính). `GET /users/:username/matches?page=` (20 trận/trang, mới nhất trước, gồm cả trận huỷ; chỉ chủ tài khoản, hoặc mọi người nếu đặt "Mọi người", ngược lại 403). `GET /matches/:id/replay`: dựng lại trên server bằng engine từ log — từng nước kèm luật đang hiệu lực / luật đã công bố sau nước đó, thời gian nghĩ, mốc thời gian; toàn bộ sự kiện luật (kể cả phiếu của từng bên); sự kiện xin hòa/từ chối/đầu hàng/huỷ; thống kê (số nước, thời lượng, tổng thời gian nghĩ mỗi bên, quân bị ăn, luật đã dùng). Không gửi seed. Trận đang chơi → 409 `MATCH_NOT_FINISHED` (mã lỗi mới, có vi/en); người ngoài chỉ xem được khi một người chơi đặt lịch sử công khai, ngược lại 404. Test `profile.test.ts` (6). Kiểm độ nhạy: bỏ kiểm quyền replay; đếm cả trận huỷ; bỏ luật đang hiệu lực trong replay → đều đỏ.
@@ -199,7 +201,7 @@ Cập nhật lần cuối: 2026-12-23
 
 ## Việc tiếp theo
 0. D-021: đọc kết quả đo (chạy nền), ghi vào BALANCE.md + D-021; nếu Trắng > 65% thì cài B và đo lại.
-1. M6.7 (E2E + tài liệu) theo `docs/PLAN-M6.md`, rồi PLAN-M7.
+1. Viết `docs/PLAN-M7.md` (tự duyệt) rồi làm M7.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 

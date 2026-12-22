@@ -153,3 +153,72 @@ test('playing the computer from the lobby: it answers moves, its name is transla
   await expect(page.getByTestId('status')).toContainText('Đen thắng');
   await page.locator('.lang select').selectOption('en');
 });
+
+// PLAN-M6 M6.7: friends, notifications, direct chat, blocking and the random queue (accounts
+// reused: registrations are rate limited per IP).
+test('friends, notifications, chat, random opponent and blocking', async () => {
+  // End the Carol–Dave match first: nobody with an unfinished match may join the queue.
+  await carol.page.getByRole('button', { name: 'Resign' }).click();
+  await carol.page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(carol.page.getByTestId('status')).toContainText('Black wins');
+
+  // Carol finds Dave and sends a friend request; Dave is told at once.
+  await carol.page.goto('/#/friends');
+  await carol.page.getByLabel(/Username/).fill(dave.name.slice(0, 6));
+  await carol.page.getByRole('button', { name: 'Search' }).click();
+  const found = carol.page.locator('.people li', { hasText: dave.name });
+  await found.getByRole('button', { name: 'Add friend' }).click();
+  await expect(carol.page.getByText(`Friend request sent to ${dave.name}.`)).toBeVisible();
+  await expect(dave.page.getByText(`${carol.name} sent you a friend request.`)).toBeVisible();
+
+  // Dave accepts from the friends page; Carol is told; both lists show the friend online.
+  await dave.page.goto('/#/friends');
+  await dave.page.getByRole('button', { name: 'Accept' }).click();
+  await expect(carol.page.getByText(`${dave.name} accepted your friend request.`)).toBeVisible();
+  await carol.page.reload();
+  await expect(
+    carol.page.locator('.people li', { hasText: dave.name }).locator('.dot.online'),
+  ).toHaveCount(1);
+
+  // Direct chat: Carol writes, Dave gets a notification, opens it and reads it.
+  await carol.page
+    .locator('.people li', { hasText: dave.name })
+    .getByRole('link', { name: /Message/ })
+    .click();
+  await expect(carol.page).toHaveURL(/#\/chat\//);
+  await carol.page.getByPlaceholder(/Write a message/).fill('hello 👋');
+  await carol.page.getByRole('button', { name: 'Send' }).click();
+  await expect(dave.page.getByText(`New message from ${carol.name}.`)).toBeVisible();
+  await dave.page.goto(`/#/chat/${carol.name}`);
+  await expect(dave.page.locator('.chat-text')).toHaveText('hello 👋');
+  await expect(carol.page.locator('.chat-messages li.own')).toContainText('Read');
+
+  // Random opponent: both search with the same choices and land in the same match.
+  for (const p of [carol.page, dave.page]) {
+    await p.goto('/#/');
+    await p.getByRole('button', { name: 'Find an opponent' }).click();
+  }
+  // Carol lost and Dave won their match (score gap 1, distance 2): the allowed distance
+  // reaches 2 after 30 s of waiting (E-03), so allow up to the 60 s "anyone" limit.
+  await expect(carol.page).toHaveURL(/#\/match\//, { timeout: 70_000 });
+  await expect(dave.page).toHaveURL(/#\/match\//, { timeout: 70_000 });
+  expect(carol.page.url().split('#')[1]).toBe(dave.page.url().split('#')[1]);
+  await expect(carol.page.locator('.board')).toBeVisible();
+  // Match chat between the two players.
+  await carol.page.getByPlaceholder(/Write a message/).fill('good luck');
+  await carol.page.getByRole('button', { name: 'Send' }).click();
+  await expect(dave.page.locator('.chat-text', { hasText: 'good luck' })).toBeVisible();
+
+  // Eve blocks Carol from her profile: they no longer find each other.
+  eve.page.once('dialog', (d) => void d.accept());
+  await eve.page.goto(`/#/profile/${carol.name}`);
+  await eve.page.getByRole('button', { name: 'Block' }).click();
+  await expect(eve.page).toHaveURL(/#\/friends/);
+  await expect(eve.page.locator('.people li', { hasText: carol.name })).toBeVisible();
+  await carol.page.goto('/#/friends');
+  await carol.page.getByLabel(/Username/).fill(eve.name);
+  await carol.page.getByRole('button', { name: 'Search' }).click();
+  await expect(carol.page.getByText('No players found.')).toBeVisible();
+  await carol.page.goto(`/#/profile/${eve.name}`);
+  await expect(carol.page.getByRole('alert')).toBeVisible();
+});

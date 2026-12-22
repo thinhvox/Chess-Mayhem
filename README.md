@@ -13,6 +13,7 @@ Mở http://localhost:8080 ở 2 trình duyệt (hoặc 1 cửa sổ thường +
 - Phòng riêng qua link mời, đồng hồ, reconnect, luật đặc biệt với vote (M2–M3).
 - Đấu với máy 3 mức Dễ / Trung bình / Khó, chạy trên server, không cần dịch vụ AI ngoài (M4).
 - Tài khoản (M5): 10 mã khôi phục hiện 1 lần khi đăng ký (dùng ở "Quên mật khẩu?"), Cài đặt (`#/settings`: avatar, ai xem lịch sử, đổi mật khẩu, thiết bị đang đăng nhập, mã mới, tải dữ liệu, xoá tài khoản), Hồ sơ (`#/profile/<tên>`: thắng/thua/hòa, lịch sử), Xem lại trận (`#/replay/<id>`: tua, chạy/dừng, tốc độ, timeline vote/luật, thống kê). Không có ELO/XP/level.
+- Mạng xã hội (M6): đủ **50 luật đặc biệt**; đối thủ ngẫu nhiên trong sảnh (ghép theo số trận + tỉ lệ điểm, ngưỡng nới dần, không ghép người đã chặn); **Bạn bè** (`#/friends`: tìm người chơi, lời mời, online/offline, mời vào phòng, chặn/bỏ chặn); **Chat** trong trận và nhắn riêng (`#/chat/<tên>`: chữ + emoji, sửa 15 phút, thu hồi 2 phút, đã gửi/đã nhận/đã đọc, đang gõ); thông báo realtime. Chưa gửi ảnh trong chat.
 
 ## Chạy trên máy (dev)
 Cần Node.js ≥ 24 và Docker Desktop.
