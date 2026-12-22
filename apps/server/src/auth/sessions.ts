@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, isNull } from 'drizzle-orm';
-import type { UserView } from '@chess/shared';
+import type { Role, UserView } from '@chess/shared';
 import type { Db } from '../db/client.js';
 import { sessions, users } from '../db/schema.js';
 
@@ -36,7 +36,7 @@ export async function findSessionUser(
   db: Db,
   token: string | undefined,
   now: Date,
-): Promise<(UserView & { sessionId: string }) | null> {
+): Promise<(UserView & { sessionId: string; role: Role }) | null> {
   if (!token || token.length > 100) return null;
   const id = tokenHash(token);
   const rows = await db
@@ -45,6 +45,7 @@ export async function findSessionUser(
       lastSeenAt: sessions.lastSeenAt,
       id: users.id,
       username: users.username,
+      role: users.role,
     })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
@@ -62,7 +63,7 @@ export async function findSessionUser(
   if (now.getTime() - row.lastSeenAt.getTime() > TOUCH_EVERY_MS) {
     await db.update(sessions).set({ lastSeenAt: now }).where(eq(sessions.id, id));
   }
-  return { sessionId: row.sessionId, id: row.id, username: row.username };
+  return { sessionId: row.sessionId, id: row.id, username: row.username, role: row.role };
 }
 
 export async function revokeSession(db: Db, sessionId: string, now: Date): Promise<void> {

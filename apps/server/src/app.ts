@@ -4,7 +4,12 @@ import rateLimit from '@fastify/rate-limit';
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import { sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
-import { API_PREFIX } from '@chess/shared';
+import { API_PREFIX, type SystemConfig } from '@chess/shared';
+import { and, eq } from 'drizzle-orm';
+import { audit } from './admin/audit.js';
+import { loadConfig, saveConfig } from './admin/config.js';
+import { registerAdminRoutes } from './admin/routes.js';
+import { moderatorPermissions } from './db/schema.js';
 import { registerAccountRoutes } from './account/routes.js';
 import { registerAiRoutes } from './ai/routes.js';
 import { createWorkerAi, type AiService } from './ai/service.js';
@@ -68,6 +73,9 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   });
 
   const scheduler = deps.scheduler ?? realScheduler;
+  let settings: SystemConfig = await loadConfig(database.db);
+  const maintenance = () =>
+    new HttpError(503, 'MAINTENANCE', { notice: settings.maintenance.notice || '—' });
   // The socket server is created last (it needs the app); the closures below read it later.
   const realtime: { io?: IoServer } = {};
   const ai = deps.ai ?? createWorkerAi();
@@ -85,6 +93,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     createMatch: (a, b) => createQueueMatch(ctx, a, b),
     matched: (socketId, matchId) => realtime.io?.to(socketId).emit('queue:matched', { matchId }),
     onError: (err) => app.log.error({ err }, 'matchmaking failed'),
+    paused: () => settings.maintenance.mode !== 'off',
   });
   const ctx: AppContext = {
     config,
@@ -106,7 +115,51 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     async requireUser(req) {
       const user = await ctx.currentUser(req);
       if (!user) throw new HttpError(401, 'UNAUTHORIZED');
+      ctx.checkMaintenanceLogin(user.role);
       return user;
+    },
+    async requireStaff(req, permission) {
+      const user = await ctx.requireUser(req);
+      if (user.role === 'admin') return user;
+      if (user.role === 'moderator' && permission) {
+        const [row] = await database.db
+          .select()
+          .from(moderatorPermissions)
+          .where(
+            and(
+              eq(moderatorPermissions.userId, user.id),
+              eq(moderatorPermissions.permission, permission),
+            ),
+          );
+        if (row) return user;
+      }
+      throw new HttpError(403, 'FORBIDDEN');
+    },
+    settings: () => settings,
+    async updateSettings(actorId, patch) {
+      const defined = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
+      const next = { ...settings, ...defined } as SystemConfig;
+      await saveConfig(database.db, next, scheduler.now());
+      await audit(database.db, {
+        actorId,
+        action: 'config_changed',
+        payload: patch,
+        at: scheduler.now(),
+      });
+      settings = next;
+      // Full maintenance: everyone but Admins is disconnected (F-07).
+      if (next.maintenance.mode === 'full') {
+        for (const s of realtime.io?.sockets.sockets.values() ?? []) {
+          if (s.data.user?.role !== 'admin') s.disconnect(true);
+        }
+      }
+      return next;
+    },
+    checkCanStartMatch() {
+      if (settings.maintenance.mode !== 'off') throw maintenance();
+    },
+    checkMaintenanceLogin(role) {
+      if (settings.maintenance.mode === 'full' && role !== 'admin') throw maintenance();
     },
   };
 
@@ -157,6 +210,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerProfileRoutes(api, ctx);
       registerSocialRoutes(api, ctx);
       registerChatRoutes(api, ctx);
+      registerAdminRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

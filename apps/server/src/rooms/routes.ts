@@ -63,6 +63,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
 
   app.post('/rooms', limit, async (req, reply) => {
     const user = await ctx.requireUser(req);
+    ctx.checkCanStartMatch();
     const body = createRoomBodySchema.parse(req.body);
     const now = ctx.now();
     for (let attempt = 0; ; attempt++) {
@@ -97,6 +98,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
 
   app.post('/rooms/:code/join', limit, async (req) => {
     const user = await ctx.requireUser(req);
+    ctx.checkCanStartMatch();
     const code = parseCode(req.params);
     const now = ctx.now();
     const room = await db.transaction(async (tx) => {
@@ -118,7 +120,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
           blackId: hostWhite ? user.id : r.hostId,
           timeControl: { initialMs: r.timeInitialMs, incrementMs: r.incrementMs },
           engineVersion: ENGINE_VERSION,
-          lawConfig: r.laws ? newLawConfig() : null,
+          lawConfig: r.laws ? newLawConfig(ctx.settings().disabledLaws) : null,
           // Secret until the match ends (D-014); never sent to clients.
           rngSeed: randomInt(0, 2 ** 32),
           createdAt: new Date(now),

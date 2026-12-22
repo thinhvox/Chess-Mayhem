@@ -39,6 +39,8 @@ export const API_ERROR_CODES = [
   'CHAT_EDIT_EXPIRED',
   'CHAT_RECALL_EXPIRED',
   'CHAT_RECALLED',
+  'MAINTENANCE',
+  'TOO_FEW_LAWS',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

@@ -83,7 +83,9 @@
     "ALREADY_IN_MATCH": "Bạn đang có một trận với người chưa kết thúc.",
     "CHAT_EDIT_EXPIRED": "Chỉ sửa được tin nhắn trong {{minutes}} phút.",
     "CHAT_RECALL_EXPIRED": "Chỉ thu hồi được tin nhắn trong {{minutes}} phút.",
-    "CHAT_RECALLED": "Tin nhắn này đã bị thu hồi."
+    "CHAT_RECALLED": "Tin nhắn này đã bị thu hồi.",
+    "MAINTENANCE": "Hệ thống đang bảo trì: {{notice}}",
+    "TOO_FEW_LAWS": "Phải giữ ít nhất 4 luật được bật."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",

@@ -83,7 +83,9 @@
     "ALREADY_IN_MATCH": "You already have an unfinished match against a person.",
     "CHAT_EDIT_EXPIRED": "Messages can only be edited for {{minutes}} minutes.",
     "CHAT_RECALL_EXPIRED": "Messages can only be recalled for {{minutes}} minutes.",
-    "CHAT_RECALLED": "This message was recalled."
+    "CHAT_RECALLED": "This message was recalled.",
+    "MAINTENANCE": "The site is under maintenance: {{notice}}",
+    "TOO_FEW_LAWS": "At least 4 laws must stay enabled."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",

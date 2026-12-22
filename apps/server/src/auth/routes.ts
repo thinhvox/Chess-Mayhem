@@ -100,7 +100,12 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   /** An active person's account by username (computer accounts never log in). */
   const findAccount = async (name: string) => {
     const [found] = await db
-      .select({ id: users.id, username: users.username, passwordHash: users.passwordHash })
+      .select({
+        id: users.id,
+        username: users.username,
+        passwordHash: users.passwordHash,
+        role: users.role,
+      })
       .from(users)
       .where(
         and(
@@ -126,8 +131,9 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     else await burnVerifyTime(body.password);
     await db.insert(loginAttempts).values({ username: name, ipHash, success: ok, createdAt: t });
     if (!found || !ok) throw new HttpError(401, 'INVALID_CREDENTIALS');
+    ctx.checkMaintenanceLogin(found.role);
 
-    const user = { id: found.id, username: found.username };
+    const user = { id: found.id, username: found.username, role: found.role };
     await startSession(req, reply, user);
     return { user };
   });
@@ -168,6 +174,6 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
 
   app.get('/me', async (req) => {
     const user = await ctx.requireUser(req);
-    return { user: { id: user.id, username: user.username } };
+    return { user: { id: user.id, username: user.username, role: user.role } };
   });
 }

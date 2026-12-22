@@ -18,6 +18,7 @@ export async function queueEntry(
   socketId: string,
   payload: QueueJoinPayload,
 ): Promise<QueueEntry> {
+  ctx.checkCanStartMatch();
   const db = ctx.database.db;
   const mine = or(eq(matches.whiteId, user.id), eq(matches.blackId, user.id));
   const rows = await db
@@ -64,7 +65,7 @@ export async function createQueueMatch(
       blackId: aWhite ? b.userId : a.userId,
       timeControl: { initialMs: tc.initialMs, incrementMs: tc.incrementMs },
       engineVersion: ENGINE_VERSION,
-      lawConfig: laws === 'laws' ? newLawConfig() : null,
+      lawConfig: laws === 'laws' ? newLawConfig(ctx.settings().disabledLaws) : null,
       // Secret until the match ends (D-014).
       rngSeed: randomInt(0, 2 ** 32),
       createdAt: new Date(ctx.now()),

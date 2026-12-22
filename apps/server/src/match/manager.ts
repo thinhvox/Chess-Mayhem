@@ -6,9 +6,10 @@ import { readHeartbeat, writeHeartbeat } from './heartbeat.js';
 import { loadMatch, type MatchRow } from './store.js';
 
 /** Law settings stored with a new match: catalog pinned (PLAN-M6 E-02), D-021 C filter and B (alternating first mover) on. */
-export function newLawConfig(): Record<string, unknown> {
+export function newLawConfig(disabled: readonly string[] = []): Record<string, unknown> {
+  // PLAN-M7 F-08: laws the Admin disabled are not in the pinned catalog of new matches.
   return {
-    catalogIds: LAW_CATALOG.map((l) => l.id),
+    catalogIds: LAW_CATALOG.map((l) => l.id).filter((id) => !disabled.includes(id)),
     balanceFilter: true,
     alternateFirstMover: true,
   };

@@ -1,5 +1,13 @@
 import type { FastifyRequest } from 'fastify';
-import type { ChatMessage, Notification, UserView } from '@chess/shared';
+import type {
+  ChatMessage,
+  ModPermission,
+  Notification,
+  Role,
+  SystemConfig,
+  SystemConfigPatch,
+  UserView,
+} from '@chess/shared';
 import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import type { MatchManager } from './match/manager.js';
@@ -27,7 +35,7 @@ export const DEFAULT_LIMITS: RateLimits = {
   rooms: { max: 20, timeWindow: 60_000 },
 };
 
-export type SessionUser = UserView & { readonly sessionId: string };
+export type SessionUser = UserView & { readonly sessionId: string; readonly role: Role };
 
 /** Shared by every route module. */
 export interface AppContext {
@@ -50,6 +58,19 @@ export interface AppContext {
   isOnline(userId: string): boolean;
   readonly limits: RateLimits;
   currentUser(req: FastifyRequest): Promise<SessionUser | null>;
-  /** Throws 401 UNAUTHORIZED without a valid session. */
+  /** Throws 401 UNAUTHORIZED without a valid session (503 MAINTENANCE in full maintenance). */
   requireUser(req: FastifyRequest): Promise<SessionUser>;
+  /** An Admin, or a Moderator holding `permission` (PLAN-M7 F-01); otherwise 403. */
+  requireStaff(req: FastifyRequest, permission?: ModPermission): Promise<SessionUser>;
+  /** Current Admin settings (PLAN-M7 F-06). */
+  settings(): SystemConfig;
+  /** Changes the settings, writes the audit log; returns the new settings. */
+  updateSettings(
+    actorId: string,
+    patch: SystemConfigPatch & { disabledLaws?: readonly string[] },
+  ): Promise<SystemConfig>;
+  /** 503 MAINTENANCE when new matches are not allowed (F-07). */
+  checkCanStartMatch(): void;
+  /** 503 MAINTENANCE when only Admins may log in (F-07). */
+  checkMaintenanceLogin(role: Role): void;
 }

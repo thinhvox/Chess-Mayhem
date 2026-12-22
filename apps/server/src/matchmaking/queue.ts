@@ -71,6 +71,8 @@ export interface MatchmakerDeps {
   /** Tells a waiting socket its match exists. */
   matched(socketId: string, matchId: string): void;
   onError(err: unknown): void;
+  /** While true nobody is paired (maintenance, PLAN-M7 F-07); people keep waiting. */
+  paused?: () => boolean;
   random?: (n: number) => number;
 }
 
@@ -119,6 +121,10 @@ export class Matchmaker {
   }
 
   private async pairNow(): Promise<void> {
+    if (this.deps.paused?.()) {
+      this.schedule();
+      return;
+    }
     const now = this.deps.scheduler.now();
     for (const [a, b] of pairUp([...this.entries.values()], now, this.deps.random)) {
       this.entries.delete(a.userId);

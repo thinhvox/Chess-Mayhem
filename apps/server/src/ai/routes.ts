@@ -17,6 +17,7 @@ export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   app.post('/ai-matches', limit, async (req, reply) => {
     const user = await ctx.requireUser(req);
+    ctx.checkCanStartMatch();
     const body = createAiMatchBodySchema.parse(req.body);
     const now = ctx.now();
     const botId = BOT_IDS[body.level];
@@ -46,7 +47,7 @@ export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
         blackId: userWhite ? botId : user.id,
         timeControl: body.timeControl,
         engineVersion: ENGINE_VERSION,
-        lawConfig: body.laws ? newLawConfig() : null,
+        lawConfig: body.laws ? newLawConfig(ctx.settings().disabledLaws) : null,
         rngSeed: randomInt(0, 2 ** 32),
         createdAt: new Date(now),
       })

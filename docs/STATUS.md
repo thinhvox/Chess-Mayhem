@@ -10,7 +10,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
-| M7.1 Quyền, audit, cấu hình, bảo trì, luật, changelog | Chưa | |
+| M7.1 Quyền, audit, cấu hình, bảo trì, luật, changelog | **Xong** | `apps/server/src/admin/`, migration 0006 |
 | M7.2 Báo cáo, hình phạt, kháng nghị | Chưa | |
 | M7.3 Spectator | Chưa | |
 | M7.4 Phân tích sau trận | Chưa | |
@@ -57,6 +57,10 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 | M3.6 E2E, client ác ý, Docker Compose đủ | **Xong** | `e2e/`, `playwright.config.ts`, `ops/`, `docker-compose.yml` |
 
 ## Đã xong
+### Milestone 7 — các bước đã xong
+- **M7.1 (2026-12-23):** quyền và quản trị. `users.role` vào phiên (`/me`, đăng nhập trả `role`). **Admin đầu tiên chỉ tạo bằng CLI trên server**: `npm run admin:grant -w @chess/server -- <tên>` (ghi audit). Admin đặt Moderator + quyền riêng (`reports`, `chat`, `restrict`, `rooms`) qua `PUT /admin/staff/:username`; không thể cấp quyền Admin qua API. Bảng `audit_log` chỉ thêm (trigger Postgres chặn UPDATE/DELETE), `moderator_permissions`, `changelog`. Cấu hình hệ thống trong `system_settings` (`GET/PATCH /admin/settings`): bảo trì, ngưỡng báo cáo, trễ/giới hạn người xem, số ngày giữ chat riêng/chat trận/phân tích. **Bảo trì**: `normal` chặn tạo trận mới (phòng, vào phòng, đấu máy, hàng chờ tạm dừng ghép), `full` chỉ Admin dùng được (đăng nhập, API, socket của người khác bị từ chối/ngắt); `GET /status` công khai. **Bật/tắt luật** (`/admin/laws`): luật tắt không vào catalog ghim của trận mới, giữ tối thiểu 4. **Changelog** vi/en (Admin CRUD, `GET /changelog` công khai). `GET /admin/users`, `GET /admin/audit`. `admin.test.ts` 8 test (chạy CLI thật trên DB test; đột biến bỏ kiểm quyền Moderator bị bắt).
+- **Property test sau D-021 B (2026-12-23):** `npm run test:property` — chế độ vote (cấu hình trận mới C + B) 10.000 ván, 3.238.429 nước; chế độ tổ hợp 10.000 ván, 2.944.335 nước: **0 vi phạm**, 1.000/1.000 replay khớp mỗi chế độ, đủ 50 luật.
+
 ### Giai đoạn 0
 - SRS v1.1, RTM, ARCHITECTURE đã duyệt (D-005 → D-015). Q-09 hoãn.
 
@@ -168,6 +172,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M7.1 (2026-12-23): `npm run check` xanh, **33 file, 493 test pass**.
 - Sau M6.6 (2026-12-23): `npm run check` xanh, **32 file, 485 test pass**; `vite build` OK.
 - Sau M6.5 (2026-12-23): `npm run check` xanh, **31 file, 474 test pass**.
 - Sau M6.4 (2026-12-23): `npm run check` xanh, **30 file, 466 test pass**.

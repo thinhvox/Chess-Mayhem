@@ -5,3 +5,4 @@ export * from './account.js';
 export * from './profile.js';
 export * from './social.js';
 export * from './chat.js';
+export * from './admin.js';

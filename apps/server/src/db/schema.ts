@@ -287,3 +287,45 @@ export const messageEdits = pgTable(
   },
   (t) => [index('message_edits_message_idx').on(t.messageId)],
 );
+
+/** PLAN-M7 F-01: what each Moderator may do (an Admin needs no rows). */
+export const moderatorPermissions = pgTable(
+  'moderator_permissions',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    permission: text('permission').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.permission] })],
+);
+
+/**
+ * PLAN-M7 F-02: append-only log of staff actions and configuration changes. A database trigger
+ * refuses UPDATE and DELETE (migration 0006).
+ */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    // No ON DELETE action: users are anonymised, never deleted, and the log is append-only.
+    actorId: uuid('actor_id').references(() => users.id),
+    action: text('action').notNull(),
+    targetId: uuid('target_id'),
+    payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('audit_log_created_idx').on(t.createdAt)],
+);
+
+/** PLAN-M7 F-09: changelog entries in both languages. */
+export const changelog = pgTable('changelog', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  version: text('version').notNull(),
+  titleVi: text('title_vi').notNull(),
+  titleEn: text('title_en').notNull(),
+  bodyVi: text('body_vi').notNull(),
+  bodyEn: text('body_en').notNull(),
+  createdAt: ts('created_at').notNull(),
+  updatedAt: ts('updated_at').notNull(),
+});

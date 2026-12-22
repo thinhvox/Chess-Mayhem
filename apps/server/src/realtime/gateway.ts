@@ -78,6 +78,9 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
     findSessionUser(ctx.database.db, cookies[SESSION_COOKIE], new Date(ctx.now()))
       .then((user) => {
         if (!user) return next(new Error('UNAUTHORIZED'));
+        if (ctx.settings().maintenance.mode === 'full' && user.role !== 'admin') {
+          return next(new Error('MAINTENANCE'));
+        }
         socket.data.user = user;
         next();
       })

@@ -43,6 +43,13 @@
       "when": 1797969786649,
       "tag": "0005_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797977771019,
+      "tag": "0006_admin",
+      "breakpoints": true
     }
   ]
 }

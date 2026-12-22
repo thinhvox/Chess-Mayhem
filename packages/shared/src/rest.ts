@@ -38,6 +38,8 @@ export type LoginBody = z.infer<typeof loginBodySchema>;
 export interface UserView {
   readonly id: string;
   readonly username: string;
+  /** Only on the logged-in user's own view (`/me`, login): shows staff pages (PLAN-M7). */
+  readonly role?: 'player' | 'moderator' | 'admin';
 }
 
 /** Time controls: base 1–180 min, increment 0–60 s, whole seconds. Online games are always timed. */
