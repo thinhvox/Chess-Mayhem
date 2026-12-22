@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiFailure, api } from '../api.js';
 import { Avatar } from '../components/Avatar.js';
+import { RelationActions } from '../components/RelationActions.js';
 import { errorText } from '../errors.js';
 import { playerName } from '../match/names.js';
 import { hrefOf } from '../router.js';
@@ -72,6 +73,13 @@ export function ProfilePage({ username }: { readonly username: string }) {
               date: new Date(profile.joinedAt).toLocaleDateString(i18n.language),
             })}
           </p>
+          <RelationActions
+            username={profile.username}
+            relation={profile.relation}
+            onChange={() =>
+              api.profile(username).then(setProfile, (err) => setError(errorText(t, err)))
+            }
+          />
         </div>
       </header>
       <section className="card records">

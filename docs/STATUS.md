@@ -14,7 +14,7 @@ Cập nhật lần cuối: 2026-12-23
 | M6.3 Bạn bè + chặn + thông báo | **Xong** | `apps/server/src/social/`, migration 0004 |
 | M6.4 Matchmaking | **Xong** | `apps/server/src/matchmaking/` |
 | M6.5 Chat | **Xong** | `apps/server/src/chat/`, migration 0005 |
-| M6.6 Web | Chưa | |
+| M6.6 Web | **Xong** | trang Bạn bè, Chat, hàng chờ, thông báo |
 | M6.7 E2E + tài liệu | Chưa | |
 
 ### Tiến độ M5
@@ -142,6 +142,8 @@ Cập nhật lần cuối: 2026-12-23
 
 - **M6.5 (2026-12-23):** chat (E-06). Bảng `messages` (nhắn riêng: `match_id` null; trong trận: giữa 2 người chơi) và `message_edits` (lịch sử sửa, nội bộ). API: `POST /chat/messages` (`{to}` = bạn bè, hoặc `{matchId}` = đối thủ là người, không có quan hệ chặn; không chat với máy), `PATCH /chat/messages/:id` (sửa trong 15 phút), `POST /chat/messages/:id/recall` (thu hồi trong 2 phút; nội dung ẩn với người dùng, giữ nội bộ), `GET /chat/direct/:username?before=` và `GET /chat/match/:matchId?before=` (trang 50 tin, mở = đã nhận), `POST /chat/direct/:username/read` (đã đọc), `GET /chat/unread`. Socket: `chat:message`, `chat:update` (gửi cho cả hai người), `chat:typing` (chỉ chuyển tiếp, không lưu). Văn bản 1–500 ký tự, bỏ ký tự điều khiển, emoji Unicode; **chưa gửi ảnh** (E-06). Giới hạn 5 tin / 5 giây mỗi người (trong bộ nhớ). Người bị chặn: 404 cả đọc lẫn gửi. `chat.test.ts` 6 test (đột biến bỏ giới hạn tốc độ / bỏ hạn thu hồi đều bị bắt).
 
+- **M6.6 (2026-12-23):** web. Trang **Bạn bè** `#/friends` (tìm người chơi, lời mời đến/đi, chấp nhận/từ chối/huỷ, danh sách bạn có chấm online và số tin chưa đọc, huỷ kết bạn, chặn có xác nhận, danh sách đã chặn + bỏ chặn; tự tải lại khi có thông báo). Trang **Chat** `#/chat/NAME` và **chat trong trận** (chỉ khi đối thủ là người) dùng chung `ChatBox`: tải lịch sử, xem tin cũ hơn, realtime, đang gõ, sửa (15 phút)/thu hồi (2 phút), trạng thái Đã gửi/Đã nhận/Đã đọc. **Đối thủ ngẫu nhiên** trong sảnh (`QueuePanel`: chọn thời gian + luật, đếm giây chờ, dừng tìm, tự vào lại hàng chờ khi kết nối lại, chuyển vào trận khi được ghép). **Profile** có nút Kết bạn/Chấp nhận/Nhắn tin/Chặn theo `relation`. **Phòng chờ** có mục mời bạn bè. **Thông báo** (toast có link) cho lời mời kết bạn, chấp nhận, mời vào phòng, tin nhắn mới; socket mở suốt khi đăng nhập để bạn bè thấy online. i18n vi/en (531 khoá mỗi ngôn ngữ). `social.test.tsx` 11 test (socket giả; đột biến bỏ lọc hội thoại bị bắt). `vite build` OK.
+
 ### Milestone 5 — các bước đã xong
 - **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - **M5.2 (2026-12-23):** `GET /users/:username` (cần đăng nhập; username không phân biệt hoa thường; máy, tài khoản đã xoá, không tồn tại → 404; thắng/thua/hòa tách "với người"/"với máy", trận huỷ không tính). `GET /users/:username/matches?page=` (20 trận/trang, mới nhất trước, gồm cả trận huỷ; chỉ chủ tài khoản, hoặc mọi người nếu đặt "Mọi người", ngược lại 403). `GET /matches/:id/replay`: dựng lại trên server bằng engine từ log — từng nước kèm luật đang hiệu lực / luật đã công bố sau nước đó, thời gian nghĩ, mốc thời gian; toàn bộ sự kiện luật (kể cả phiếu của từng bên); sự kiện xin hòa/từ chối/đầu hàng/huỷ; thống kê (số nước, thời lượng, tổng thời gian nghĩ mỗi bên, quân bị ăn, luật đã dùng). Không gửi seed. Trận đang chơi → 409 `MATCH_NOT_FINISHED` (mã lỗi mới, có vi/en); người ngoài chỉ xem được khi một người chơi đặt lịch sử công khai, ngược lại 404. Test `profile.test.ts` (6). Kiểm độ nhạy: bỏ kiểm quyền replay; đếm cả trận huỷ; bỏ luật đang hiệu lực trong replay → đều đỏ.
@@ -150,6 +152,7 @@ Cập nhật lần cuối: 2026-12-23
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M6.6 (2026-12-23): `npm run check` xanh, **32 file, 485 test pass**; `vite build` OK.
 - Sau M6.5 (2026-12-23): `npm run check` xanh, **31 file, 474 test pass**.
 - Sau M6.4 (2026-12-23): `npm run check` xanh, **30 file, 466 test pass**.
 - Sau M6.3 (2026-12-23): `npm run check` xanh, **29 file, 458 test pass**.
@@ -196,7 +199,7 @@ Cập nhật lần cuối: 2026-12-23
 
 ## Việc tiếp theo
 0. D-021: đọc kết quả đo (chạy nền), ghi vào BALANCE.md + D-021; nếu Trắng > 65% thì cài B và đo lại.
-1. M6.6 → M6.7 theo `docs/PLAN-M6.md`.
+1. M6.7 (E2E + tài liệu) theo `docs/PLAN-M6.md`, rồi PLAN-M7.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 

@@ -2,6 +2,8 @@ export interface Toast {
   readonly id: number;
   readonly text: string;
   readonly kind: 'info' | 'error';
+  /** Optional link shown after the text (e.g. join a room a friend invited me to). */
+  readonly link?: { readonly href: string; readonly text: string };
 }
 
 export function Toasts({ toasts }: { readonly toasts: readonly Toast[] }) {
@@ -14,6 +16,12 @@ export function Toasts({ toasts }: { readonly toasts: readonly Toast[] }) {
           role={toast.kind === 'error' ? 'alert' : 'status'}
         >
           {toast.text}
+          {toast.link && (
+            <>
+              {' '}
+              <a href={toast.link.href}>{toast.link.text}</a>
+            </>
+          )}
         </div>
       ))}
     </div>

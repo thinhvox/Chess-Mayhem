@@ -4,7 +4,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from './api.js';
 import { setLocale } from './i18n.js';
+import { Notifications } from './components/Notifications.js';
 import { AuthPage } from './pages/AuthPage.js';
+import { ChatPage } from './pages/ChatPage.js';
+import { FriendsPage } from './pages/FriendsPage.js';
 import { JoinPage } from './pages/JoinPage.js';
 import { LobbyPage } from './pages/LobbyPage.js';
 import { MatchPage } from './pages/MatchPage.js';
@@ -79,6 +82,10 @@ export function App() {
         return <ProfilePage key={route.username} username={route.username} />;
       case 'replay':
         return <ReplayPage key={route.id} id={route.id} />;
+      case 'friends':
+        return <FriendsPage />;
+      case 'chat':
+        return <ChatPage key={route.username} username={route.username} me={user.username} />;
     }
   })();
 
@@ -107,6 +114,7 @@ export function App() {
             <a href={hrefOf({ name: 'profile', username: user.username })}>
               {t('web.nav.profile')}
             </a>{' '}
+            <a href={hrefOf({ name: 'friends' })}>{t('web.nav.friends')}</a>{' '}
             <a href={hrefOf({ name: 'settings' })}>{t('web.nav.settings')}</a>{' '}
             <button type="button" onClick={() => void logout()}>
               {t('web.nav.logout')}
@@ -115,6 +123,7 @@ export function App() {
         )}
       </header>
       <main>{page}</main>
+      {user && <Notifications me={user.username} />}
     </SessionContext.Provider>
   );
 }

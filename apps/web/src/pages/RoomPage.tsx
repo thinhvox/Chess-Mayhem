@@ -2,6 +2,7 @@ import type { RoomView } from '@chess/shared';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
+import { InviteFriends } from '../components/InviteFriends.js';
 import { errorText } from '../errors.js';
 import { hrefOf, navigate } from '../router.js';
 import { getSocket } from '../socket.js';
@@ -83,6 +84,7 @@ export function RoomPage({ code }: { readonly code: string }) {
         })}
       </p>
       <div className="spinner" aria-hidden="true" />
+      <InviteFriends code={room.code} />
     </div>
   );
 }

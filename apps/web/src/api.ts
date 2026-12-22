@@ -1,6 +1,14 @@
 import {
   API_PREFIX,
   type AccountSettings,
+  type BlockView,
+  type ChatMessage,
+  type ChatPage,
+  type FriendRequestResult,
+  type FriendsView,
+  type SendChatBody,
+  type SocialUser,
+  type UnreadCount,
   type MatchHistoryPage,
   type ProfileView,
   type ReplayView,
@@ -167,5 +175,70 @@ export const api = {
   async match(id: string): Promise<MatchSummary> {
     return ((await send('GET', `/matches/${encodeURIComponent(id)}`)) as { match: MatchSummary })
       .match;
+  },
+  // PLAN-M6 E-04, E-05: friends and blocking.
+  async searchUsers(q: string): Promise<SocialUser[]> {
+    return (
+      (await send('GET', `/users/search?q=${encodeURIComponent(q)}`)) as { users: SocialUser[] }
+    ).users;
+  },
+  async friends(): Promise<FriendsView> {
+    return (await send('GET', '/friends')) as FriendsView;
+  },
+  async sendFriendRequest(username: string): Promise<FriendRequestResult> {
+    return (await send('POST', '/friends/requests', { username })) as FriendRequestResult;
+  },
+  async respondFriendRequest(id: string, accept: boolean): Promise<void> {
+    await send('POST', `/friends/requests/${encodeURIComponent(id)}/respond`, { accept });
+  },
+  async cancelFriendRequest(id: string): Promise<void> {
+    await send('DELETE', `/friends/requests/${encodeURIComponent(id)}`);
+  },
+  async unfriend(username: string): Promise<void> {
+    await send('DELETE', `/friends/${encodeURIComponent(username)}`);
+  },
+  async inviteToRoom(username: string, code: string): Promise<void> {
+    await send('POST', `/friends/${encodeURIComponent(username)}/invite`, { code });
+  },
+  async blocks(): Promise<BlockView[]> {
+    return ((await send('GET', '/blocks')) as { blocks: BlockView[] }).blocks;
+  },
+  async block(username: string): Promise<void> {
+    await send('POST', '/blocks', { username });
+  },
+  async unblock(username: string): Promise<void> {
+    await send('DELETE', `/blocks/${encodeURIComponent(username)}`);
+  },
+  // PLAN-M6 E-06: chat.
+  async sendChat(body: SendChatBody): Promise<ChatMessage> {
+    return ((await send('POST', '/chat/messages', body)) as { message: ChatMessage }).message;
+  },
+  async editChat(id: string, text: string): Promise<ChatMessage> {
+    return (
+      (await send('PATCH', `/chat/messages/${encodeURIComponent(id)}`, { text })) as {
+        message: ChatMessage;
+      }
+    ).message;
+  },
+  async recallChat(id: string): Promise<ChatMessage> {
+    return (
+      (await send('POST', `/chat/messages/${encodeURIComponent(id)}/recall`)) as {
+        message: ChatMessage;
+      }
+    ).message;
+  },
+  async directChat(username: string, before?: string): Promise<ChatPage> {
+    const q = before ? `?before=${encodeURIComponent(before)}` : '';
+    return (await send('GET', `/chat/direct/${encodeURIComponent(username)}${q}`)) as ChatPage;
+  },
+  async matchChat(matchId: string, before?: string): Promise<ChatPage> {
+    const q = before ? `?before=${encodeURIComponent(before)}` : '';
+    return (await send('GET', `/chat/match/${encodeURIComponent(matchId)}${q}`)) as ChatPage;
+  },
+  async markRead(username: string): Promise<void> {
+    await send('POST', `/chat/direct/${encodeURIComponent(username)}/read`);
+  },
+  async unread(): Promise<UnreadCount[]> {
+    return ((await send('GET', '/chat/unread')) as { unread: UnreadCount[] }).unread;
   },
 };

@@ -15,9 +15,9 @@ export function useToasts(lifetimeMs = 6_000) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const next = useRef(1);
   const push = useCallback(
-    (text: string, kind: Toast['kind'] = 'info') => {
+    (text: string, kind: Toast['kind'] = 'info', link?: Toast['link']) => {
       const id = next.current++;
-      setToasts((list) => [...list.slice(-4), { id, text, kind }]);
+      setToasts((list) => [...list.slice(-4), { id, text, kind, ...(link && { link }) }]);
       setTimeout(() => setToasts((list) => list.filter((x) => x.id !== id)), lifetimeMs);
     },
     [lifetimeMs],

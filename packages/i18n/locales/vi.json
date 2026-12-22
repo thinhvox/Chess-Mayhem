@@ -358,7 +358,8 @@
       "logout": "Đăng xuất",
       "signedInAs": "Đang đăng nhập: {{username}}",
       "profile": "Hồ sơ của tôi",
-      "settings": "Cài đặt"
+      "settings": "Cài đặt",
+      "friends": "Bạn bè"
     },
     "auth": {
       "loginTitle": "Đăng nhập",
@@ -402,7 +403,10 @@
       "details": "{{minutes}} phút + {{seconds}} giây · {{laws}}",
       "lawsOn": "có luật đặc biệt",
       "lawsOff": "không có luật đặc biệt",
-      "joining": "Đang vào phòng…"
+      "joining": "Đang vào phòng…",
+      "inviteTitle": "Mời bạn bè",
+      "invite": "Mời",
+      "invited": "Đã mời"
     },
     "match": {
       "you": "(bạn)",
@@ -623,6 +627,77 @@
       "b": "tượng",
       "n": "mã",
       "p": "tốt"
+    },
+    "friends": {
+      "title": "Bạn bè",
+      "searchTitle": "Tìm người chơi",
+      "searchLabel": "Tên người chơi (ít nhất 2 ký tự)",
+      "search": "Tìm",
+      "noResults": "Không tìm thấy người chơi nào.",
+      "add": "Kết bạn",
+      "accept": "Chấp nhận",
+      "decline": "Từ chối",
+      "incoming": "Lời mời kết bạn",
+      "outgoing": "Lời mời bạn đã gửi",
+      "cancel": "Huỷ",
+      "cancelled": "Đã huỷ lời mời.",
+      "declined": "Đã từ chối lời mời.",
+      "list": "Bạn bè ({{count}})",
+      "none": "Chưa có bạn bè. Hãy tìm người chơi ở trên.",
+      "online": "Đang online",
+      "offline": "Offline",
+      "chat": "Nhắn tin",
+      "unread": "{{count}} tin mới",
+      "remove": "Huỷ kết bạn",
+      "removed": "Đã huỷ kết bạn với {{username}}.",
+      "block": "Chặn",
+      "blockConfirm": "Chặn {{username}}? Việc này huỷ kết bạn và các lời mời đang chờ, hai người sẽ không thấy nhau nữa.",
+      "blockedDone": "Đã chặn {{username}}.",
+      "blockedTitle": "Người chơi đã chặn",
+      "noneBlocked": "Bạn chưa chặn ai.",
+      "unblock": "Bỏ chặn",
+      "unblocked": "Đã bỏ chặn {{username}} (không khôi phục kết bạn).",
+      "requestSent": "Đã gửi lời mời kết bạn tới {{username}}.",
+      "nowFriends": "Bạn và {{username}} đã là bạn bè.",
+      "pending": "Đã gửi lời mời kết bạn",
+      "isFriend": "Bạn bè"
+    },
+    "chat": {
+      "title": "Trò chuyện",
+      "with": "Trò chuyện với {{username}}",
+      "backToFriends": "Quay lại danh sách bạn bè",
+      "older": "Xem tin cũ hơn",
+      "empty": "Chưa có tin nhắn.",
+      "recalled": "Tin nhắn đã thu hồi",
+      "edited": "(đã sửa)",
+      "status": {
+        "sent": "Đã gửi",
+        "delivered": "Đã nhận",
+        "read": "Đã đọc"
+      },
+      "edit": "Sửa",
+      "recall": "Thu hồi",
+      "typing": "{{username}} đang gõ…",
+      "message": "Tin nhắn",
+      "placeholder": "Viết tin nhắn (chữ và emoji)",
+      "send": "Gửi",
+      "save": "Lưu",
+      "cancel": "Huỷ"
+    },
+    "queue": {
+      "title": "Đối thủ ngẫu nhiên",
+      "find": "Tìm đối thủ",
+      "waiting": "Đang tìm đối thủ… {{seconds}} giây",
+      "cancel": "Dừng tìm"
+    },
+    "notify": {
+      "friendRequest": "{{username}} gửi lời mời kết bạn.",
+      "openFriends": "Mở danh sách bạn bè",
+      "friendAccepted": "{{username}} đã chấp nhận lời mời kết bạn.",
+      "roomInvite": "{{username}} mời bạn vào một trận.",
+      "joinRoom": "Vào phòng",
+      "message": "Tin nhắn mới từ {{username}}.",
+      "openChat": "Mở"
     }
   }
 }

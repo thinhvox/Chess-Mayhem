@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { AiMatchForm } from '../components/AiMatchForm.js';
+import { QueuePanel } from '../components/QueuePanel.js';
 import { errorText } from '../errors.js';
 import { navigate } from '../router.js';
 
@@ -42,6 +43,7 @@ export function LobbyPage() {
 
   return (
     <div className="lobby">
+      <QueuePanel />
       <form className="card" onSubmit={(e) => void create(e)}>
         <h1>{t('web.lobby.createTitle')}</h1>
         <label>

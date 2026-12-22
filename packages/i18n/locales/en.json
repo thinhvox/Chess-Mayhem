@@ -358,7 +358,8 @@
       "logout": "Log out",
       "signedInAs": "Signed in as {{username}}",
       "profile": "My profile",
-      "settings": "Settings"
+      "settings": "Settings",
+      "friends": "Friends"
     },
     "auth": {
       "loginTitle": "Log in",
@@ -402,7 +403,10 @@
       "details": "{{minutes}} min + {{seconds}} s · {{laws}}",
       "lawsOn": "special laws on",
       "lawsOff": "no special laws",
-      "joining": "Joining the room…"
+      "joining": "Joining the room…",
+      "inviteTitle": "Invite a friend",
+      "invite": "Invite",
+      "invited": "Invited"
     },
     "match": {
       "you": "(you)",
@@ -623,6 +627,77 @@
       "b": "bishop",
       "n": "knight",
       "p": "pawn"
+    },
+    "friends": {
+      "title": "Friends",
+      "searchTitle": "Find players",
+      "searchLabel": "Username (at least 2 letters)",
+      "search": "Search",
+      "noResults": "No players found.",
+      "add": "Add friend",
+      "accept": "Accept",
+      "decline": "Decline",
+      "incoming": "Friend requests",
+      "outgoing": "Requests you sent",
+      "cancel": "Cancel",
+      "cancelled": "Request cancelled.",
+      "declined": "Request declined.",
+      "list": "Friends ({{count}})",
+      "none": "No friends yet. Search for players above.",
+      "online": "Online",
+      "offline": "Offline",
+      "chat": "Message",
+      "unread": "{{count}} new",
+      "remove": "Remove",
+      "removed": "{{username}} was removed from your friends.",
+      "block": "Block",
+      "blockConfirm": "Block {{username}}? This removes the friendship and pending requests, and you will no longer see each other.",
+      "blockedDone": "{{username}} is blocked.",
+      "blockedTitle": "Blocked players",
+      "noneBlocked": "You have not blocked anyone.",
+      "unblock": "Unblock",
+      "unblocked": "{{username}} is unblocked (the friendship is not restored).",
+      "requestSent": "Friend request sent to {{username}}.",
+      "nowFriends": "You and {{username}} are now friends.",
+      "pending": "Friend request sent",
+      "isFriend": "Friends"
+    },
+    "chat": {
+      "title": "Chat",
+      "with": "Chat with {{username}}",
+      "backToFriends": "Back to friends",
+      "older": "Show older messages",
+      "empty": "No messages yet.",
+      "recalled": "Message recalled",
+      "edited": "(edited)",
+      "status": {
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read"
+      },
+      "edit": "Edit",
+      "recall": "Recall",
+      "typing": "{{username}} is typing…",
+      "message": "Message",
+      "placeholder": "Write a message (text and emoji)",
+      "send": "Send",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "queue": {
+      "title": "Random opponent",
+      "find": "Find an opponent",
+      "waiting": "Looking for an opponent… {{seconds}} s",
+      "cancel": "Stop searching"
+    },
+    "notify": {
+      "friendRequest": "{{username}} sent you a friend request.",
+      "openFriends": "Open friends",
+      "friendAccepted": "{{username}} accepted your friend request.",
+      "roomInvite": "{{username}} invites you to a match.",
+      "joinRoom": "Join",
+      "message": "New message from {{username}}.",
+      "openChat": "Open"
     }
   }
 }
