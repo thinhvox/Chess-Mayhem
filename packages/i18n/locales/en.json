@@ -90,7 +90,8 @@
     "CHAT_RESTRICTED": "You cannot send messages right now.",
     "APPEAL_EXISTS": "You have already appealed this decision.",
     "APPEAL_CLOSED": "This decision can no longer be appealed.",
-    "REPORT_EXISTS": "You already have an open report about this player."
+    "REPORT_EXISTS": "You already have an open report about this player.",
+    "SPECTATORS_FULL": "This match already has the maximum number of viewers."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",
@@ -398,7 +399,13 @@
       "aiTitle": "Play the computer",
       "aiLevel": "Difficulty",
       "aiStart": "Start a game against the computer",
-      "aiHint": "The computer understands the special laws and votes like a player."
+      "aiHint": "The computer understands the special laws and votes like a player.",
+      "privacy": "Who may watch",
+      "privacyOption": {
+        "public": "Everyone",
+        "friends": "Friends of either player",
+        "private": "Nobody"
+      }
     },
     "room": {
       "title": "Waiting for your opponent",

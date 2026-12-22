@@ -49,6 +49,7 @@ export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
         engineVersion: ENGINE_VERSION,
         lawConfig: body.laws ? newLawConfig(ctx.settings().disabledLaws) : null,
         rngSeed: randomInt(0, 2 ** 32),
+        privacy: 'public',
         createdAt: new Date(now),
       })
       .returning({ id: matches.id });

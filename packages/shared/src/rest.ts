@@ -1,5 +1,6 @@
 import { AI_LEVELS } from '@chess/engine';
 import { z } from 'zod';
+import { MATCH_PRIVACY, type MatchPrivacy } from './spectate.js';
 
 /** REST API prefix (ARCHITECTURE §6). */
 export const API_PREFIX = '/api/v1';
@@ -73,8 +74,10 @@ export const createRoomBodySchema = z.strictObject({
   timeControl: timeControlSchema,
   colorPref: z.enum(COLOR_PREFS),
   laws: z.boolean(),
+  /** PLAN-M7 F-10: who may watch; default friends of either player. */
+  privacy: z.enum(MATCH_PRIVACY).default('friends'),
 });
-export type CreateRoomBody = z.infer<typeof createRoomBodySchema>;
+export type CreateRoomBody = z.input<typeof createRoomBodySchema>;
 
 export { AI_LEVELS };
 export const aiLevelSchema = z.enum(AI_LEVELS);
@@ -110,6 +113,7 @@ export interface RoomView {
   readonly timeControl: TimeControlInput;
   readonly colorPref: ColorPref;
   readonly laws: boolean;
+  readonly privacy: MatchPrivacy;
   readonly matchId: string | null;
   readonly expiresAt: string;
 }

@@ -50,6 +50,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
       timeControl: { initialMs: room.timeInitialMs, incrementMs: room.incrementMs },
       colorPref: room.colorPref,
       laws: room.laws,
+      privacy: room.privacy,
       matchId: room.matchId,
       expiresAt: room.expiresAt.toISOString(),
     };
@@ -77,6 +78,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
             incrementMs: body.timeControl.incrementMs,
             colorPref: body.colorPref,
             laws: body.laws,
+            privacy: body.privacy,
             createdAt: new Date(now),
             expiresAt: new Date(now + ROOM_TTL_MS),
           })
@@ -123,6 +125,7 @@ export function registerRoomRoutes(app: FastifyInstance, ctx: AppContext): void 
           lawConfig: r.laws ? newLawConfig(ctx.settings().disabledLaws) : null,
           // Secret until the match ends (D-014); never sent to clients.
           rngSeed: randomInt(0, 2 ** 32),
+          privacy: r.privacy,
           createdAt: new Date(now),
         })
         .returning({ id: matches.id });

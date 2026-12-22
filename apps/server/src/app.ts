@@ -39,6 +39,7 @@ import {
 import { registerProfileRoutes } from './profile/routes.js';
 import { registerRoomRoutes } from './rooms/routes.js';
 import { registerSocialRoutes } from './social/routes.js';
+import { registerSpectateRoutes } from './spectate/routes.js';
 
 export interface AppDeps {
   readonly config: Config;
@@ -218,6 +219,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerChatRoutes(api, ctx);
       registerAdminRoutes(api, ctx);
       registerModerationRoutes(api, ctx);
+      registerSpectateRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

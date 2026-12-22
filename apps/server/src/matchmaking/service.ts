@@ -68,6 +68,7 @@ export async function createQueueMatch(
       lawConfig: laws === 'laws' ? newLawConfig(ctx.settings().disabledLaws) : null,
       // Secret until the match ends (D-014).
       rngSeed: randomInt(0, 2 ** 32),
+      privacy: 'public',
       createdAt: new Date(ctx.now()),
     })
     .returning({ id: matches.id });

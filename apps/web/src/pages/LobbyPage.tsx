@@ -1,4 +1,10 @@
-import { COLOR_PREFS, TIME_PRESETS, type ColorPref } from '@chess/shared';
+import {
+  COLOR_PREFS,
+  MATCH_PRIVACY,
+  TIME_PRESETS,
+  type ColorPref,
+  type MatchPrivacy,
+} from '@chess/shared';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
@@ -18,6 +24,7 @@ export function LobbyPage() {
   const [preset, setPreset] = useState(2);
   const [colorPref, setColorPref] = useState<ColorPref>('random');
   const [laws, setLaws] = useState(true);
+  const [privacy, setPrivacy] = useState<MatchPrivacy>('friends');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +34,12 @@ export function LobbyPage() {
     setBusy(true);
     setError(null);
     try {
-      const room = await api.createRoom({ timeControl: TIME_PRESETS[preset]!, colorPref, laws });
+      const room = await api.createRoom({
+        timeControl: TIME_PRESETS[preset]!,
+        colorPref,
+        laws,
+        privacy,
+      });
       navigate({ name: 'room', code: room.code });
     } catch (err) {
       setError(errorText(t, err));
@@ -77,6 +89,16 @@ export function LobbyPage() {
         <label className="inline">
           <input type="checkbox" checked={laws} onChange={(e) => setLaws(e.target.checked)} />
           {t('web.lobby.laws')}
+        </label>
+        <label>
+          {t('web.lobby.privacy')}
+          <select value={privacy} onChange={(e) => setPrivacy(e.target.value as MatchPrivacy)}>
+            {MATCH_PRIVACY.map((p) => (
+              <option key={p} value={p}>
+                {t(`web.lobby.privacyOption.${p}`)}
+              </option>
+            ))}
+          </select>
         </label>
         {error && (
           <p className="error" role="alert">

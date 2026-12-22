@@ -90,7 +90,8 @@
     "CHAT_RESTRICTED": "Hiện bạn không gửi được tin nhắn.",
     "APPEAL_EXISTS": "Bạn đã kháng nghị quyết định này.",
     "APPEAL_CLOSED": "Quyết định này không còn kháng nghị được.",
-    "REPORT_EXISTS": "Bạn đã có một báo cáo đang mở về người chơi này."
+    "REPORT_EXISTS": "Bạn đã có một báo cáo đang mở về người chơi này.",
+    "SPECTATORS_FULL": "Trận này đã đủ số người xem tối đa."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
@@ -398,7 +399,13 @@
       "aiTitle": "Đấu với máy",
       "aiLevel": "Độ khó",
       "aiStart": "Bắt đầu ván với máy",
-      "aiHint": "Máy hiểu luật đặc biệt và cũng vote như người chơi."
+      "aiHint": "Máy hiểu luật đặc biệt và cũng vote như người chơi.",
+      "privacy": "Ai được xem",
+      "privacyOption": {
+        "public": "Mọi người",
+        "friends": "Bạn bè của một trong hai người",
+        "private": "Không ai"
+      }
     },
     "room": {
       "title": "Đang chờ đối thủ",

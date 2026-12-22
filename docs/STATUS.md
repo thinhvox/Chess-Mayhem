@@ -12,7 +12,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 |------|-----------|---------|
 | M7.1 Quyền, audit, cấu hình, bảo trì, luật, changelog | **Xong** | `apps/server/src/admin/`, migration 0006 |
 | M7.2 Báo cáo, hình phạt, kháng nghị | **Xong** | `apps/server/src/moderation/`, migration 0007 |
-| M7.3 Spectator | Chưa | |
+| M7.3 Spectator | **Xong** | `apps/server/src/spectate/`, migration 0008 |
 | M7.4 Phân tích sau trận | Chưa | |
 | M7.5 Dọn dẹp định kỳ, sao lưu | Chưa | |
 | M7.6 Web | Chưa | |
@@ -57,6 +57,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 | M3.6 E2E, client ác ý, Docker Compose đủ | **Xong** | `e2e/`, `playwright.config.ts`, `ops/`, `docker-compose.yml` |
 
 ## Đã xong
+- **M7.3 (2026-12-23):** xem trận (server). Cột `privacy` (`public`/`friends`/`private`) ở `rooms` và `matches`: chủ phòng chọn khi tạo phòng (mặc định **bạn bè của một trong hai người**, web có ô chọn), trận ngẫu nhiên và đấu máy **công khai**, trận cũ trước M7 **riêng tư**. `GET /spectate`: trận đang diễn ra mình được xem (không gồm trận của mình, trận có người chặn/bị chặn). `GET /spectate/:matchId`: ván **dựng lại từ nhật ký sự kiện tới thời điểm now − trễ** (mặc định 30 s, Admin chỉnh) nên nước đi, vote, luật trễ như nhau; người xem không thấy phiếu của từng người và nước hợp lệ; hạn chót đổi sang đồng hồ hiện tại để đếm ngược. Kết thúc chỉ hiện sau độ trễ; hết 60 s sau đó thì không xem được nữa. Người chơi không xem trận của mình (403); riêng tư/không phải bạn/bị chặn → 404 (không lộ). Tối đa `maxSpectators` người/trận (`SPECTATORS_FULL`), mỗi người xem 1 trận (xem trận khác thì rời trận cũ), `DELETE /spectate` để rời, người xem hết hạn sau 15 s không hỏi lại (web hỏi mỗi 2 s). Không có chat cho người xem. Bản dựng được nhớ đệm theo số sự kiện đã thấy. `spectate.test.ts` 6 test; 7 đột biến (bỏ độ trễ, riêng tư, bạn bè, chặn, giới hạn, người chơi tự xem, che phiếu) đều bị bắt.
 - **M7.2 (2026-12-23):** kiểm duyệt (server). **Báo cáo** `POST /reports` (lý do định sẵn + ghi chú ≤ 500; tối đa 1 báo cáo mở mỗi cặp → `REPORT_EXISTS`; trận phải có cả hai người). Đạt đúng ngưỡng (`reportThreshold`) → thông báo `staff_alert` cho Admin và Moderator có quyền `reports` (một lần); **không tự phạt**. Staff: `GET /admin/reports`, `/admin/reports/flagged`, `POST /admin/reports/:id/resolve`, `GET /admin/reports/:id/messages` (bằng chứng: tin nhắn giữa hai người, kể cả tin đã xoá/thu hồi; việc xem ghi audit `messages_viewed`). **Hình phạt** `POST /admin/sanctions`: cảnh cáo / cấm chat (quyền `chat`), tạm khoá (quyền `restrict`), khoá vĩnh viễn (chỉ Admin); cấm chat và tạm khoá bắt buộc có số giờ; Moderator không phạt được staff, không ai phạt được Admin. Gỡ: `POST /admin/sanctions/:id/lift` (cùng quyền). **Tài khoản bị khoá** vẫn đăng nhập, chỉ dùng được `/me` (`restricted: true`), `/me/restrictions`, `/appeals`, đăng xuất; mọi API khác `403 ACCOUNT_RESTRICTED`, socket bị từ chối và bị ngắt ngay khi bị phạt. **Cấm chat**: gửi/sửa → `CHAT_RESTRICTED`, vẫn đọc được. **Xoá tin nhắn** `DELETE /admin/messages/:id` (quyền `chat`): ẩn với cả hai người (`removed: true`), vẫn lưu cho staff. **Kháng nghị** `POST /appeals`: 1 lần/hình phạt, trong 14 ngày (`APPEAL_EXISTS`, `APPEAL_CLOSED`); Admin gia hạn (`PATCH /admin/sanctions/:id/appeal-deadline`), Admin duyệt (`/admin/appeals`, chấp nhận = gỡ hình phạt). Mọi hành động ghi audit. Web: thông báo hình phạt/cảnh báo staff và hiển thị tin bị xoá (giao diện quản trị ở M7.6). `moderation.test.ts` 9 test; 6 đột biến (bỏ kiểm khoá ở API/socket, ngưỡng, quyền theo loại, cấm chat, cảnh cáo coi như khoá) đều bị bắt.
 ### Milestone 7 — các bước đã xong
 - **M7.1 (2026-12-23):** quyền và quản trị. `users.role` vào phiên (`/me`, đăng nhập trả `role`). **Admin đầu tiên chỉ tạo bằng CLI trên server**: `npm run admin:grant -w @chess/server -- <tên>` (ghi audit). Admin đặt Moderator + quyền riêng (`reports`, `chat`, `restrict`, `rooms`) qua `PUT /admin/staff/:username`; không thể cấp quyền Admin qua API. Bảng `audit_log` chỉ thêm (trigger Postgres chặn UPDATE/DELETE), `moderator_permissions`, `changelog`. Cấu hình hệ thống trong `system_settings` (`GET/PATCH /admin/settings`): bảo trì, ngưỡng báo cáo, trễ/giới hạn người xem, số ngày giữ chat riêng/chat trận/phân tích. **Bảo trì**: `normal` chặn tạo trận mới (phòng, vào phòng, đấu máy, hàng chờ tạm dừng ghép), `full` chỉ Admin dùng được (đăng nhập, API, socket của người khác bị từ chối/ngắt); `GET /status` công khai. **Bật/tắt luật** (`/admin/laws`): luật tắt không vào catalog ghim của trận mới, giữ tối thiểu 4. **Changelog** vi/en (Admin CRUD, `GET /changelog` công khai). `GET /admin/users`, `GET /admin/audit`. `admin.test.ts` 8 test (chạy CLI thật trên DB test; đột biến bỏ kiểm quyền Moderator bị bắt).
@@ -173,6 +174,7 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M7.3 (2026-12-23): `npm run check` xanh, **35 file, 508 test pass**.
 - Sau M7.2 (2026-12-23): `npm run check` xanh, **34 file, 502 test pass**.
 - Sau M7.1 (2026-12-23): `npm run check` xanh, **33 file, 493 test pass**.
 - Sau M6.6 (2026-12-23): `npm run check` xanh, **32 file, 485 test pass**; `vite build` OK.
@@ -210,11 +212,12 @@ Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
 - Chạy tay: CLI tiếng Việt, 5 lượt → màn hình vote 4 luật → hai bên vote → luật có hiệu lực → lệnh `laws` hiện đúng luật và số lượt còn lại.
 
 ## Đang làm
-- M7.3 spectator (theo `docs/PLAN-M7.md`).
+- M7.4 phân tích sau trận (theo `docs/PLAN-M7.md`).
 
 ## Câu hỏi mở
 - **Q-19 (2026-12-23) — PLAN-M7 F-01 → F-14 tự duyệt** theo chỉ thị chạy tự động. Chủ dự án xem lại khi tiện, đặc biệt: F-10 quyền riêng tư mặc định của phòng = bạn bè, trễ 30 s, không chat cho người xem; F-11 phân tích bằng search tự viết (chưa Stockfish), chưa chia sẻ công khai; F-13 không tải backup qua web; F-14 các phần **không làm** ở M7: giải đấu, phần thưởng trang trí, hướng dẫn tương tác, góp ý, Web Push, API AI ngoài, ảnh trong chat.
 - **Q-20 (2026-12-23) — M7.2 tự chọn:** người bị khoá đang trong trận thì trận vẫn chạy (đồng hồ hết thì thua) — không tự xử thua; cảnh cáo cũng kháng nghị được; khi bị tạm khoá/khoá, người đó không bị gỡ khỏi bạn bè.
+- **Q-21 (2026-12-23) — M7.3 tự chọn:** người xem hỏi trạng thái qua REST mỗi 2 s thay vì socket (độ trễ 30 s nên không cần realtime, đơn giản và chịu lỗi tốt hơn); danh sách người xem nằm trong bộ nhớ server (như hàng chờ); trận tạo trước M7 coi là riêng tư.
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 - **PLAN-M4 A-01 → A-08 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất** theo chỉ thị chạy tự động ("gặp câu hỏi cần chủ dự án quyết: chọn phương án an toàn và đơn giản nhất, ghi vào STATUS"). Chủ dự án xem lại khi tiện: A-01 chỉ dùng search tự viết (chưa Stockfish); A-02 tham số 3 mức; A-03 AI chạy trong worker thread của server; A-04 3 user hệ thống `cpu_easy/medium/hard` không đăng nhập được, cấm đăng ký tên `cpu_*`; A-05 trận đấu máy bắt đầu ngay, máy nghĩ tối đa 0,3/1/3 s; A-06 máy luôn "có mặt", người bỏ đi thì hết giờ thua; A-07 máy nhận hòa khi kém ≥ 2 tốt, không tự xin hòa; A-08 không ELO/XP.
 - **Q-18 (2026-12-23) — Cân bằng Trắng/Đen khi có luật (D-019, `docs/BALANCE.md`).** Đo AI tự đấu cho thấy luật làm lợi thế Trắng tăng ~18 điểm. Đổi luật chơi là quyết định thiết kế nên **chưa đổi gì** (phương án an toàn). Đề xuất: C kèm A (không đưa ra vote luật cho Trắng nước ăn quân mới có lợi), hoặc B (luân phiên bên đi đầu dưới luật mới). **ĐÃ QUYẾT 2026-12-23: C kèm A, xem D-021. ĐÃ CÀI C + B (C một mình chưa đủ: 76,5%); đo lại: Trắng 48,5% (50 luật) — dưới 65%, đóng.**

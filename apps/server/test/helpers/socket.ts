@@ -7,6 +7,7 @@ import type {
   ClientToServerEvents,
   MatchState,
   ServerToClientEvents,
+  MatchPrivacy,
   TimeControlInput,
 } from '@chess/shared';
 import { Client, ORIGIN, type TestApp } from './app.js';
@@ -156,7 +157,7 @@ export async function startMatch(
   t: TestApp,
   url: string,
   names: [string, string],
-  opts: { timeControl?: TimeControlInput; laws?: boolean } = {},
+  opts: { timeControl?: TimeControlInput; laws?: boolean; privacy?: MatchPrivacy } = {},
 ): Promise<[Player, Player]> {
   const host = await Player.create(t, url, names[0]);
   const guest = await Player.create(t, url, names[1]);
@@ -164,6 +165,7 @@ export async function startMatch(
     timeControl: opts.timeControl ?? { initialMs: 5 * 60_000, incrementMs: 0 },
     colorPref: 'white',
     laws: opts.laws ?? true,
+    ...(opts.privacy && { privacy: opts.privacy }),
   });
   if (created.status !== 201) throw new Error(`create room: ${JSON.stringify(created.body)}`);
   const code = (created.body as { room: { code: string } }).room.code;

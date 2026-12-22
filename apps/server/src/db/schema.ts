@@ -101,6 +101,10 @@ export const rooms = pgTable('rooms', {
   incrementMs: integer('increment_ms').notNull(),
   colorPref: text('color_pref', { enum: ['white', 'black', 'random'] }).notNull(),
   laws: boolean('laws').notNull(),
+  /** PLAN-M7 F-10: who may watch the match made from this room. */
+  privacy: text('privacy', { enum: ['public', 'friends', 'private'] })
+    .notNull()
+    .default('friends'),
   status: text('status', { enum: ['open', 'started', 'closed'] })
     .notNull()
     .default('open'),
@@ -128,6 +132,10 @@ export const matches = pgTable(
     lawConfig: jsonb('law_config').$type<Record<string, unknown> | null>(),
     /** Secret until the match ends (D-014). */
     rngSeed: bigint('rng_seed', { mode: 'number' }).notNull(),
+    /** PLAN-M7 F-10: who may watch. Matches made before M7 stay private. */
+    privacy: text('privacy', { enum: ['public', 'friends', 'private'] })
+      .notNull()
+      .default('private'),
     status: text('status', { enum: ['active', 'finished', 'cancelled'] })
       .notNull()
       .default('active'),
