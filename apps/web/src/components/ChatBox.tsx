@@ -157,16 +157,18 @@ export function ChatBox({ target, me }: { readonly target: ChatTarget; readonly 
                   minute: '2-digit',
                 })}
               </span>
-              {m.recalled ? (
+              {m.removed ? (
+                <em className="muted">{t('web.chat.removed')}</em>
+              ) : m.recalled ? (
                 <em className="muted">{t('web.chat.recalled')}</em>
               ) : (
                 <p className="chat-text">{m.text}</p>
               )}
               <span className="chat-meta">
-                {m.editedAt && !m.recalled && t('web.chat.edited')}
-                {own && !m.recalled && ` ${t(`web.chat.status.${m.status}`)}`}
+                {m.editedAt && !m.recalled && !m.removed && t('web.chat.edited')}
+                {own && !m.recalled && !m.removed && ` ${t(`web.chat.status.${m.status}`)}`}
               </span>
-              {own && !m.recalled && (
+              {own && !m.recalled && !m.removed && (
                 <span className="chat-actions">
                   {age < CHAT_EDIT_WINDOW_MS && (
                     <button

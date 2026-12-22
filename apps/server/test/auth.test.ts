@@ -21,6 +21,7 @@ describe('database', () => {
       sql`select table_name from information_schema.tables where table_schema = 'public' order by 1`,
     );
     expect(rows.rows.map((r) => r.table_name)).toEqual([
+      'appeals',
       'audit_log',
       'blocks',
       'changelog',
@@ -33,7 +34,9 @@ describe('database', () => {
       'messages',
       'moderator_permissions',
       'recovery_codes',
+      'reports',
       'rooms',
+      'sanctions',
       'security_events',
       'sessions',
       'system_settings',

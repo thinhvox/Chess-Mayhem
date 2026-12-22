@@ -57,7 +57,14 @@ export type FriendRequestResult = { readonly status: 'sent' | 'accepted' };
 export type Notification =
   | { readonly type: 'friend_request'; readonly from: SocialUser }
   | { readonly type: 'friend_accepted'; readonly by: SocialUser }
-  | { readonly type: 'room_invite'; readonly from: SocialUser; readonly code: string };
+  | { readonly type: 'room_invite'; readonly from: SocialUser; readonly code: string }
+  /** PLAN-M7 F-03: a player reached the report threshold (staff only). */
+  | { readonly type: 'staff_alert'; readonly username: string; readonly openReports: number }
+  /** PLAN-M7 F-04: a warning or restriction was given to me. */
+  | {
+      readonly type: 'sanction';
+      readonly sanction: 'warning' | 'chat_mute' | 'suspension' | 'ban';
+    };
 
 /**
  * PLAN-M6 E-03 matchmaking. Distance between two players = |log2(1 + finished matches) diff| +

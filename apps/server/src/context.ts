@@ -58,8 +58,17 @@ export interface AppContext {
   isOnline(userId: string): boolean;
   readonly limits: RateLimits;
   currentUser(req: FastifyRequest): Promise<SessionUser | null>;
-  /** Throws 401 UNAUTHORIZED without a valid session (503 MAINTENANCE in full maintenance). */
-  requireUser(req: FastifyRequest): Promise<SessionUser>;
+  /**
+   * Throws 401 UNAUTHORIZED without a valid session (503 MAINTENANCE in full maintenance) and
+   * 403 ACCOUNT_RESTRICTED for a suspended or banned account, unless `allowRestricted` (the
+   * notice and appeal routes, PLAN-M7 F-04).
+   */
+  requireUser(
+    req: FastifyRequest,
+    opts?: { readonly allowRestricted?: boolean },
+  ): Promise<SessionUser>;
+  /** Closes every socket of the user (account restricted). */
+  disconnectUser(userId: string): void;
   /** An Admin, or a Moderator holding `permission` (PLAN-M7 F-01); otherwise 403. */
   requireStaff(req: FastifyRequest, permission?: ModPermission): Promise<SessionUser>;
   /** Current Admin settings (PLAN-M7 F-06). */

@@ -23,6 +23,8 @@ export interface ChatMessage {
   readonly createdAt: string;
   readonly editedAt: string | null;
   readonly recalled: boolean;
+  /** Removed by a moderator (PLAN-M7 F-04); the text is hidden. */
+  readonly removed: boolean;
   readonly status: ChatStatus;
 }
 

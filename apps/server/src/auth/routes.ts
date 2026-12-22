@@ -13,6 +13,7 @@ import type { AppContext } from '../context.js';
 import { burnVerifyTime, hashPassword, verifyPassword } from './password.js';
 import { consumeRecoveryCode, issueRecoveryCodes } from './recovery.js';
 import { SESSION_COOKIE, SESSION_TTL_MS, createSession, revokeSession } from './sessions.js';
+import { isLocked } from '../moderation/sanctions.js';
 
 /** Login lockout (ARCHITECTURE §8): failures within the window, per username and per IP. */
 export const LOCK_WINDOW_MS = 15 * 60_000;
@@ -173,7 +174,15 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
   });
 
   app.get('/me', async (req) => {
-    const user = await ctx.requireUser(req);
-    return { user: { id: user.id, username: user.username, role: user.role } };
+    const user = await ctx.requireUser(req, { allowRestricted: true });
+    const restricted = await isLocked(db, user.id, ctx.now());
+    return {
+      user: {
+        id: user.id,
+        username: user.username,
+        role: user.role,
+        ...(restricted && { restricted }),
+      },
+    };
   });
 }

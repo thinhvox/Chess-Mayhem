@@ -85,7 +85,12 @@
     "CHAT_RECALL_EXPIRED": "Messages can only be recalled for {{minutes}} minutes.",
     "CHAT_RECALLED": "This message was recalled.",
     "MAINTENANCE": "The site is under maintenance: {{notice}}",
-    "TOO_FEW_LAWS": "At least 4 laws must stay enabled."
+    "TOO_FEW_LAWS": "At least 4 laws must stay enabled.",
+    "ACCOUNT_RESTRICTED": "Your account is restricted. See the notice and appeal if you disagree.",
+    "CHAT_RESTRICTED": "You cannot send messages right now.",
+    "APPEAL_EXISTS": "You have already appealed this decision.",
+    "APPEAL_CLOSED": "This decision can no longer be appealed.",
+    "REPORT_EXISTS": "You already have an open report about this player."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",
@@ -684,7 +689,8 @@
       "placeholder": "Write a message (text and emoji)",
       "send": "Send",
       "save": "Save",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "removed": "Message removed by a moderator"
     },
     "queue": {
       "title": "Random opponent",
@@ -699,7 +705,14 @@
       "roomInvite": "{{username}} invites you to a match.",
       "joinRoom": "Join",
       "message": "New message from {{username}}.",
-      "openChat": "Open"
+      "openChat": "Open",
+      "staffAlert": "{{username}} has {{count}} open reports and needs review.",
+      "sanction": {
+        "warning": "You received a warning from the moderators.",
+        "chat_mute": "You cannot send chat messages for a while.",
+        "suspension": "Your account has been suspended.",
+        "ban": "Your account has been banned."
+      }
     }
   }
 }

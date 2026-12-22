@@ -85,7 +85,12 @@
     "CHAT_RECALL_EXPIRED": "Chỉ thu hồi được tin nhắn trong {{minutes}} phút.",
     "CHAT_RECALLED": "Tin nhắn này đã bị thu hồi.",
     "MAINTENANCE": "Hệ thống đang bảo trì: {{notice}}",
-    "TOO_FEW_LAWS": "Phải giữ ít nhất 4 luật được bật."
+    "TOO_FEW_LAWS": "Phải giữ ít nhất 4 luật được bật.",
+    "ACCOUNT_RESTRICTED": "Tài khoản của bạn đang bị hạn chế. Xem thông báo và gửi kháng nghị nếu không đồng ý.",
+    "CHAT_RESTRICTED": "Hiện bạn không gửi được tin nhắn.",
+    "APPEAL_EXISTS": "Bạn đã kháng nghị quyết định này.",
+    "APPEAL_CLOSED": "Quyết định này không còn kháng nghị được.",
+    "REPORT_EXISTS": "Bạn đã có một báo cáo đang mở về người chơi này."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
@@ -684,7 +689,8 @@
       "placeholder": "Viết tin nhắn (chữ và emoji)",
       "send": "Gửi",
       "save": "Lưu",
-      "cancel": "Huỷ"
+      "cancel": "Huỷ",
+      "removed": "Tin nhắn đã bị kiểm duyệt viên xoá"
     },
     "queue": {
       "title": "Đối thủ ngẫu nhiên",
@@ -699,7 +705,14 @@
       "roomInvite": "{{username}} mời bạn vào một trận.",
       "joinRoom": "Vào phòng",
       "message": "Tin nhắn mới từ {{username}}.",
-      "openChat": "Mở"
+      "openChat": "Mở",
+      "staffAlert": "{{username}} có {{count}} báo cáo đang mở, cần xem xét.",
+      "sanction": {
+        "warning": "Bạn nhận một cảnh cáo từ ban kiểm duyệt.",
+        "chat_mute": "Bạn tạm thời không gửi được tin nhắn.",
+        "suspension": "Tài khoản của bạn đã bị tạm khoá.",
+        "ban": "Tài khoản của bạn đã bị khoá vĩnh viễn."
+      }
     }
   }
 }

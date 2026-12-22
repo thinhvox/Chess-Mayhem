@@ -23,6 +23,7 @@ import type { AppContext, SessionUser } from '../context.js';
 import type { PlayerCommand } from '../match/actor.js';
 import { HttpError } from '../http/errors.js';
 import { queueEntry } from '../matchmaking/service.js';
+import { isLocked } from '../moderation/sanctions.js';
 import { typingTarget } from '../chat/typing.js';
 import { roomForHost } from '../rooms/routes.js';
 
@@ -76,10 +77,13 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
   io.use((socket, next) => {
     const cookies = app.parseCookie(socket.request.headers.cookie ?? '');
     findSessionUser(ctx.database.db, cookies[SESSION_COOKIE], new Date(ctx.now()))
-      .then((user) => {
+      .then(async (user) => {
         if (!user) return next(new Error('UNAUTHORIZED'));
         if (ctx.settings().maintenance.mode === 'full' && user.role !== 'admin') {
           return next(new Error('MAINTENANCE'));
+        }
+        if (await isLocked(ctx.database.db, user.id, ctx.now())) {
+          return next(new Error('ACCOUNT_RESTRICTED'));
         }
         socket.data.user = user;
         next();

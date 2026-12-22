@@ -25,6 +25,10 @@ export function notificationToast(
         text: t('web.notify.roomInvite', { username: n.from.username }),
         link: { href: hrefOf({ name: 'join', code: n.code }), text: t('web.notify.joinRoom') },
       };
+    case 'staff_alert':
+      return { text: t('web.notify.staffAlert', { username: n.username, count: n.openReports }) };
+    case 'sanction':
+      return { text: t(`web.notify.sanction.${n.sanction}`) };
   }
 }
 

@@ -50,6 +50,13 @@
       "when": 1797977771019,
       "tag": "0006_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797978205306,
+      "tag": "0007_moderation",
+      "breakpoints": true
     }
   ]
 }

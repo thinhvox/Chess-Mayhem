@@ -266,6 +266,9 @@ export const messages = pgTable(
     recalledAt: ts('recalled_at'),
     deliveredAt: ts('delivered_at'),
     readAt: ts('read_at'),
+    /** Removed by a moderator (PLAN-M7 F-04): hidden from players, kept for review. */
+    removedAt: ts('removed_at'),
+    removedBy: uuid('removed_by'),
   },
   (t) => [
     index('messages_pair_idx').on(t.senderId, t.recipientId, t.createdAt),
@@ -328,4 +331,75 @@ export const changelog = pgTable('changelog', {
   bodyEn: text('body_en').notNull(),
   createdAt: ts('created_at').notNull(),
   updatedAt: ts('updated_at').notNull(),
+});
+
+/** PLAN-M7 F-03: player reports. At most one open report per reporter and target. */
+export const reports = pgTable(
+  'reports',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    reporterId: uuid('reporter_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    targetId: uuid('target_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    matchId: uuid('match_id').references(() => matches.id, { onDelete: 'set null' }),
+    reason: text('reason').notNull(),
+    note: text('note'),
+    status: text('status', { enum: ['open', 'resolved', 'dismissed'] })
+      .notNull()
+      .default('open'),
+    createdAt: ts('created_at').notNull(),
+    resolvedBy: uuid('resolved_by').references(() => users.id),
+    resolvedAt: ts('resolved_at'),
+    resolution: text('resolution'),
+  },
+  (t) => [
+    uniqueIndex('reports_open_pair_idx')
+      .on(t.reporterId, t.targetId)
+      .where(sql`${t.status} = 'open'`),
+    index('reports_target_idx').on(t.targetId, t.status),
+  ],
+);
+
+/** PLAN-M7 F-04: warnings and restrictions. In force while not lifted and not ended. */
+export const sanctions = pgTable(
+  'sanctions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: ['warning', 'chat_mute', 'suspension', 'ban'] }).notNull(),
+    reason: text('reason').notNull(),
+    createdBy: uuid('created_by').references(() => users.id),
+    createdAt: ts('created_at').notNull(),
+    endsAt: ts('ends_at'),
+    appealDeadline: ts('appeal_deadline').notNull(),
+    liftedAt: ts('lifted_at'),
+    liftedBy: uuid('lifted_by').references(() => users.id),
+    liftReason: text('lift_reason'),
+  },
+  (t) => [index('sanctions_user_idx').on(t.userId)],
+);
+
+/** PLAN-M7 F-05: one appeal per sanction; only an Admin decides. */
+export const appeals = pgTable('appeals', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  sanctionId: uuid('sanction_id')
+    .notNull()
+    .unique()
+    .references(() => sanctions.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  text: text('text').notNull(),
+  status: text('status', { enum: ['open', 'accepted', 'rejected'] })
+    .notNull()
+    .default('open'),
+  createdAt: ts('created_at').notNull(),
+  decidedBy: uuid('decided_by').references(() => users.id),
+  decidedAt: ts('decided_at'),
+  decision: text('decision'),
 });

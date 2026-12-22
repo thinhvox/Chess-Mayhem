@@ -58,6 +58,7 @@ const msg = (over: Partial<ChatMessage> = {}): ChatMessage => ({
   createdAt: new Date().toISOString(),
   editedAt: null,
   recalled: false,
+  removed: false,
   status: 'sent',
   ...over,
 });

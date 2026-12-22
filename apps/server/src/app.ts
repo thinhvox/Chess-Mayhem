@@ -9,6 +9,8 @@ import { and, eq } from 'drizzle-orm';
 import { audit } from './admin/audit.js';
 import { loadConfig, saveConfig } from './admin/config.js';
 import { registerAdminRoutes } from './admin/routes.js';
+import { isLocked } from './moderation/sanctions.js';
+import { registerModerationRoutes } from './moderation/routes.js';
 import { moderatorPermissions } from './db/schema.js';
 import { registerAccountRoutes } from './account/routes.js';
 import { registerAiRoutes } from './ai/routes.js';
@@ -112,12 +114,16 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
     limits: { ...DEFAULT_LIMITS, ...deps.limits },
     currentUser: (req) =>
       findSessionUser(database.db, req.cookies[SESSION_COOKIE], new Date(ctx.now())),
-    async requireUser(req) {
+    async requireUser(req, opts) {
       const user = await ctx.currentUser(req);
       if (!user) throw new HttpError(401, 'UNAUTHORIZED');
       ctx.checkMaintenanceLogin(user.role);
+      if (!opts?.allowRestricted && (await isLocked(database.db, user.id, ctx.now()))) {
+        throw new HttpError(403, 'ACCOUNT_RESTRICTED');
+      }
       return user;
     },
+    disconnectUser: (userId) => realtime.io?.in(userRoom(userId)).disconnectSockets(true),
     async requireStaff(req, permission) {
       const user = await ctx.requireUser(req);
       if (user.role === 'admin') return user;
@@ -211,6 +217,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerSocialRoutes(api, ctx);
       registerChatRoutes(api, ctx);
       registerAdminRoutes(api, ctx);
+      registerModerationRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

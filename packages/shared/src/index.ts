@@ -6,3 +6,4 @@ export * from './profile.js';
 export * from './social.js';
 export * from './chat.js';
 export * from './admin.js';
+export * from './moderation.js';

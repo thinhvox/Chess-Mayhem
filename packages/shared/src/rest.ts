@@ -40,6 +40,8 @@ export interface UserView {
   readonly username: string;
   /** Only on the logged-in user's own view (`/me`, login): shows staff pages (PLAN-M7). */
   readonly role?: 'player' | 'moderator' | 'admin';
+  /** Suspended or banned: may only read the notice and appeal (PLAN-M7 F-04, F-05). */
+  readonly restricted?: boolean;
 }
 
 /** Time controls: base 1–180 min, increment 0–60 s, whole seconds. Online games are always timed. */

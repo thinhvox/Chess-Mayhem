@@ -17,6 +17,8 @@ import { z } from 'zod';
 import type { AppContext, SessionUser } from '../context.js';
 import { matches, messageEdits, messages, users } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
+import { audit } from '../admin/audit.js';
+import { isMuted } from '../moderation/sanctions.js';
 import { areFriends, blockedBetween } from '../social/graph.js';
 
 type MessageRow = typeof messages.$inferSelect;
@@ -54,10 +56,11 @@ export function registerChatRoutes(app: FastifyInstance, ctx: AppContext): void 
     from: { username: from.username, avatar: from.avatar as AvatarId },
     to: { username: to.username, avatar: to.avatar as AvatarId },
     matchId: m.matchId,
-    text: m.recalledAt ? null : m.body,
+    text: m.recalledAt || m.removedAt ? null : m.body,
     createdAt: m.createdAt.toISOString(),
     editedAt: m.editedAt?.toISOString() ?? null,
     recalled: m.recalledAt !== null,
+    removed: m.removedAt !== null,
     status: m.readAt ? 'read' : m.deliveredAt ? 'delivered' : 'sent',
   });
 
@@ -121,9 +124,15 @@ export function registerChatRoutes(app: FastifyInstance, ctx: AppContext): void 
     return other;
   };
 
+  /** PLAN-M7 F-04: a chat mute stops sending and editing; old messages stay readable. */
+  const notMuted = async (me: SessionUser) => {
+    if (await isMuted(db, me.id, ctx.now())) throw new HttpError(403, 'CHAT_RESTRICTED');
+  };
+
   app.post('/chat/messages', async (req, reply) => {
     const me = await ctx.requireUser(req);
     const body = sendChatBodySchema.parse(req.body);
+    await notMuted(me);
     const to = 'to' in body ? await friend(me, body.to) : await opponentIn(me, body.matchId);
     const wait = limiter.take(me.id);
     if (wait > 0) throw new HttpError(429, 'RATE_LIMITED', { seconds: wait });
@@ -151,6 +160,7 @@ export function registerChatRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!parsed.success) throw new HttpError(404, 'NOT_FOUND');
     const [row] = await db.select().from(messages).where(eq(messages.id, parsed.data.id));
     if (!row || row.senderId !== me.id) throw new HttpError(404, 'NOT_FOUND');
+    if (row.removedAt) throw new HttpError(404, 'NOT_FOUND');
     if (row.recalledAt) throw new HttpError(409, 'CHAT_RECALLED');
     return row;
   };
@@ -158,6 +168,7 @@ export function registerChatRoutes(app: FastifyInstance, ctx: AppContext): void 
   app.patch('/chat/messages/:id', async (req) => {
     const me = await ctx.requireUser(req);
     const body = editChatBodySchema.parse(req.body);
+    await notMuted(me);
     const row = await mine(req, me);
     const now = ctx.now();
     if (now - row.createdAt.getTime() > CHAT_EDIT_WINDOW_MS) {
@@ -322,6 +333,7 @@ export function registerChatRoutes(app: FastifyInstance, ctx: AppContext): void 
           eq(messages.recipientId, me.id),
           isNull(messages.readAt),
           isNull(messages.recalledAt),
+          isNull(messages.removedAt),
           isNull(messages.matchId),
         ),
       )
@@ -329,5 +341,31 @@ export function registerChatRoutes(app: FastifyInstance, ctx: AppContext): void 
       .orderBy(asc(users.username));
     const unread: UnreadCount[] = rows;
     return { unread };
+  });
+
+  // PLAN-M7 F-04: a Moderator (permission chat) hides a message; it stays stored for review.
+  app.delete('/admin/messages/:id', async (req) => {
+    const me = await ctx.requireStaff(req, 'chat');
+    const parsed = idParam.safeParse(req.params);
+    if (!parsed.success) throw new HttpError(404, 'NOT_FOUND');
+    const updated = await db.transaction(async (tx) => {
+      const [u] = await tx
+        .update(messages)
+        .set({ removedAt: new Date(ctx.now()), removedBy: me.id })
+        .where(and(eq(messages.id, parsed.data.id), isNull(messages.removedAt)))
+        .returning();
+      if (!u) throw new HttpError(404, 'NOT_FOUND');
+      await audit(tx, {
+        actorId: me.id,
+        action: 'message_removed',
+        targetId: u.senderId,
+        payload: { messageId: u.id },
+        at: ctx.now(),
+      });
+      return u;
+    });
+    await push('chat:update', updated);
+    const [v] = await views([updated]);
+    return { message: v };
   });
 }
