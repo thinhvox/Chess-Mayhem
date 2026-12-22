@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Color, GameSnapshot, LawEvent } from '@chess/engine';
 import type { ApiError } from './errors.js';
-import type { UserView } from './rest.js';
+import { TIME_PRESETS, type UserView } from './rest.js';
 import type { Notification } from './social.js';
 
 /** Largest socket payload the server accepts, in bytes (ARCHITECTURE §8: input size limits). */
@@ -37,6 +37,17 @@ export const votePayloadSchema = z.strictObject({
   lawId: z.string().regex(/^L-\d{3}$/),
 });
 
+/** PLAN-M6 E-03: index into TIME_PRESETS, and with or without special laws. */
+export const queueJoinPayloadSchema = z.strictObject({
+  preset: z
+    .number()
+    .int()
+    .min(0)
+    .max(TIME_PRESETS.length - 1),
+  laws: z.boolean(),
+});
+export const emptyPayloadSchema = z.strictObject({});
+
 export const simplePayloadSchema = z.strictObject({ matchId: uuid, clientActionId });
 
 export const drawRespondPayloadSchema = z.strictObject({
@@ -52,6 +63,7 @@ export const recoveryChoicePayloadSchema = z.strictObject({
 });
 
 export type JoinPayload = z.infer<typeof joinPayloadSchema>;
+export type QueueJoinPayload = z.infer<typeof queueJoinPayloadSchema>;
 export type RoomWatchPayload = z.infer<typeof roomWatchPayloadSchema>;
 export type MovePayload = z.infer<typeof movePayloadSchema>;
 export type VotePayload = z.infer<typeof votePayloadSchema>;
@@ -73,6 +85,8 @@ export interface ClientToServerEvents {
   'match:draw-offer': (payload: SimplePayload, ack: AckCallback) => void;
   'match:draw-respond': (payload: DrawRespondPayload, ack: AckCallback) => void;
   'match:recovery-choice': (payload: RecoveryChoicePayload, ack: AckCallback) => void;
+  'queue:join': (payload: QueueJoinPayload, ack: AckCallback) => void;
+  'queue:leave': (payload: Record<string, never>, ack: AckCallback) => void;
 }
 
 export interface PlayerView extends UserView {
@@ -134,4 +148,6 @@ export interface ServerToClientEvents {
   'match:control-lost': (payload: { readonly matchId: string }) => void;
   /** PLAN-M6 E-07: friend requests, accepted requests, room invites (online only). */
   notify: (notification: Notification) => void;
+  /** PLAN-M6 E-03: an opponent was found; the match exists. */
+  'queue:matched': (payload: { readonly matchId: string }) => void;
 }

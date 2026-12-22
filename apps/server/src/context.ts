@@ -3,6 +3,7 @@ import type { Notification, UserView } from '@chess/shared';
 import type { Config } from './config.js';
 import type { Database } from './db/client.js';
 import type { MatchManager } from './match/manager.js';
+import type { Matchmaker } from './matchmaking/queue.js';
 import type { Scheduler } from './match/scheduler.js';
 
 export interface RouteLimit {
@@ -35,6 +36,8 @@ export interface AppContext {
   readonly now: () => number;
   readonly scheduler: Scheduler;
   readonly matches: MatchManager;
+  /** Random-opponent queue (PLAN-M6 E-03). */
+  readonly matchmaker: Matchmaker;
   /** Disconnects every socket opened with this session (logout). */
   onLogout(sessionId: string): void;
   /** Tells the host waiting in a room that the match exists. */

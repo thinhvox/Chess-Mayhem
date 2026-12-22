@@ -58,3 +58,17 @@ export type Notification =
   | { readonly type: 'friend_request'; readonly from: SocialUser }
   | { readonly type: 'friend_accepted'; readonly by: SocialUser }
   | { readonly type: 'room_invite'; readonly from: SocialUser; readonly code: string };
+
+/**
+ * PLAN-M6 E-03 matchmaking. Distance between two players = |log2(1 + finished matches) diff| +
+ * 2 × |score rate diff|; the allowed distance grows with the waiting time.
+ */
+export const MATCHMAKING = {
+  baseThreshold: 0.5,
+  thresholdStep: 0.5,
+  stepMs: 10_000,
+  /** After this long anyone with the same choices is a match. */
+  anyoneAfterMs: 60_000,
+  /** How often the queue is checked again while people wait. */
+  tickMs: 2_000,
+} as const;

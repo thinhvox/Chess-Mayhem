@@ -79,7 +79,8 @@
     "ALREADY_FRIENDS": "Hai bạn đã là bạn bè.",
     "NOT_FRIENDS": "Người chơi này không có trong danh sách bạn bè.",
     "FRIEND_LIMIT": "Danh sách bạn bè đã đầy ({{max}} người).",
-    "FRIEND_REQUEST_LIMIT": "Bạn có quá nhiều lời mời kết bạn đang chờ ({{max}})."
+    "FRIEND_REQUEST_LIMIT": "Bạn có quá nhiều lời mời kết bạn đang chờ ({{max}}).",
+    "ALREADY_IN_MATCH": "Bạn đang có một trận với người chưa kết thúc."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",

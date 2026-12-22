@@ -16,6 +16,8 @@ import type { Database } from './db/client.js';
 import { registerCsrf } from './http/csrf.js';
 import { HttpError } from './http/errors.js';
 import { MatchManager } from './match/manager.js';
+import { Matchmaker } from './matchmaking/queue.js';
+import { createQueueMatch } from './matchmaking/service.js';
 import { realScheduler, type Scheduler } from './match/scheduler.js';
 import { startHeartbeat, writeHeartbeat } from './match/heartbeat.js';
 import {
@@ -77,12 +79,19 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       realtime.io?.to(socketId).emit('match:control-lost', { matchId }),
     ai,
   });
+  const matchmaker = new Matchmaker({
+    scheduler,
+    createMatch: (a, b) => createQueueMatch(ctx, a, b),
+    matched: (socketId, matchId) => realtime.io?.to(socketId).emit('queue:matched', { matchId }),
+    onError: (err) => app.log.error({ err }, 'matchmaking failed'),
+  });
   const ctx: AppContext = {
     config,
     database,
     now: () => scheduler.now(),
     scheduler,
     matches,
+    matchmaker,
     onLogout: (sessionId) => realtime.io?.in(sessionRoom(sessionId)).disconnectSockets(true),
     notifyRoomStarted: (code, matchId) =>
       realtime.io?.to(waitingRoom(code)).emit('room:started', { code, matchId }),
@@ -154,6 +163,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
   // Before the HTTP server closes (it waits for open connections): finish queued match work,
   // then close the WebSockets, so shutdown neither hangs nor writes to a closed database.
   app.addHook('preClose', async () => {
+    await matchmaker.close();
     await matches.shutdown();
     await ai.close();
     io.disconnectSockets(true);

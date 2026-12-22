@@ -79,7 +79,8 @@
     "ALREADY_FRIENDS": "You are already friends.",
     "NOT_FRIENDS": "This player is not on your friends list.",
     "FRIEND_LIMIT": "The friends list is full ({{max}} friends).",
-    "FRIEND_REQUEST_LIMIT": "You have too many pending friend requests ({{max}})."
+    "FRIEND_REQUEST_LIMIT": "You have too many pending friend requests ({{max}}).",
+    "ALREADY_IN_MATCH": "You already have an unfinished match against a person."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",

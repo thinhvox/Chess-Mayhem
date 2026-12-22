@@ -35,6 +35,7 @@ export const API_ERROR_CODES = [
   'NOT_FRIENDS',
   'FRIEND_LIMIT',
   'FRIEND_REQUEST_LIMIT',
+  'ALREADY_IN_MATCH',
 ] as const;
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

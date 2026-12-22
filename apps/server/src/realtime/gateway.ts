@@ -6,6 +6,8 @@ import {
   drawRespondPayloadSchema,
   joinPayloadSchema,
   movePayloadSchema,
+  emptyPayloadSchema,
+  queueJoinPayloadSchema,
   recoveryChoicePayloadSchema,
   roomWatchPayloadSchema,
   simplePayloadSchema,
@@ -18,6 +20,8 @@ import {
 import { SESSION_COOKIE, findSessionUser } from '../auth/sessions.js';
 import type { AppContext, SessionUser } from '../context.js';
 import type { PlayerCommand } from '../match/actor.js';
+import { HttpError } from '../http/errors.js';
+import { queueEntry } from '../matchmaking/service.js';
 import { roomForHost } from '../rooms/routes.js';
 
 interface SocketData {
@@ -177,7 +181,23 @@ export function createRealtime(app: FastifyInstance, ctx: AppContext): IoServer 
       command(p.matchId, p.clientActionId, { type: 'recovery_choice', continue: p.continue }),
     );
 
+    // PLAN-M6 E-03: the queue entry belongs to this socket.
+    on('queue:join', queueJoinPayloadSchema, async (p) => {
+      try {
+        await ctx.matchmaker.join(await queueEntry(ctx, user, socket.id, p));
+      } catch (err) {
+        if (err instanceof HttpError) return fail(err.code);
+        throw err;
+      }
+      return { ok: true };
+    });
+    on('queue:leave', emptyPayloadSchema, async () => {
+      await ctx.matchmaker.leave(user.id);
+      return { ok: true };
+    });
+
     socket.on('disconnect', () => {
+      void ctx.matchmaker.leave(user.id, socket.id);
       for (const matchId of joined) {
         void ctx.matches.get(matchId).then((actor) => actor?.disconnect(socket.id));
       }
