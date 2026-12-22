@@ -24,7 +24,26 @@ Ngày đo: 2026-12-23 · Máy dev Windows 11, 11 worker thread · Script: `packa
 - Có luật thì lợi thế này **tăng rõ**. Giả thuyết chính: luật luôn có hiệu lực sau nước của Đen, nên **Trắng luôn là bên đi nước đầu tiên dưới luật mới** và khai thác được trước (chiến thuật mới, quân bị lộ). D-019 A (công bố trước 1 lượt) không đủ bù, ít nhất với AI hiện tại: search của AI chỉ dùng luật *đang* có hiệu lực, chưa tính trước luật *sắp* có hiệu lực, nên không tự phòng thủ trước.
 - Giới hạn: một mức AI (Medium); Hard chậm quá để đo hàng trăm ván trên máy dev. Cần đo lại sau khi đổi luật hoặc cải thiện AI.
 
-## Đề xuất (CHỜ CHỦ DỰ ÁN QUYẾT, chưa cài)
+## Đo lại sau D-021 (2026-12-23)
+Cùng cách đo, cùng AI Medium, cùng seed (có luật: 1–132; không luật: 1–88). Lệnh: `node --import tsx scripts/ai-match.ts 132 medium 1 laws <all|legacy> <off|c|cb>` trong `packages/engine` (`c` = bộ lọc G-05d, `cb` = G-05d + luân phiên G-05e). Máy dev, 11 worker; mỗi lượt 132 ván mất 8–11 phút.
+
+| Cấu hình | Bộ luật | Trắng thắng | Đen thắng | Hòa / dừng | **Điểm của Trắng** | KTC 95% | Nửa nước TB |
+|----------|---------|------------:|----------:|-----------:|-------------------:|--------:|------------:|
+| Không chỉnh (như lần đo đầu) | 10 luật L-001–L-010 | 104 | 24 | 4 | **80,3%** | ± 6,8 | 120 |
+| C (bộ lọc ăn quân) | 10 luật | 96 | 28 | 8 | **75,8%** | ± 7,3 | 129 |
+| **C + B (luân phiên)** | 10 luật | 62 | 64 | 6 | **49,2%** | ± 8,5 | 122 |
+| Không chỉnh | 50 luật | 107 | 22 | 3 | **82,2%** | ± 6,5 | 101 |
+| C | 50 luật | 99 | 29 | 4 | **76,5%** | ± 7,2 | 111 |
+| **C + B — cấu hình của trận mới trên server** | 50 luật | 63 | 67 | 2 | **48,5%** | ± 8,5 | 115 |
+| Không luật (đo lại) | — | 47 | 26 | 15 | **61,9%** | ± 10,1 | 162 |
+
+- Dòng "Không chỉnh, 10 luật" ra **đúng từng ván** như lần đo đầu (104/24/4): phép đo tái lập được, so sánh giữa các dòng là công bằng.
+- **C một mình chỉ giảm ~5 điểm** (80,3 → 75,8; 82,2 → 76,5): vẫn > 65%, nên theo D-021 bước 4 đã cài B.
+- **C + B đưa điểm của Trắng về ~49%** (cả 10 lẫn 50 luật), dưới ngưỡng 65% của D-021 → **dừng chỉnh**. Điều này khớp giả thuyết ban đầu: lợi thế chủ yếu đến từ việc Trắng *luôn* là bên đi đầu dưới luật mới.
+- Lưu ý: 48,5% thấp hơn mức của cờ không luật (61,9%) — tức là khi có luật, lợi thế đi trước vốn có của Trắng gần như bị triệt tiêu. Khác biệt so với 50% nằm trong sai số (± 8,5). Chỉ đo với một mức AI (Medium); người chơi thật có thể khác. Nên đo lại khi đổi luật hoặc AI.
+
+## Lịch sử: đề xuất trước D-021 (đã được chủ dự án quyết, xem D-021)
+
 Đổi luật chơi là quyết định của chủ dự án, nên chưa đổi gì; đã ghi vào STATUS "Câu hỏi mở" (Q-18). Các phương án lấy từ D-019:
 - **C kèm A (đề xuất chính, đúng như D-019 đã dự liệu "nếu số liệu M4 cho thấy vẫn lệch"):** mở rộng G-05c — không đưa ra vote luật cho Trắng (bên sẽ đi đầu dưới luật mới) một nước ăn quân mới có lợi, tính bằng trao đổi quân tĩnh. Giữ nhịp vote 5 lượt; giảm nhẹ đa dạng luật.
 - **B (luân phiên):** vote lẻ có hiệu lực sau nước của Đen, vote chẵn sau nước của Trắng. Chia đều lợi thế đi đầu trên cả ván, nhưng phá nhịp "đúng 5 lượt đầy đủ" (SPEC §12) — D-019 từng không khuyến nghị.

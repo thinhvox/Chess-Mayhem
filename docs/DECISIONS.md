@@ -197,7 +197,7 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
 
 ### D-021: Cân bằng Trắng/Đen — phương án C kèm A (trả lời Q-18)
 - Ngày: 2026-12-23
-- Trạng thái: **Đã duyệt** (chủ dự án). Chưa cài.
+- Trạng thái: **Đã duyệt** (chủ dự án). **Đã cài (2026-12-23): C ở engine 0.4.0, B ở engine 0.5.0.**
 - Bối cảnh: `docs/BALANCE.md` — điểm của Trắng 80,3% khi có luật, 61,9% khi không luật. D-019 A chưa đủ.
 - Quyết định:
   1. Giữ A (công bố trước 1 lượt). Thêm C: mở rộng G-05c, không đưa vào 4 lựa chọn vote những luật cho Trắng một nước ăn quân mới có lợi (tính bằng trao đổi quân tĩnh).
@@ -206,3 +206,4 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
   4. Nếu điểm của Trắng khi có luật vẫn > 65%: cài thêm B (luân phiên bên đi đầu dưới luật mới) rồi đo lại. Nếu sau B vẫn > 65%: dừng chỉnh, ghi số liệu vào STATUS "Câu hỏi mở", làm tiếp việc khác.
 - Thời điểm: ngay sau M6.2 (đủ 50 luật), trước M6.3, để chỉ phải cân bằng một lần trên bộ luật đầy đủ.
 - Tương thích: tăng `ENGINE_VERSION`; ván và replay cũ vẫn phải chạy đúng theo phiên bản cũ. Cập nhật G-05 trong LAWS.md.
+- **Kết quả (2026-12-23, số đo thật, AI Medium, seed 1–132, chi tiết `docs/BALANCE.md`):** chỉ C: Trắng 75,8% (10 luật cũ) / 76,5% (50 luật) — vẫn > 65% nên theo bước 4 đã cài B. C + B: **49,2% (10 luật) / 48,5% (50 luật)**, khoảng tin cậy 95% ± 8,5 — dưới ngưỡng 65%, dừng chỉnh. Cài đặt: G-05d (C) và G-05e (B) trong LAWS.md; bật bằng `law_config.balanceFilter` / `alternateFirstMover` cho trận mới, trận cũ không có cờ nên replay như cũ.
