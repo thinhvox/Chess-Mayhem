@@ -1,5 +1,24 @@
+import type { AnalysisLevel } from '@chess/engine';
 import {
   API_PREFIX,
+  type AdminUserView,
+  type AnalysisView,
+  type AppealView,
+  type AuditEntry,
+  type ChangelogBody,
+  type ChangelogEntry,
+  type FlaggedUser,
+  type LiveMatchView,
+  type ModPermission,
+  type ReportBody,
+  type ReportView,
+  type SanctionType,
+  type SanctionView,
+  type SpectateView,
+  type StaffView,
+  type StatusView,
+  type SystemConfig,
+  type SystemConfigPatch,
   type AccountSettings,
   type BlockView,
   type ChatMessage,
@@ -40,7 +59,7 @@ async function csrf(): Promise<string> {
   return csrfToken;
 }
 
-type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 
 async function send(method: Method, path: string, body?: unknown): Promise<unknown> {
   const headers: Record<string, string> = {};
@@ -241,4 +260,150 @@ export const api = {
   async unread(): Promise<UnreadCount[]> {
     return ((await send('GET', '/chat/unread')) as { unread: UnreadCount[] }).unread;
   },
+  // PLAN-M7: status, changelog, moderation, spectating, analysis, administration.
+  async status(): Promise<StatusView> {
+    return (await send('GET', '/status')) as StatusView;
+  },
+  async changelog(): Promise<ChangelogEntry[]> {
+    return ((await send('GET', '/changelog')) as { entries: ChangelogEntry[] }).entries;
+  },
+  async report(body: ReportBody): Promise<void> {
+    await send('POST', '/reports', body);
+  },
+  async myRestrictions(): Promise<SanctionView[]> {
+    return ((await send('GET', '/me/restrictions')) as { sanctions: SanctionView[] }).sanctions;
+  },
+  async appeal(sanctionId: string, text: string): Promise<AppealView> {
+    return ((await send('POST', '/appeals', { sanctionId, text })) as { appeal: AppealView })
+      .appeal;
+  },
+  async liveMatches(): Promise<LiveMatchView[]> {
+    return ((await send('GET', '/spectate')) as { matches: LiveMatchView[] }).matches;
+  },
+  async spectate(id: string): Promise<SpectateView> {
+    return (await send('GET', `/spectate/${encodeURIComponent(id)}`)) as SpectateView;
+  },
+  async stopSpectating(): Promise<void> {
+    await send('DELETE', '/spectate');
+  },
+  async analyses(matchId: string): Promise<AnalysisView[]> {
+    return (
+      (await send('GET', `/matches/${encodeURIComponent(matchId)}/analysis`)) as {
+        analyses: AnalysisView[];
+      }
+    ).analyses;
+  },
+  async requestAnalysis(matchId: string, level: Exclude<AnalysisLevel, 'basic'>): Promise<void> {
+    await send('POST', `/matches/${encodeURIComponent(matchId)}/analysis`, { level });
+  },
+  async cancelAnalysis(matchId: string, level: Exclude<AnalysisLevel, 'basic'>): Promise<void> {
+    await send('POST', `/matches/${encodeURIComponent(matchId)}/analysis/${level}/cancel`);
+  },
+  async deleteAnalysis(matchId: string, level: Exclude<AnalysisLevel, 'basic'>): Promise<void> {
+    await send('DELETE', `/matches/${encodeURIComponent(matchId)}/analysis/${level}`);
+  },
+  admin: {
+    async settings(): Promise<SystemConfig> {
+      return ((await send('GET', '/admin/settings')) as { settings: SystemConfig }).settings;
+    },
+    async updateSettings(patch: SystemConfigPatch): Promise<SystemConfig> {
+      return ((await send('PATCH', '/admin/settings', patch)) as { settings: SystemConfig })
+        .settings;
+    },
+    async laws(): Promise<{ id: string; rarity: string; enabled: boolean }[]> {
+      return (
+        (await send('GET', '/admin/laws')) as {
+          laws: { id: string; rarity: string; enabled: boolean }[];
+        }
+      ).laws;
+    },
+    async setLaw(id: string, enabled: boolean): Promise<void> {
+      await send('PATCH', `/admin/laws/${encodeURIComponent(id)}`, { enabled });
+    },
+    async addChangelog(body: ChangelogBody): Promise<void> {
+      await send('POST', '/admin/changelog', body);
+    },
+    async deleteChangelog(id: string): Promise<void> {
+      await send('DELETE', `/admin/changelog/${encodeURIComponent(id)}`);
+    },
+    async users(q: string): Promise<AdminUserView[]> {
+      return (
+        (await send('GET', `/admin/users?q=${encodeURIComponent(q)}`)) as { users: AdminUserView[] }
+      ).users;
+    },
+    async staff(): Promise<StaffView[]> {
+      return ((await send('GET', '/admin/staff')) as { staff: StaffView[] }).staff;
+    },
+    async setStaff(
+      username: string,
+      role: 'player' | 'moderator',
+      permissions: ModPermission[],
+    ): Promise<void> {
+      await send('PUT', `/admin/staff/${encodeURIComponent(username)}`, { role, permissions });
+    },
+    async audit(page: number): Promise<AuditEntry[]> {
+      return ((await send('GET', `/admin/audit?page=${page}`)) as { entries: AuditEntry[] })
+        .entries;
+    },
+    async reports(): Promise<ReportView[]> {
+      return ((await send('GET', '/admin/reports')) as { reports: ReportView[] }).reports;
+    },
+    async flagged(): Promise<FlaggedUser[]> {
+      return ((await send('GET', '/admin/reports/flagged')) as { flagged: FlaggedUser[] }).flagged;
+    },
+    async resolveReport(id: string, status: 'resolved' | 'dismissed', note: string): Promise<void> {
+      await send('POST', `/admin/reports/${encodeURIComponent(id)}/resolve`, {
+        status,
+        ...(note && { note }),
+      });
+    },
+    async evidence(id: string): Promise<EvidenceMessage[]> {
+      return (
+        (await send('GET', `/admin/reports/${encodeURIComponent(id)}/messages`)) as {
+          messages: EvidenceMessage[];
+        }
+      ).messages;
+    },
+    async removeMessage(id: string): Promise<void> {
+      await send('DELETE', `/admin/messages/${encodeURIComponent(id)}`);
+    },
+    async sanctions(username: string): Promise<SanctionView[]> {
+      return (
+        (await send('GET', `/admin/users/${encodeURIComponent(username)}/sanctions`)) as {
+          sanctions: SanctionView[];
+        }
+      ).sanctions;
+    },
+    async sanction(body: {
+      username: string;
+      type: SanctionType;
+      reason: string;
+      hours?: number;
+    }): Promise<void> {
+      await send('POST', '/admin/sanctions', body);
+    },
+    async liftSanction(id: string, reason: string): Promise<void> {
+      await send('POST', `/admin/sanctions/${encodeURIComponent(id)}/lift`, { reason });
+    },
+    async appeals(): Promise<AppealView[]> {
+      return ((await send('GET', '/admin/appeals')) as { appeals: AppealView[] }).appeals;
+    },
+    async decideAppeal(id: string, accept: boolean, note: string): Promise<void> {
+      await send('POST', `/admin/appeals/${encodeURIComponent(id)}/decide`, {
+        accept,
+        ...(note && { note }),
+      });
+    },
+  },
 };
+
+/** A message shown to staff as evidence for a report (removed and recalled text included). */
+export interface EvidenceMessage {
+  readonly id: string;
+  readonly from: string;
+  readonly matchId: string | null;
+  readonly text: string;
+  readonly createdAt: string;
+  readonly recalled: boolean;
+  readonly removed: boolean;
+}

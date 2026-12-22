@@ -13,6 +13,11 @@ export type Route =
   | { readonly name: 'room'; readonly code: string }
   | { readonly name: 'join'; readonly code: string }
   | { readonly name: 'match'; readonly id: string }
+  | { readonly name: 'admin' }
+  | { readonly name: 'watch' }
+  | { readonly name: 'watchMatch'; readonly id: string }
+  | { readonly name: 'changelog' }
+  | { readonly name: 'help' }
   | { readonly name: 'notFound' };
 
 /**
@@ -28,6 +33,10 @@ export function parseRoute(hash: string): Route {
   if (head === 'recover' && !arg) return { name: 'recover' };
   if (head === 'settings' && !arg) return { name: 'settings' };
   if (head === 'friends' && !arg) return { name: 'friends' };
+  if (head === 'admin' && !arg) return { name: 'admin' };
+  if (head === 'changelog' && !arg) return { name: 'changelog' };
+  if (head === 'help' && !arg) return { name: 'help' };
+  if (head === 'watch') return arg ? { name: 'watchMatch', id: arg } : { name: 'watch' };
   if (head === 'chat' && arg) return { name: 'chat', username: arg };
   if (head === 'profile' && arg) return { name: 'profile', username: arg };
   if (head === 'replay' && arg) return { name: 'replay', id: arg };
@@ -47,7 +56,13 @@ export function hrefOf(route: Route): string {
     case 'recover':
     case 'settings':
     case 'friends':
+    case 'admin':
+    case 'watch':
+    case 'changelog':
+    case 'help':
       return `#/${route.name}`;
+    case 'watchMatch':
+      return `#/watch/${encodeURIComponent(route.id)}`;
     case 'chat':
       return `#/chat/${encodeURIComponent(route.username)}`;
     case 'profile':

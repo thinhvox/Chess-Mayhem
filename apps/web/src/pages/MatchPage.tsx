@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Board } from '../components/Board.js';
 import { Controls } from '../components/Controls.js';
+import { ReportButton } from '../components/ReportButton.js';
 import { ChatBox } from '../components/ChatBox.js';
 import { LawsPanel } from '../components/LawsPanel.js';
 import { MoveList } from '../components/MoveList.js';
@@ -236,6 +237,9 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
           {/* PLAN-M6 E-06: chat between the two players (not with a computer opponent). */}
           {myColor && state.players[other(myColor)].bot === null && (
             <ChatBox target={{ matchId: id }} me={user.username} />
+          )}
+          {myColor && state.players[other(myColor)].bot === null && (
+            <ReportButton username={state.players[other(myColor)].username} matchId={id} />
           )}
         </aside>
       </div>

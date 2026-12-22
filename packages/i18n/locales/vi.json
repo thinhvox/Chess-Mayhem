@@ -368,7 +368,11 @@
       "signedInAs": "Đang đăng nhập: {{username}}",
       "profile": "Hồ sơ của tôi",
       "settings": "Cài đặt",
-      "friends": "Bạn bè"
+      "friends": "Bạn bè",
+      "watch": "Xem trận",
+      "admin": "Quản trị",
+      "help": "Trợ giúp",
+      "changelog": "Có gì mới"
     },
     "auth": {
       "loginTitle": "Đăng nhập",
@@ -725,11 +729,225 @@
       "openAnalysis": "Xem"
     },
     "analysis": {
+      "title": "Phân tích",
+      "basicPending": "Phân tích cơ bản sẽ chạy khi trận kết thúc.",
+      "status": {
+        "queued": "Đang chờ…",
+        "running": "Đang phân tích…",
+        "done": "Xong",
+        "failed": "Phân tích bị lỗi.",
+        "cancelled": "Đã huỷ"
+      },
+      "progress": "{{done}}/{{total}} nước",
+      "request": "Phân tích",
+      "again": "Phân tích lại",
+      "cancel": "Huỷ",
+      "delete": "Xoá",
+      "accuracy": "Độ chính xác — Trắng: {{white}}, Đen: {{black}}",
+      "label": {
+        "brilliant": "Xuất sắc",
+        "best": "Tốt nhất",
+        "excellent": "Rất tốt",
+        "good": "Tốt",
+        "inaccuracy": "Thiếu chính xác",
+        "mistake": "Sai lầm",
+        "blunder": "Sai lầm nghiêm trọng"
+      },
+      "explain": {
+        "brilliant": "Hi sinh chính xác: nước tốt nhất.",
+        "best": "Nước tốt nhất.",
+        "good": "Nước tốt; {{best}} nhỉnh hơn một chút.",
+        "inaccurate": "Mất khoảng {{pawns}} tốt; {{best}} tốt hơn.",
+        "hangs_piece": "Để mất quân (khoảng {{pawns}} tốt); {{best}} tốt hơn.",
+        "missed_win": "Bỏ lỡ đường thắng: {{best}}.",
+        "missed_mate": "Bỏ lỡ chiếu hết bắt buộc: {{best}}.",
+        "allows_mate": "Để đối thủ chiếu hết bắt buộc; cần đi {{best}}."
+      },
+      "lowConfidence": "(đang có luật đặc biệt: kém chắc chắn hơn)",
       "level": {
         "basic": "Cơ bản",
         "advanced": "Nâng cao",
         "deep": "Chuyên sâu"
       }
+    },
+    "report": {
+      "open": "Báo cáo",
+      "reason": "Lý do",
+      "note": "Chi tiết (không bắt buộc)",
+      "submit": "Gửi báo cáo",
+      "cancel": "Huỷ",
+      "sent": "Đã gửi báo cáo. Cảm ơn bạn.",
+      "reasons": {
+        "cheating": "Gian lận",
+        "abuse": "Lăng mạ, quấy rối",
+        "spam": "Spam",
+        "inappropriate_name": "Tên không phù hợp",
+        "other": "Khác"
+      }
+    },
+    "maintenance": {
+      "normal": "Bảo trì: tạm thời không tạo được trận mới; các trận đang chơi vẫn tiếp tục.",
+      "full": "Bảo trì: trang tạm đóng."
+    },
+    "restricted": {
+      "title": "Tài khoản của bạn đang bị hạn chế",
+      "intro": "Bạn có thể đọc các quyết định bên dưới và kháng nghị mỗi quyết định một lần, trước hạn."
+    },
+    "sanction": {
+      "type": {
+        "warning": "Cảnh cáo",
+        "chat_mute": "Cấm chat",
+        "suspension": "Tạm khoá",
+        "ban": "Khoá vĩnh viễn"
+      },
+      "reason": "Lý do: {{reason}}",
+      "until": "Đến {{date}}.",
+      "forever": "Không thời hạn.",
+      "lifted": "Đã gỡ."
+    },
+    "appeal": {
+      "status": {
+        "open": "Kháng nghị của bạn đang chờ quyết định.",
+        "accepted": "Kháng nghị của bạn được chấp nhận.",
+        "rejected": "Kháng nghị của bạn bị bác."
+      },
+      "label": "Kháng nghị (đến {{date}})",
+      "send": "Gửi kháng nghị"
+    },
+    "changelog": {
+      "title": "Có gì mới",
+      "versions": "Ứng dụng {{app}} · bộ luật cờ {{engine}}",
+      "empty": "Chưa có mục nào."
+    },
+    "help": {
+      "title": "Trợ giúp",
+      "play": {
+        "title": "Cách chơi",
+        "body": "Tạo phòng riêng và gửi link mời, tìm đối thủ ngẫu nhiên ở sảnh, hoặc đấu với máy (Dễ, Trung bình, Khó). Server kiểm tra mọi nước đi và chạy đồng hồ."
+      },
+      "laws": {
+        "title": "Luật đặc biệt",
+        "body": "Trận có luật đặc biệt sẽ vote sau mỗi 5 nước của mỗi bên. Luật được chọn thay đổi luật chơi trong vài lượt; tối đa 4 luật cùng lúc. Mỗi luật có mô tả trong bảng luật."
+      },
+      "vote": {
+        "title": "Vote",
+        "body": "Hai người chọn 1 trong 4 luật được đưa ra trước hạn. Nếu chọn khác nhau hoặc có người không chọn, server quyết định công bằng và báo kết quả cho cả hai."
+      },
+      "clock": {
+        "title": "Đồng hồ và mất kết nối",
+        "body": "Đồng hồ của bạn chỉ chạy khi tới lượt bạn. Mất mạng thì trang tự kết nối lại; vắng mặt quá lâu có thể thua vì hết giờ."
+      },
+      "social": {
+        "title": "Bạn bè và chat",
+        "body": "Kết bạn từ trang cá nhân, mời bạn vào phòng và nhắn tin. Chặn một người thì hai bên không thấy nhau nữa."
+      },
+      "watch": {
+        "title": "Xem trận",
+        "body": "Bạn xem được các trận đang diễn ra ở chế độ công khai hoặc do bạn bè chơi. Người xem thấy ván cờ trễ một chút và không chat được."
+      },
+      "analysis": {
+        "title": "Phân tích sau trận",
+        "body": "Khi trận kết thúc, phân tích cơ bản từng nước tự chạy. Bạn có thể yêu cầu phân tích sâu hơn ở trang xem lại. Nước đi khi có luật đặc biệt được đánh dấu là kém chắc chắn hơn."
+      },
+      "safety": {
+        "title": "Báo cáo và an toàn",
+        "body": "Báo cáo người chơi từ trang cá nhân hoặc trong trận. Kiểm duyệt viên xem xét báo cáo; không có hình phạt tự động. Bạn có thể kháng nghị quyết định về tài khoản của mình."
+      }
+    },
+    "watch": {
+      "title": "Trận đang diễn ra",
+      "none": "Hiện chưa có trận nào để xem.",
+      "vs": "{{white}} – {{black}}",
+      "laws": "luật đặc biệt",
+      "viewers": "{{count}} người xem",
+      "delay": "Trễ {{seconds}} giây",
+      "status": {
+        "finished": "Trận đã kết thúc",
+        "cancelled": "Trận đã huỷ"
+      },
+      "voting": "Đang vote: {{laws}}"
+    },
+    "admin": {
+      "title": "Quản trị",
+      "tabs": {
+        "reports": "Báo cáo",
+        "sanctions": "Hình phạt",
+        "appeals": "Kháng nghị",
+        "settings": "Cấu hình",
+        "laws": "Luật",
+        "staff": "Nhân sự",
+        "changelog": "Changelog",
+        "audit": "Nhật ký"
+      },
+      "flagged": "Cần xem xét",
+      "nothing": "Không có gì.",
+      "openReports": "{{count}} báo cáo đang mở",
+      "openReportsTitle": "Báo cáo đang mở",
+      "by": "bởi {{username}}",
+      "note": "Ghi chú",
+      "resolve": "Đã xử lý",
+      "dismiss": "Bỏ qua",
+      "evidence": "Tin nhắn",
+      "noMessages": "Hai người không có tin nhắn nào.",
+      "removed": "(đã xoá)",
+      "removeMessage": "Xoá tin nhắn",
+      "username": "Tên người dùng",
+      "lookUp": "Tra cứu",
+      "active": "đang hiệu lực",
+      "lift": "Gỡ",
+      "give": "Áp dụng hình phạt",
+      "type": "Loại",
+      "hours": "Thời hạn (giờ)",
+      "reason": "Lý do",
+      "apply": "Áp dụng",
+      "accept": "Chấp nhận",
+      "reject": "Bác",
+      "maintenance": "Bảo trì",
+      "maintenanceMode": {
+        "off": "Tắt",
+        "normal": "Không tạo trận mới",
+        "full": "Đóng (chỉ Admin)"
+      },
+      "notice": "Thông báo cho mọi người",
+      "settingsLabels": {
+        "reportThreshold": "Số báo cáo mở để vào \"cần xem xét\"",
+        "spectatorDelaySec": "Độ trễ người xem (giây)",
+        "maxSpectators": "Số người xem mỗi trận",
+        "directChatRetentionDays": "Giữ tin nhắn riêng (ngày, 0 = mãi mãi)",
+        "matchChatRetentionDays": "Giữ chat trận (ngày, 0 = mãi mãi)",
+        "analysisRetentionDays": "Giữ phân tích (ngày, 0 = mãi mãi)"
+      },
+      "save": "Lưu",
+      "lawsHint": "Luật bị tắt không được đưa ra ở trận mới; trận đang chơi giữ nguyên. Phải bật ít nhất 4 luật.",
+      "role": {
+        "player": "Người chơi",
+        "moderator": "Kiểm duyệt viên",
+        "admin": "Admin"
+      },
+      "perm": {
+        "reports": "báo cáo",
+        "chat": "chat",
+        "restrict": "tạm khoá",
+        "rooms": "phòng"
+      },
+      "demote": "Về người chơi",
+      "makeModerator": "Đặt làm kiểm duyệt viên",
+      "changelogFields": {
+        "version": "Phiên bản",
+        "titleVi": "Tiêu đề (tiếng Việt)",
+        "titleEn": "Tiêu đề (tiếng Anh)",
+        "bodyVi": "Nội dung (tiếng Việt)",
+        "bodyEn": "Nội dung (tiếng Anh)"
+      },
+      "add": "Thêm",
+      "delete": "Xoá",
+      "when": "Lúc",
+      "actor": "Ai",
+      "action": "Hành động",
+      "target": "Đối tượng",
+      "system": "hệ thống",
+      "prev": "Trước",
+      "next": "Sau"
     }
   }
 }

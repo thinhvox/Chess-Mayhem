@@ -639,3 +639,59 @@ button.as-link {
   align-items: center;
   flex-wrap: wrap;
 }
+
+/* PLAN-M7: maintenance banner, footer, moderation, spectating, analysis, admin. */
+.banner {
+  background: #fff3cd;
+  color: #5c4400;
+  border-bottom: 1px solid #e0c97a;
+  padding: 0.5rem 1rem;
+  text-align: center;
+}
+.app-footer {
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.pre-line {
+  white-space: pre-line;
+}
+.report-form,
+.sanction,
+.report {
+  border-top: 1px solid #ddd;
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+}
+.report-form label,
+.sanction label,
+.admin form label {
+  display: block;
+  margin: 0.25rem 0;
+}
+.admin [role='tablist'] button[aria-selected='true'],
+.analysis [role='tablist'] button[aria-selected='true'] {
+  font-weight: bold;
+  text-decoration: underline;
+}
+.analysis-moves {
+  max-height: 20rem;
+  overflow: auto;
+  padding-left: 2rem;
+}
+.analysis-moves .label-blunder strong,
+.analysis-moves .label-mistake strong {
+  color: var(--danger);
+}
+.analysis-moves .label-brilliant strong,
+.analysis-moves .label-best strong {
+  color: var(--accent);
+}
+.live-list li {
+  margin: 0.3rem 0;
+}
+.law-toggles {
+  columns: 2;
+  list-style: none;
+  padding: 0;
+}

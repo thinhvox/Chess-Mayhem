@@ -368,7 +368,11 @@
       "signedInAs": "Signed in as {{username}}",
       "profile": "My profile",
       "settings": "Settings",
-      "friends": "Friends"
+      "friends": "Friends",
+      "watch": "Watch",
+      "admin": "Admin",
+      "help": "Help",
+      "changelog": "What's new"
     },
     "auth": {
       "loginTitle": "Log in",
@@ -725,11 +729,225 @@
       "openAnalysis": "Open"
     },
     "analysis": {
+      "title": "Analysis",
+      "basicPending": "The basic analysis starts when the match ends.",
+      "status": {
+        "queued": "Waiting…",
+        "running": "Analysing…",
+        "done": "Done",
+        "failed": "The analysis failed.",
+        "cancelled": "Cancelled"
+      },
+      "progress": "{{done}}/{{total}} moves",
+      "request": "Analyse",
+      "again": "Analyse again",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "accuracy": "Accuracy — White: {{white}}, Black: {{black}}",
+      "label": {
+        "brilliant": "Brilliant",
+        "best": "Best",
+        "excellent": "Excellent",
+        "good": "Good",
+        "inaccuracy": "Inaccuracy",
+        "mistake": "Mistake",
+        "blunder": "Blunder"
+      },
+      "explain": {
+        "brilliant": "A sound sacrifice: the best move.",
+        "best": "The best move.",
+        "good": "A good move; {{best}} was a little better.",
+        "inaccurate": "Loses about {{pawns}} pawns; {{best}} was better.",
+        "hangs_piece": "Leaves material to be taken (about {{pawns}} pawns); {{best}} was better.",
+        "missed_win": "Misses a winning continuation: {{best}}.",
+        "missed_mate": "Misses a forced mate: {{best}}.",
+        "allows_mate": "Allows a forced mate; {{best}} was needed."
+      },
+      "lowConfidence": "(a special law was in force: less certain)",
       "level": {
         "basic": "Basic",
         "advanced": "Advanced",
         "deep": "Deep"
       }
+    },
+    "report": {
+      "open": "Report",
+      "reason": "Reason",
+      "note": "Details (optional)",
+      "submit": "Send report",
+      "cancel": "Cancel",
+      "sent": "Report sent. Thank you.",
+      "reasons": {
+        "cheating": "Cheating",
+        "abuse": "Abuse or harassment",
+        "spam": "Spam",
+        "inappropriate_name": "Inappropriate name",
+        "other": "Other"
+      }
+    },
+    "maintenance": {
+      "normal": "Maintenance: new matches cannot start for now; matches in progress continue.",
+      "full": "Maintenance: the site is closed for now."
+    },
+    "restricted": {
+      "title": "Your account is restricted",
+      "intro": "You can read the decisions below and appeal each one once, before its deadline."
+    },
+    "sanction": {
+      "type": {
+        "warning": "Warning",
+        "chat_mute": "Chat restriction",
+        "suspension": "Suspension",
+        "ban": "Permanent ban"
+      },
+      "reason": "Reason: {{reason}}",
+      "until": "Until {{date}}.",
+      "forever": "No end date.",
+      "lifted": "Lifted."
+    },
+    "appeal": {
+      "status": {
+        "open": "Your appeal is waiting for a decision.",
+        "accepted": "Your appeal was accepted.",
+        "rejected": "Your appeal was rejected."
+      },
+      "label": "Appeal (until {{date}})",
+      "send": "Send appeal"
+    },
+    "changelog": {
+      "title": "What's new",
+      "versions": "App {{app}} · rules engine {{engine}}",
+      "empty": "No entries yet."
+    },
+    "help": {
+      "title": "Help",
+      "play": {
+        "title": "Playing",
+        "body": "Create a private room and send the invitation link, play a random opponent from the lobby, or play the computer (Easy, Medium, Hard). The server checks every move and runs the clocks."
+      },
+      "laws": {
+        "title": "Special laws",
+        "body": "Matches with special laws hold a vote after every 5 moves of each side. A chosen law changes the rules for a few rounds; at most 4 laws are in force at once. Each law is described in the laws panel."
+      },
+      "vote": {
+        "title": "Voting",
+        "body": "Both players pick one of the 4 offered laws before the deadline. If the votes differ or someone does not vote, the server decides fairly and announces the result to both."
+      },
+      "clock": {
+        "title": "Clock and disconnections",
+        "body": "Your clock runs only on your turn. If you lose the connection, the page reconnects by itself; if you stay away too long you may lose on time."
+      },
+      "social": {
+        "title": "Friends and chat",
+        "body": "Add friends from their profile, invite them to your rooms and chat with them. Blocking someone hides you from each other."
+      },
+      "watch": {
+        "title": "Watching matches",
+        "body": "You can watch matches in progress that are public or played by your friends. Viewers see the game a little late and cannot chat."
+      },
+      "analysis": {
+        "title": "Analysis after a match",
+        "body": "When a match ends, a basic analysis of every move starts by itself. You can ask for a deeper one from the replay page. Moves played under special laws are marked as less certain."
+      },
+      "safety": {
+        "title": "Reports and safety",
+        "body": "Report a player from their profile or during a match. Moderators review reports; nothing is punished automatically. You can appeal a decision about your account."
+      }
+    },
+    "watch": {
+      "title": "Matches in progress",
+      "none": "No match to watch right now.",
+      "vs": "{{white}} vs {{black}}",
+      "laws": "special laws",
+      "viewers": "{{count}} watching",
+      "delay": "Shown {{seconds}} s late",
+      "status": {
+        "finished": "Match over",
+        "cancelled": "Match cancelled"
+      },
+      "voting": "Vote in progress: {{laws}}"
+    },
+    "admin": {
+      "title": "Administration",
+      "tabs": {
+        "reports": "Reports",
+        "sanctions": "Sanctions",
+        "appeals": "Appeals",
+        "settings": "Settings",
+        "laws": "Laws",
+        "staff": "Staff",
+        "changelog": "Changelog",
+        "audit": "Audit log"
+      },
+      "flagged": "Needs review",
+      "nothing": "Nothing here.",
+      "openReports": "{{count}} open reports",
+      "openReportsTitle": "Open reports",
+      "by": "by {{username}}",
+      "note": "Note",
+      "resolve": "Resolve",
+      "dismiss": "Dismiss",
+      "evidence": "Messages",
+      "noMessages": "No messages between them.",
+      "removed": "(removed)",
+      "removeMessage": "Remove message",
+      "username": "Username",
+      "lookUp": "Look up",
+      "active": "in force",
+      "lift": "Lift",
+      "give": "Give a sanction",
+      "type": "Type",
+      "hours": "Duration (hours)",
+      "reason": "Reason",
+      "apply": "Apply",
+      "accept": "Accept",
+      "reject": "Reject",
+      "maintenance": "Maintenance",
+      "maintenanceMode": {
+        "off": "Off",
+        "normal": "No new matches",
+        "full": "Closed (Admins only)"
+      },
+      "notice": "Notice shown to everyone",
+      "settingsLabels": {
+        "reportThreshold": "Open reports before \"needs review\"",
+        "spectatorDelaySec": "Viewer delay (seconds)",
+        "maxSpectators": "Viewers per match",
+        "directChatRetentionDays": "Keep direct messages (days, 0 = forever)",
+        "matchChatRetentionDays": "Keep match chat (days, 0 = forever)",
+        "analysisRetentionDays": "Keep analyses (days, 0 = forever)"
+      },
+      "save": "Save",
+      "lawsHint": "Disabled laws are not offered in new matches; matches in progress keep theirs. At least 4 stay enabled.",
+      "role": {
+        "player": "Player",
+        "moderator": "Moderator",
+        "admin": "Admin"
+      },
+      "perm": {
+        "reports": "reports",
+        "chat": "chat",
+        "restrict": "suspensions",
+        "rooms": "rooms"
+      },
+      "demote": "Make player",
+      "makeModerator": "Make moderator",
+      "changelogFields": {
+        "version": "Version",
+        "titleVi": "Title (Vietnamese)",
+        "titleEn": "Title (English)",
+        "bodyVi": "Text (Vietnamese)",
+        "bodyEn": "Text (English)"
+      },
+      "add": "Add",
+      "delete": "Delete",
+      "when": "When",
+      "actor": "Who",
+      "action": "Action",
+      "target": "Target",
+      "system": "system",
+      "prev": "Previous",
+      "next": "Next"
     }
   }
 }

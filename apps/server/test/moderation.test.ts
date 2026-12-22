@@ -10,7 +10,7 @@ import type {
   SanctionView,
 } from '@chess/shared';
 import { auditLog, users } from '../src/db/schema.js';
-import { ORIGIN, createTestApp, type TestApp } from './helpers/app.js';
+import { Client, ORIGIN, createTestApp, type TestApp } from './helpers/app.js';
 import { Player, listen, openSocket } from './helpers/socket.js';
 
 // PLAN-M7 M7.2: reports, sanctions, restricted accounts, appeals, message removal (real Postgres).
@@ -228,6 +228,10 @@ describe('sanctions (F-04)', () => {
     expect(await openSocket(url, { origin: ORIGIN, cookie: `sid=${sid}` })).toEqual({
       error: 'ACCOUNT_RESTRICTED',
     });
+    // Logging in again still works and says so (the web then shows only the notice).
+    const again = new Client(t.app);
+    const login = await again.post('/auth/login', { username: p.name, password: 'correct horse' });
+    expect(login.body).toMatchObject({ user: { username: p.name, restricted: true } });
     const notice = (await p.http.get('/me/restrictions')).body as { sanctions: SanctionView[] };
     expect(notice.sanctions).toHaveLength(1);
     expect(notice.sanctions[0]).toMatchObject({

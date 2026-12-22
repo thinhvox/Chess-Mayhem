@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { GLYPHS } from '../board/fen.js';
+import { AnalysisPanel } from '../components/AnalysisPanel.js';
 import { Board } from '../components/Board.js';
 import { LawsPanel } from '../components/LawsPanel.js';
 import { errorText } from '../errors.js';
@@ -92,6 +93,9 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
     row[m.color] = m.ply;
   }
   const s = replay.stats;
+  const isPlayer =
+    user !== null &&
+    [replay.white, replay.black].some((p) => !p.bot && p.username === user.username);
 
   return (
     <div className="replay" onKeyDown={onKey}>
@@ -244,6 +248,9 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
               )}
             </dl>
           </section>
+          {isPlayer && replay.status === 'finished' && (
+            <AnalysisPanel matchId={replay.id} me={user!.username} onPly={go} />
+          )}
         </aside>
       </div>
     </div>

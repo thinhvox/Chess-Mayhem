@@ -134,7 +134,14 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
     if (!found || !ok) throw new HttpError(401, 'INVALID_CREDENTIALS');
     ctx.checkMaintenanceLogin(found.role);
 
-    const user = { id: found.id, username: found.username, role: found.role };
+    // A suspended or banned player still logs in, to read the notice and appeal (PLAN-M7 F-04).
+    const restricted = await isLocked(db, found.id, ctx.now());
+    const user = {
+      id: found.id,
+      username: found.username,
+      role: found.role,
+      ...(restricted && { restricted }),
+    };
     await startSession(req, reply, user);
     return { user };
   });

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiFailure, api } from '../api.js';
 import { Avatar } from '../components/Avatar.js';
 import { RelationActions } from '../components/RelationActions.js';
+import { ReportButton } from '../components/ReportButton.js';
 import { errorText } from '../errors.js';
 import { playerName } from '../match/names.js';
 import { hrefOf } from '../router.js';
@@ -80,6 +81,7 @@ export function ProfilePage({ username }: { readonly username: string }) {
               api.profile(username).then(setProfile, (err) => setError(errorText(t, err)))
             }
           />
+          {profile.relation !== 'self' && <ReportButton username={profile.username} />}
         </div>
       </header>
       <section className="card records">

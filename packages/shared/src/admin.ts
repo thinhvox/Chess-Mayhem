@@ -83,6 +83,7 @@ export const changelogBodySchema = z.strictObject({
   title: localized(200),
   body: localized(5_000),
 });
+export type ChangelogBody = z.infer<typeof changelogBodySchema>;
 
 export interface StaffView {
   readonly username: string;
