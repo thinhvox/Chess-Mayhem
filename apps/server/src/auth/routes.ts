@@ -1,11 +1,17 @@
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { loginBodySchema, registerBodySchema, type UserView } from '@chess/shared';
-import { loginAttempts, users } from '../db/schema.js';
+import {
+  loginBodySchema,
+  recoverBodySchema,
+  registerBodySchema,
+  type UserView,
+} from '@chess/shared';
+import { loginAttempts, sessions, users } from '../db/schema.js';
 import { HttpError } from '../http/errors.js';
 import { hashIp } from '../http/ip.js';
 import type { AppContext } from '../context.js';
 import { burnVerifyTime, hashPassword, verifyPassword } from './password.js';
+import { consumeRecoveryCode, issueRecoveryCodes } from './recovery.js';
 import { SESSION_COOKIE, SESSION_TTL_MS, createSession, revokeSession } from './sessions.js';
 
 /** Login lockout (ARCHITECTURE §8): failures within the window, per username and per IP. */
@@ -51,14 +57,13 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
       throw err;
     }
     await startSession(req, reply, user);
-    return reply.status(201).send({ user });
+    // Q-13: shown once; only their hashes are stored.
+    const recoveryCodes = await issueRecoveryCodes(db, user.id, now());
+    return reply.status(201).send({ user, recoveryCodes });
   });
 
-  app.post('/auth/login', { config: { rateLimit: ctx.limits.login } }, async (req, reply) => {
-    const body = loginBodySchema.parse(req.body);
-    const name = body.username.toLowerCase();
-    const ipHash = hashIp(req.ip, ctx.config.ipHashSalt);
-    const t = now();
+  /** Brute-force guards shared by login and recovery (ARCHITECTURE §8). Throws when locked. */
+  const checkLockout = async (name: string, ipHash: string, t: Date): Promise<void> => {
     const since = new Date(t.getTime() - LOCK_WINDOW_MS);
 
     // Per-IP brute force guard (many usernames from one address).
@@ -90,7 +95,10 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
       const minutes = Math.max(1, Math.ceil((oldest + LOCK_WINDOW_MS - t.getTime()) / 60_000));
       throw new HttpError(429, 'ACCOUNT_LOCKED', { minutes });
     }
+  };
 
+  /** An active person's account by username (computer accounts never log in). */
+  const findAccount = async (name: string) => {
     const [found] = await db
       .select({ id: users.id, username: users.username, passwordHash: users.passwordHash })
       .from(users)
@@ -102,12 +110,47 @@ export function registerAuthRoutes(app: FastifyInstance, ctx: AppContext): void 
         ),
       )
       .limit(1);
+    return found;
+  };
+
+  app.post('/auth/login', { config: { rateLimit: ctx.limits.login } }, async (req, reply) => {
+    const body = loginBodySchema.parse(req.body);
+    const name = body.username.toLowerCase();
+    const ipHash = hashIp(req.ip, ctx.config.ipHashSalt);
+    const t = now();
+    await checkLockout(name, ipHash, t);
+
+    const found = await findAccount(name);
     let ok = false;
     if (found) ok = await verifyPassword(found.passwordHash, body.password);
     else await burnVerifyTime(body.password);
     await db.insert(loginAttempts).values({ username: name, ipHash, success: ok, createdAt: t });
     if (!found || !ok) throw new HttpError(401, 'INVALID_CREDENTIALS');
 
+    const user = { id: found.id, username: found.username };
+    await startSession(req, reply, user);
+    return { user };
+  });
+
+  // Q-13: a forgotten password is reset with a one-time recovery code; every session is revoked.
+  app.post('/auth/recover', { config: { rateLimit: ctx.limits.login } }, async (req, reply) => {
+    const body = recoverBodySchema.parse(req.body);
+    const name = body.username.toLowerCase();
+    const ipHash = hashIp(req.ip, ctx.config.ipHashSalt);
+    const t = now();
+    await checkLockout(name, ipHash, t);
+    const found = await findAccount(name);
+    const ok = found ? await consumeRecoveryCode(db, found.id, body.code, t) : false;
+    await db.insert(loginAttempts).values({ username: name, ipHash, success: ok, createdAt: t });
+    if (!found || !ok) throw new HttpError(401, 'INVALID_CREDENTIALS');
+    const passwordHash = await hashPassword(body.newPassword);
+    await db.update(users).set({ passwordHash }).where(eq(users.id, found.id));
+    const revoked = await db
+      .update(sessions)
+      .set({ revokedAt: t })
+      .where(and(eq(sessions.userId, found.id), isNull(sessions.revokedAt)))
+      .returning({ id: sessions.id });
+    for (const r of revoked) ctx.onLogout(r.id);
     const user = { id: found.id, username: found.username };
     await startSession(req, reply, user);
     return { user };

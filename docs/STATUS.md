@@ -3,9 +3,17 @@
 Cập nhật lần cuối: 2026-12-23
 
 ## Giai đoạn hiện tại
-**Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu** (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
+**Milestone 5 đang code** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
 
-### Tiến độ M4 (phiên sau đọc phần này trước)
+### Tiến độ M5 (phiên sau đọc phần này trước)
+| Bước | Trạng thái | Ghi chú |
+|------|-----------|---------|
+| M5.1 Server tài khoản: mã khôi phục, đổi mật khẩu, phiên, cài đặt, xuất dữ liệu, xoá | **Xong** | `src/account/`, `src/auth/recovery.ts`, migration `0003_accounts` |
+| M5.2 Server: profile, thống kê, lịch sử, replay | Chưa | |
+| M5.3 Web: Cài đặt, Profile, Replay | Chưa | |
+| M5.4 E2E + tài liệu | Chưa | |
+
+### Tiến độ M4
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
 | M4.1 AI trong engine (search, đánh giá, 3 mức, vote, xin hòa) | **Xong** | `packages/engine/src/ai/`, `test/ai.test.ts` |
@@ -111,10 +119,13 @@ Cập nhật lần cuối: 2026-12-23
   - Test `apps/server/test/ai.test.ts` (8): user máy không đăng nhập được, cấm tên `cpu_`, cần phiên + body đúng, máy trả lời nước đi (ghi log với actor là máy), máy cầm Trắng đi trước, máy từ chối hòa khi cân bằng + vote + không bị tính vắng, giới hạn 3 trận, AI trả nước sai luật → bị từ chối, thử lại 3 lần rồi thôi, bàn cờ không đổi; restart khi máy đang nghĩ → nghĩ lại và đi. Đã kiểm độ nhạy: tính máy là "vắng" → test A-06 đỏ; bỏ gọi AI lúc trận bắt đầu → test máy cầm Trắng đỏ.
 - **M4.4 (2026-12-23):** web — thẻ "Đấu với máy" ở sảnh (độ khó, thời gian, màu, bật/tắt luật) → `POST /ai-matches` → vào thẳng trận. Tên máy dịch theo ngôn ngữ ("Máy (Dễ)" / "Computer (Easy)") ở thanh người chơi, khung vote, thông báo. i18n 259 khoá. Test web +2 (form đấu máy, tên máy); E2E +1 (đấu máy từ sảnh: máy tự trả lời, đổi ngôn ngữ đổi tên máy, đầu hàng → kết quả). E2E 5/5 cả ở chế độ local và vào stack Docker (worker AI chạy được trong container).
 - **M4.2 (2026-12-23):** `packages/engine/scripts/ai-match.ts` (worker threads, chế độ both|laws|plain, tái lập theo seed). Đo AI Medium tự đấu: **có luật Trắng 80,3% ± 6,8 (132 ván), không luật 61,9% ± 10,1 (88 ván)**, chênh +18,4 điểm, có ý nghĩa thống kê. Lần chạy 200+200 ván đầu tiên bị dừng vì quá giới hạn thời gian của tác vụ nền nên chia đợt (44 + 88 ván có luật, 88 ván không luật; ~3–7 phút mỗi đợt). Chi tiết và đề xuất: `docs/BALANCE.md`, D-019.
+### Milestone 5 — các bước đã xong
+- **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
-- Sau M4.4 (2026-12-23): `npm run check` xanh, **24 file, 334 test pass**; `npm run e2e` **5/5** (local) và **5/5** vào stack Docker.
+- Sau M5.1 (2026-12-23): `npm run check` xanh, **25 file, 343 test pass**.
+- Sau M4.4: 24 file, 334 test pass; `npm run e2e` **5/5** (local) và **5/5** vào stack Docker.
 - Sau M4.3: 24 file, 332 test pass.
 - Sau M4.1 (2026-12-23): 23 file, 324 test pass.
 
@@ -144,10 +155,11 @@ Cập nhật lần cuối: 2026-12-23
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 - **PLAN-M4 A-01 → A-08 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất** theo chỉ thị chạy tự động ("gặp câu hỏi cần chủ dự án quyết: chọn phương án an toàn và đơn giản nhất, ghi vào STATUS"). Chủ dự án xem lại khi tiện: A-01 chỉ dùng search tự viết (chưa Stockfish); A-02 tham số 3 mức; A-03 AI chạy trong worker thread của server; A-04 3 user hệ thống `cpu_easy/medium/hard` không đăng nhập được, cấm đăng ký tên `cpu_*`; A-05 trận đấu máy bắt đầu ngay, máy nghĩ tối đa 0,3/1/3 s; A-06 máy luôn "có mặt", người bỏ đi thì hết giờ thua; A-07 máy nhận hòa khi kém ≥ 2 tốt, không tự xin hòa; A-08 không ELO/XP.
 - **Q-18 (2026-12-23) — Cân bằng Trắng/Đen khi có luật (D-019, `docs/BALANCE.md`).** Đo AI tự đấu cho thấy luật làm lợi thế Trắng tăng ~18 điểm. Đổi luật chơi là quyết định thiết kế nên **chưa đổi gì** (phương án an toàn). Đề xuất: C kèm A (không đưa ra vote luật cho Trắng nước ăn quân mới có lợi), hoặc B (luân phiên bên đi đầu dưới luật mới). Chờ chủ dự án chọn.
-- M3 chưa được chủ dự án nghiệm thu; M4 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
+- **PLAN-M5 C-01 → C-09 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất.** Đáng chú ý: chưa cho upload avatar (cần kiểm duyệt, Q-14) — chỉ thư viện 12 mẫu; lịch sử trận/replay mặc định "chỉ mình tôi"; chưa có email (chưa có SMTP); xoá tài khoản = ẩn danh hoá, không hoàn tác.
+- M3, M4 chưa được chủ dự án nghiệm thu; M5 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-1. M5 (tài khoản, profile, lịch sử, replay): viết PLAN-M5 rồi làm từng bước.
+1. M5.2 → M5.4 theo `docs/PLAN-M5.md`.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
@@ -160,7 +172,7 @@ Cập nhật lần cuối: 2026-12-23
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Code xong M4.1–M4.4, chờ nghiệm thu; Q-18 chờ quyết |
-| 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
+| 5 | Tài khoản, profile, lịch sử, replay | Đang code (M5.1 xong) |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
 | 7 | Admin, phân tích sau trận, spectator, phần còn lại | Chưa bắt đầu |
 

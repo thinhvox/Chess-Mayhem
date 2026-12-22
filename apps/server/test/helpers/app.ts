@@ -123,7 +123,7 @@ export class Client {
   }
 
   async request(
-    method: 'GET' | 'POST',
+    method: 'GET' | 'POST' | 'PATCH' | 'DELETE',
     path: string,
     body?: unknown,
     extraHeaders: Record<string, string> = {},
@@ -156,6 +156,14 @@ export class Client {
 
   post(path: string, body?: unknown, headers?: Record<string, string>): Promise<Res> {
     return this.request('POST', path, body ?? {}, headers);
+  }
+
+  patch(path: string, body?: unknown): Promise<Res> {
+    return this.request('PATCH', path, body ?? {});
+  }
+
+  del(path: string): Promise<Res> {
+    return this.request('DELETE', path);
   }
 
   /** Registers (and so logs in) a new user. */

@@ -5,6 +5,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { sql } from 'drizzle-orm';
 import { ZodError } from 'zod';
 import { API_PREFIX } from '@chess/shared';
+import { registerAccountRoutes } from './account/routes.js';
 import { registerAiRoutes } from './ai/routes.js';
 import { createWorkerAi, type AiService } from './ai/service.js';
 import { registerAuthRoutes } from './auth/routes.js';
@@ -135,6 +136,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerAuthRoutes(api, ctx);
       registerRoomRoutes(api, ctx);
       registerAiRoutes(api, ctx);
+      registerAccountRoutes(api, ctx);
     },
     { prefix: API_PREFIX },
   );

@@ -31,6 +31,12 @@ export const users = pgTable(
     createdAt: ts('created_at').notNull(),
     /** Computer opponents only (PLAN-M4 A-04): these accounts cannot log in. */
     botDifficulty: text('bot_difficulty', { enum: ['easy', 'medium', 'hard'] }),
+    /** PLAN-M5 C-03: an id from the avatar library (AVATAR_IDS). */
+    avatar: text('avatar').notNull().default('n-green'),
+    /** PLAN-M5 C-04: who sees the match history and replays. */
+    historyVisibility: text('history_visibility', { enum: ['private', 'public'] })
+      .notNull()
+      .default('private'),
   },
   // Usernames are unique regardless of case.
   (t) => [uniqueIndex('users_username_lower_idx').on(sql`lower(${t.username})`)],
@@ -52,6 +58,21 @@ export const sessions = pgTable(
     revokedAt: ts('revoked_at'),
   },
   (t) => [index('sessions_user_idx').on(t.userId)],
+);
+
+/** Q-13: one-time recovery codes, stored as SHA-256 (random 50-bit codes). */
+export const recoveryCodes = pgTable(
+  'recovery_codes',
+  {
+    id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull(),
+    usedAt: ts('used_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('recovery_codes_user_idx').on(t.userId)],
 );
 
 export const loginAttempts = pgTable(
