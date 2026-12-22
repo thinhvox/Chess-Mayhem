@@ -181,6 +181,7 @@ Các quyết định dưới đây được đề xuất ngày 2026-12-21 và **
   - Lúc có hiệu lực, luật bị **huỷ** (sự kiện `law_cancelled`, luật trả lại pool) nếu có hiệu lực sẽ làm bên vừa đi bị chiếu, hoặc làm ván kết thúc ngay (giữ nguyên tinh thần G-05 b/b2 đã duyệt). Đo trên 2.000 ván ngẫu nhiên: 27 / 40.911 lần công bố bị huỷ (0,07%), đều vì kết thúc ván ngay.
   - `announceRounds: 0` giữ cách cũ (có hiệu lực ngay), để Admin/test dùng nếu cần.
   - Lệch khỏi SPEC §14 đã được chủ dự án chấp nhận: luật có hiệu lực từ lượt thứ hai sau vote; lượt trước vote và lượt chờ đều không tính vào thời hạn.
+- **Đo ở M4 (2026-12-23, `docs/BALANCE.md`):** AI Medium tự đấu. Có luật (A đang bật): Trắng 80,3% ± 6,8 (132 ván). Không luật: 61,9% ± 10,1 (88 ván). Chênh +18,4 điểm, có ý nghĩa thống kê (z ≈ 3). ⇒ A chưa đủ, ít nhất với AI hiện tại. Đề xuất C kèm A (hoặc B) — **chờ chủ dự án quyết (Q-18)**, chưa đổi luật.
 
 ### D-020: Kế hoạch Milestone 3 và các quyết định P-01 → P-06
 - Ngày: 2026-12-21
