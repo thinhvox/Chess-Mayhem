@@ -5,9 +5,9 @@ import { MatchActor, type ActorDeps } from './actor.js';
 import { readHeartbeat, writeHeartbeat } from './heartbeat.js';
 import { loadMatch, type MatchRow } from './store.js';
 
-/** Law settings stored with a new match: the catalog is pinned (PLAN-M6 E-02). */
+/** Law settings stored with a new match: catalog pinned (PLAN-M6 E-02), D-021 C filter on. */
 export function newLawConfig(): Record<string, unknown> {
-  return { catalogIds: LAW_CATALOG.map((l) => l.id) };
+  return { catalogIds: LAW_CATALOG.map((l) => l.id), balanceFilter: true };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { moveToUci } from '../core/notation.js';
 import { generateLegalMoves, hasLegalMove } from '../core/movegen.js';
+import { typeOf } from '../core/constants.js';
 import { isInCheck, makeMove, unmakeMove, type Position } from '../core/position.js';
 import type { RuleSet } from '../core/ruleset.js';
 import { positionStatus } from '../core/rules.js';
@@ -14,6 +15,7 @@ export type IneligibleReason =
   | 'opponent_in_check' // G-05b: the side that just moved would be in check
   | 'ends_game' // activation would end the game at once (no legal move, insufficient material)
   | 'instant_win' // G-05c: gives the side to move a new immediate win
+  | 'gives_capture' // D-021 C: gives the side to move a new favourable capture
   | 'condition'; // G-05d: the law's own condition
 
 /** Moves (UCI) that win at once for the side to move: checkmate or a law's win condition. */
@@ -31,15 +33,39 @@ export function winningMoves(pos: Position, rules: RuleSet | undefined): Set<str
   return wins;
 }
 
+/** Values for the static exchange of D-021 C (a king is never captured). */
+const EXCHANGE_VALUE = [0, 1, 3, 3, 5, 9, 0] as const;
+
+/**
+ * D-021 C: the best material gain of one capture by the side to move, by static exchange: the
+ * captured piece's value, minus the capturing piece's value if the opponent can then legally
+ * recapture on that square. 0 when no capture gains material.
+ */
+export function bestCaptureGain(pos: Position, rules: RuleSet | undefined): number {
+  let best = 0;
+  for (const m of generateLegalMoves(pos, rules)) {
+    if (m.captured === 0) continue;
+    const undo = makeMove(pos, m);
+    const attacker = typeOf(pos.board[m.to]!);
+    const recapture = generateLegalMoves(pos, rules).some((r) => r.captured !== 0 && r.to === m.to);
+    unmakeMove(pos, m, undo);
+    const gain = EXCHANGE_VALUE[typeOf(m.captured)]! - (recapture ? EXCHANGE_VALUE[attacker]! : 0);
+    if (gain > best) best = gain;
+  }
+  return best;
+}
+
 /**
  * Checks whether `law` may be offered in a vote, with the side to move about to play.
  * `currentWins` (winning moves under the current rules) may be passed to avoid recomputing it.
+ * `captureBefore` turns on D-021 C: the best capture gain under the current rules.
  */
 export function ineligibleReason(
   law: LawDefinition,
   pos: Position,
   active: readonly LawDefinition[],
   currentWins?: ReadonlySet<string>,
+  captureBefore?: number,
 ): IneligibleReason | null {
   if (active.some((a) => a.id === law.id)) return 'active';
   if (active.some((a) => a.conflictsWith.includes(law.id) || law.conflictsWith.includes(a.id))) {
@@ -51,6 +77,9 @@ export function ineligibleReason(
   if (positionStatus(pos, next) !== 'ongoing') return 'ends_game';
   const before = currentWins ?? winningMoves(pos, compileRules(active));
   for (const uci of winningMoves(pos, next)) if (!before.has(uci)) return 'instant_win';
+  if (captureBefore !== undefined && bestCaptureGain(pos, next) > captureBefore) {
+    return 'gives_capture';
+  }
   return null;
 }
 
@@ -64,6 +93,8 @@ export interface SelectionInput {
   readonly rng: Rng;
   readonly count?: number;
   readonly weights?: Readonly<Record<Rarity, number>>;
+  /** D-021 C (see ineligibleReason). */
+  readonly balanceFilter?: boolean;
 }
 
 export interface SelectionResult {
@@ -91,10 +122,13 @@ export function selectLaws(input: SelectionInput): SelectionResult {
   const refreshed = pool.length < count;
   if (refreshed) pool = notActive;
 
-  const currentWins = winningMoves(input.pos, compileRules(input.active));
+  const current = compileRules(input.active);
+  const currentWins = winningMoves(input.pos, current);
+  const captureBefore = input.balanceFilter ? bestCaptureGain(input.pos, current) : undefined;
   const eligible = pool.filter(
     (l) =>
-      weights[l.rarity] > 0 && ineligibleReason(l, input.pos, input.active, currentWins) === null,
+      weights[l.rarity] > 0 &&
+      ineligibleReason(l, input.pos, input.active, currentWins, captureBefore) === null,
   );
   const options = weightedSample(eligible, (l) => weights[l.rarity], count, input.rng);
   return { options, refreshed };

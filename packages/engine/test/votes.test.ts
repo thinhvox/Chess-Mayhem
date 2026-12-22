@@ -7,6 +7,7 @@ import {
   catalogOf,
   createRng,
   getLaw,
+  bestCaptureGain,
   ineligibleReason,
   parseFen,
   resolveVote,
@@ -292,6 +293,74 @@ describe('selection', () => {
     expect(Math.abs(perLaw('uncommon', 3) - 39.6)).toBeLessThan(1.5);
     expect(Math.abs(perLaw('rare', 2) - 21.7)).toBeLessThan(1.5);
     expect(Math.abs(perLaw('very_rare', 1) - 7.6)).toBeLessThan(1.5);
+  });
+
+  it('D-021 C: bestCaptureGain = value taken, minus the attacker if it can be recaptured', () => {
+    expect(bestCaptureGain(parseFen('4k3/8/8/3p4/4P3/8/8/4K3 w - - 0 1'), undefined)).toBe(1);
+    // Rook takes a defended knight: 3 − 5 < 0, so nothing is gained.
+    expect(bestCaptureGain(parseFen('4k3/8/2p5/3n4/8/8/8/3RK3 w - - 0 1'), undefined)).toBe(0);
+    // Pawn takes a defended knight: 3 − 1.
+    expect(bestCaptureGain(parseFen('4k3/8/2p5/3n4/4P3/8/8/4K3 w - - 0 1'), undefined)).toBe(2);
+  });
+
+  it('D-021 C: a law giving the mover a new favourable capture is filtered only when enabled', () => {
+    // Under L-005 (camel knights) Ne2 can take the knight on d5 for free.
+    const fen = '4k3/pp6/8/3n4/8/8/PP2N3/4K3 w - - 0 1';
+    const camel = getLaw('L-005')!;
+    const p = parseFen(fen);
+    expect(ineligibleReason(camel, p, [])).toBeNull();
+    expect(ineligibleReason(camel, p, [], undefined, bestCaptureGain(p, undefined))).toBe(
+      'gives_capture',
+    );
+    const offered = (balanceFilter: boolean): boolean =>
+      Array.from({ length: 20 }, (_, seed) =>
+        selectLaws({
+          catalog: LAW_CATALOG,
+          pos: parseFen(fen),
+          active: [],
+          used: new Set(),
+          rng: createRng(seed),
+          balanceFilter,
+        }).options.some((l) => l.id === 'L-005'),
+      ).some(Boolean);
+    expect(offered(true)).toBe(false);
+    expect(offered(false)).toBe(true);
+  });
+
+  it('D-021 C is off by default, so matches stored before keep their law sequence', () => {
+    const fen = '4k3/pp6/8/3n4/8/8/PP2N3/4K3 w - - 0 1';
+    for (let seed = 0; seed < 10; seed++) {
+      const base = { catalog: LAW_CATALOG, active: [], used: new Set<string>() };
+      const a = selectLaws({ ...base, pos: parseFen(fen), rng: createRng(seed) });
+      const b = selectLaws({
+        ...base,
+        pos: parseFen(fen),
+        rng: createRng(seed),
+        balanceFilter: false,
+      });
+      expect(a.options.map((l) => l.id)).toEqual(b.options.map((l) => l.id));
+    }
+  });
+
+  it('D-021 C reaches the Game: with the filter on, no offered law gives a new capture', () => {
+    let differed = false;
+    for (let seed = 0; seed < 40; seed++) {
+      const run = (balanceFilter: boolean): { ids: string[]; g: Game } => {
+        const g = newGame({ seed, balanceFilter });
+        const rng = createRng(seed);
+        while (!g.currentVote && !g.isOver && g.history.length < 10) randomMove(g, rng, 0);
+        return { ids: [...(g.currentVote?.options ?? [])], g };
+      };
+      const on = run(true);
+      const off = run(false);
+      if (on.ids.join() !== off.ids.join()) differed = true;
+      const pos = on.g.position();
+      const gain = bestCaptureGain(pos, undefined);
+      for (const id of on.ids) {
+        expect(ineligibleReason(getLaw(id)!, pos, [], undefined, gain)).toBeNull();
+      }
+    }
+    expect(differed).toBe(true);
   });
 
   it('resolveVote: a missing vote is random, the majority wins', () => {

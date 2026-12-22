@@ -3,12 +3,22 @@
  * special laws (real votes, both AIs voting strategically) and without, over worker threads.
  * Run from packages/engine:
  *   node --import tsx scripts/ai-match.ts [gamesPerMode] [level] [firstSeed] [both|laws|plain]
+ *     [catalog: all|legacy] [balance: off|c]
+ * `legacy` = the ten M2 laws; `c` = the D-021 C filter (default: all laws, filter on, as new
+ * matches on the server).
  * Prints a JSON summary per mode. Reproducible: node limits only, no time limit.
  */
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { Game, chooseMove, chooseVote, type AiLevel } from '../src/index.js';
+import {
+  Game,
+  LEGACY_LAW_IDS,
+  chooseMove,
+  chooseVote,
+  type AiLevel,
+  type LawOptions,
+} from '../src/index.js';
 
 const MAX_PLIES = 300;
 
@@ -16,6 +26,7 @@ interface Job {
   readonly seeds: number[];
   readonly laws: boolean;
   readonly level: AiLevel;
+  readonly lawSettings: Omit<LawOptions, 'seed'>;
 }
 interface Outcome {
   readonly result: string;
@@ -25,8 +36,13 @@ interface Outcome {
   readonly lawWins: number;
 }
 
-function playOne(seed: number, laws: boolean, level: AiLevel): Outcome {
-  const g = new Game(laws ? { now: 0, laws: { seed } } : {});
+function playOne(
+  seed: number,
+  laws: boolean,
+  level: AiLevel,
+  lawSettings: Omit<LawOptions, 'seed'>,
+): Outcome {
+  const g = new Game(laws ? { now: 0, laws: { ...lawSettings, seed } } : {});
   let t = 0;
   let plies = 0;
   while (!g.isOver && plies < MAX_PLIES) {
@@ -48,7 +64,11 @@ function playOne(seed: number, laws: boolean, level: AiLevel): Outcome {
     reason: g.endReason ?? `max_${MAX_PLIES}_plies`,
     plies,
     lawsActivated: g.lawEvents.flatMap((e) => (e.type === 'law_activated' ? [e.lawId] : [])),
-    lawWins: g.endReason === 'king_of_the_hill' ? 1 : 0,
+    lawWins: ['king_of_the_hill', 'deep_pawn', 'royal_march', 'queen_hunt', 'bare_king'].includes(
+      g.endReason ?? '',
+    )
+      ? 1
+      : 0,
   };
 }
 
@@ -84,6 +104,10 @@ if (isMainThread) {
   const level = (process.argv[3] ?? 'medium') as AiLevel;
   const first = Number(process.argv[4] ?? 1);
   const mode = process.argv[5] ?? 'both';
+  const lawSettings: Omit<LawOptions, 'seed'> = {
+    ...(process.argv[6] === 'legacy' && { catalogIds: LEGACY_LAW_IDS }),
+    balanceFilter: (process.argv[7] ?? 'c') === 'c',
+  };
   const workers = Math.max(1, availableParallelism() - 1);
   const run = async (laws: boolean) => {
     const seeds = Array.from({ length: games }, (_, i) => first + i);
@@ -96,7 +120,7 @@ if (isMainThread) {
           (c) =>
             new Promise<Outcome[]>((resolve, reject) => {
               const w = new Worker(fileURLToPath(import.meta.url), {
-                workerData: { seeds: c, laws, level } satisfies Job,
+                workerData: { seeds: c, laws, level, lawSettings } satisfies Job,
                 execArgv: ['--import', 'tsx'],
               });
               w.once('message', resolve);
@@ -114,6 +138,7 @@ if (isMainThread) {
       {
         level,
         firstSeed: first,
+        lawSettings,
         ...(withLaws.length > 0 && { withLaws: summarize(withLaws) }),
         ...(plain.length > 0 && { withoutLaws: summarize(plain) }),
         seconds: Math.round((performance.now() - started) / 1000),
@@ -124,5 +149,5 @@ if (isMainThread) {
   );
 } else {
   const job = workerData as Job;
-  parentPort!.postMessage(job.seeds.map((s) => playOne(s, job.laws, job.level)));
+  parentPort!.postMessage(job.seeds.map((s) => playOne(s, job.laws, job.level, job.lawSettings)));
 }

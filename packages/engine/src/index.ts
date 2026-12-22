@@ -40,6 +40,7 @@ export { LAW_CATALOG, LEGACY_LAW_IDS, catalogOf, getLaw } from './laws/catalog/i
 export { compileRules } from './laws/compile.js';
 export { invariantViolations } from './laws/invariants.js';
 export {
+  bestCaptureGain,
   ineligibleReason,
   selectLaws,
   weightedSample,

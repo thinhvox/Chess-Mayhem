@@ -85,6 +85,12 @@ export interface LawOptions {
    * both players make one move knowing it, then it takes effect. 0 = takes effect at once.
    */
   readonly announceRounds?: 0 | 1;
+  /**
+   * D-021 C: do not offer laws that would give the side to move (White, the first to move under
+   * a new law) a new favourable capture, by static exchange. Default false (matches stored
+   * before D-021 replay unchanged); new matches store true.
+   */
+  readonly balanceFilter?: boolean;
   /** Laws already active at the start (tests, restoring a match), in activation order. */
   readonly initialActive?: ReadonlyArray<{ readonly id: string; readonly remaining: number }>;
 }
@@ -205,6 +211,7 @@ interface LawRuntime {
   readonly maxRounds: number | null;
   readonly weights: Readonly<Record<Rarity, number>>;
   readonly announceRounds: 0 | 1;
+  readonly balanceFilter: boolean;
   active: Array<{ law: LawDefinition; remaining: number }>;
   /** Law that won the vote and takes effect after `activatesAfterRound` (D-019). */
   pending: { law: LawDefinition; activatesAfterRound: number } | null;
@@ -642,6 +649,7 @@ export class Game {
       rng: laws.rng,
       count: laws.optionsPerVote,
       weights: laws.weights,
+      balanceFilter: laws.balanceFilter,
     });
     if (selection.refreshed) {
       laws.used = new Set(laws.active.map((a) => a.law.id));
@@ -774,6 +782,7 @@ function createLawRuntime(options: LawOptions): LawRuntime {
     maxRounds,
     weights: options.weights ?? DEFAULT_RARITY_WEIGHTS,
     announceRounds,
+    balanceFilter: options.balanceFilter === true,
     pending: null,
     active,
     used: new Set(active.map((a) => a.law.id)),
