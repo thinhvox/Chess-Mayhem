@@ -44,6 +44,10 @@ async function leave(p: Player, watcher: Player): Promise<void> {
       if (Date.now() > deadline) throw new Error(`timed out: ${p.name} away`);
       await new Promise((r) => setTimeout(r, 10));
     }
+    // The log row is written before the actor finishes handling the disconnect (it then starts
+    // the abandonment timer): let its queue drain before the test moves the fake clock.
+    const actor = await t.ctx.matches.get(watcher.matchId);
+    await actor?.run(() => undefined);
   }
 }
 

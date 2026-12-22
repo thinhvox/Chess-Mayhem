@@ -7,6 +7,10 @@ export type AddMovesHook = (pos: Position, out: Move[]) => void;
 export type AllowMoveHook = (pos: Position, move: Move) => boolean;
 /** True if a piece of color `by` attacks `sq` in a way the law adds (G-03). */
 export type ExtraAttackHook = (board: Int8Array, sq: number, by: ColorCode) => boolean;
+/** End reason reported when a law's win condition is met. */
+export type LawWinReason =
+  'king_of_the_hill' | 'deep_pawn' | 'royal_march' | 'queen_hunt' | 'bare_king';
+
 /** True if the side that just moved (`mover`) wins immediately (band 300). */
 export type WinHook = (pos: Position, mover: ColorCode) => boolean;
 
@@ -32,5 +36,7 @@ export interface RuleSet {
   readonly allowMove: readonly AllowMoveHook[];
   readonly extraAttacks: readonly ExtraAttackHook[];
   readonly wins: readonly WinHook[];
+  /** End reason of each win hook (same order as `wins`). */
+  readonly winReasons: readonly LawWinReason[];
   readonly material: MaterialRule;
 }

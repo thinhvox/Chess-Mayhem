@@ -43,7 +43,7 @@ export const PAWN_CHARGE: LawDefinition = {
   power: 2,
   duration: 4,
   priority: 100,
-  conflictsWith: [],
+  conflictsWith: ['L-046'],
   isEligible: (pos) => bothSides((c) => chargeMoves(pos.board, c).length > 0),
   effects: {
     addMoves: (pos, out) => {

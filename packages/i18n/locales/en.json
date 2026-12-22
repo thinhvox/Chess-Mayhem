@@ -21,7 +21,11 @@
     "draw_agreement": "draw by agreement",
     "first_move_timeout": "a player did not make their first move in time",
     "king_of_the_hill": "king of the hill",
-    "move_limit": "the game reached its round limit"
+    "move_limit": "the game reached its round limit",
+    "deep_pawn": "a pawn reached the opponent’s second rank",
+    "royal_march": "a king reached the opponent’s half",
+    "queen_hunt": "the opponent’s last queen was captured",
+    "bare_king": "only the opponent’s king was left"
   },
   "errors": {
     "FEN_INVALID_FORMAT": "The FEN must have 4 or 6 fields.",
@@ -249,6 +253,86 @@
     "L-030": {
       "name": "Iron Rooks",
       "description": "Rooks cannot be captured."
+    },
+    "L-031": {
+      "name": "Pawn Escort",
+      "description": "A piece (not the king) defended by one of its own pawns standing diagonally behind it cannot be captured."
+    },
+    "L-032": {
+      "name": "Knight Shield",
+      "description": "Knights cannot be captured by pawns."
+    },
+    "L-033": {
+      "name": "Long Pawn Strike",
+      "description": "A pawn may also capture two squares diagonally forward if the square in between is empty (not onto the last rank)."
+    },
+    "L-034": {
+      "name": "King Lunge",
+      "description": "The king may also capture a piece two squares away in a straight line if the square in between is empty."
+    },
+    "L-035": {
+      "name": "Rook Pierce",
+      "description": "A rook may capture through exactly one piece of its own colour along a rank or file."
+    },
+    "L-036": {
+      "name": "Pawn Ram",
+      "description": "A pawn may also capture the piece directly in front of it (not on the last rank)."
+    },
+    "L-037": {
+      "name": "Bishop Lance",
+      "description": "Bishops may also capture one square orthogonally (up, down, left or right)."
+    },
+    "L-038": {
+      "name": "Narrow Board",
+      "description": "No piece may move onto the a- or h-file."
+    },
+    "L-039": {
+      "name": "Border Line",
+      "description": "Pieces other than the king cannot cross from their own half into the opponent’s half."
+    },
+    "L-040": {
+      "name": "Light Square Peace",
+      "description": "No capture may be made on a light square."
+    },
+    "L-041": {
+      "name": "Deep Pawn",
+      "description": "A player whose pawn reaches the opponent’s second rank (rank 7 for White, rank 2 for Black) wins at once."
+    },
+    "L-042": {
+      "name": "Royal March",
+      "description": "A player whose king reaches the opponent’s half of the board wins at once."
+    },
+    "L-043": {
+      "name": "Queen Hunt",
+      "description": "Capturing the opponent’s last queen wins at once."
+    },
+    "L-044": {
+      "name": "Knightly Promotion",
+      "description": "Pawns may only promote to a knight."
+    },
+    "L-045": {
+      "name": "No Castling",
+      "description": "Castling is not allowed. Castling rights are kept for later."
+    },
+    "L-046": {
+      "name": "Pawn Lock",
+      "description": "Pawns cannot move two squares at once."
+    },
+    "L-047": {
+      "name": "Sleeping Rooks",
+      "description": "Rooks cannot move, and castling is not allowed. Rooks still give check and control squares."
+    },
+    "L-048": {
+      "name": "Short Reach",
+      "description": "Bishops, rooks and queens may move at most two squares."
+    },
+    "L-049": {
+      "name": "Diagonal Kings",
+      "description": "Kings may only move diagonally (castling is still allowed)."
+    },
+    "L-050": {
+      "name": "Bare King",
+      "description": "A player who captures every piece of the opponent except the king wins at once."
     }
   },
   "web": {

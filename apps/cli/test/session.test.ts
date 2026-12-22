@@ -22,6 +22,10 @@ const END_REASONS: EndReason[] = [
   'draw_agreement',
   'first_move_timeout',
   'king_of_the_hill',
+  'deep_pawn',
+  'royal_march',
+  'queen_hunt',
+  'bare_king',
   'move_limit',
 ];
 

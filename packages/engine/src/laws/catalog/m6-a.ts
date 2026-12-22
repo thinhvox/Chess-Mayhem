@@ -83,6 +83,7 @@ export const ROOK_VAULT = law(
   { category: 'movement', rarity: 'common', power: 2, duration: 4, priority: 100 },
   (pos) => bothSides((c) => vaultMoves(pos.board, c).length > 0),
   { addMoves: (pos, out) => void out.push(...vaultMoves(pos.board, pos.turn)) },
+  ['L-047'],
 );
 
 function sidestepMoves(board: Int8Array, color: ColorCode): Move[] {
@@ -123,6 +124,7 @@ export const ROOK_DIAGONAL_STEP = law(
   { category: 'piece_ability', rarity: 'uncommon', power: 3, duration: 4, priority: 100 },
   (pos) => bothSides(hasType(pos.board, ROOK)),
   leaps(ROOK, BISHOP_DIRS),
+  ['L-047'],
 );
 
 function slantMoves(board: Int8Array, color: ColorCode): Move[] {

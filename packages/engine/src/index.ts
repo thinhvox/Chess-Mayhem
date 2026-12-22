@@ -35,7 +35,7 @@ export {
   generateRuleMoves,
   hasLegalMove,
 } from './core/movegen.js';
-export type { MaterialRule, RuleSet } from './core/ruleset.js';
+export type { LawWinReason, MaterialRule, RuleSet } from './core/ruleset.js';
 export { LAW_CATALOG, LEGACY_LAW_IDS, catalogOf, getLaw } from './laws/catalog/index.js';
 export { compileRules } from './laws/compile.js';
 export { invariantViolations } from './laws/invariants.js';

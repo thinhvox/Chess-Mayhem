@@ -63,7 +63,17 @@ Mô phỏng 1.000.000 lần chọn 4 trong 10 luật bằng lấy mẫu có tr�
 | Rare | 2 | 21,7% |
 | Very Rare | 1 | 7,6% |
 
-Khi thư viện lên 50 luật, các tỉ lệ này sẽ giảm. Trọng số Admin chỉnh được ở M7.
+### Xác suất xuất hiện với 50 luật (M6)
+Mô phỏng 200.000 lần chọn bằng chính hàm `weightedSample` của engine, trọng số mặc định, giả định cả 50 luật đều hợp lệ.
+
+| Độ hiếm | Số luật | Xác suất **một** luật có mặt trong 4 lựa chọn |
+|---------|---------|-----------------------------------------------|
+| Common | 20 | 12,0% |
+| Uncommon | 17 | 7,3% |
+| Rare | 8 | 3,7% |
+| Very Rare | 5 | 1,3% |
+
+Trọng số Admin chỉnh được ở M7.
 
 ## Mẫu một luật
 ### L-XXX: Tên tiếng Anh / Tên tiếng Việt
@@ -824,3 +834,380 @@ Chỉ dùng các loại hook đã có ở M2 (thêm nước, cấm nước, thê
 - **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
 - **Ảnh hưởng:** Vua/chiếu: xe chiếu không bị ăn.
 - **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-030". (1) xe không bị ăn.
+
+### L-031: Pawn Escort / Tốt Hộ Tống
+- **Danh mục:** Defense
+- **Mô tả (VI):** Quân (trừ vua) đang được tốt cùng màu đứng chéo phía sau bảo vệ thì không thể bị ăn.
+- **Mô tả (EN):** A piece (not the king) defended by one of its own pawns standing diagonally behind it cannot be captured.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước ăn một quân (không phải vua) đang có tốt cùng màu đứng ở ô chéo ngay phía sau (tức tốt đó đang bảo vệ quân), kể cả bắt tốt qua đường.
+- **Thời hạn:** 4 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Rare
+- **Điều kiện hợp lệ:** G-05. Mỗi bên có ít nhất 1 quân đang được tốt của mình bảo vệ như vậy.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Vua/chiếu: quân chiếu được tốt bảo vệ không bị ăn.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-031". (1) quân được tốt bảo vệ không bị ăn, không được bảo vệ thì bị ăn; (2) với Đen, tốt bảo vệ đứng phía trên.
+
+### L-032: Knight Shield / Khiên Mã
+- **Danh mục:** Defense
+- **Mô tả (VI):** Mã không thể bị tốt ăn.
+- **Mô tả (EN):** Knights cannot be captured by pawns.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước tốt ăn mã.
+- **Thời hạn:** 5 lượt
+- **Sức mạnh:** 1
+- **Độ hiếm:** Common
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có mã.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Tốt vẫn khống chế ô chéo (G-03).
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-032". (1) tốt không ăn mã, vẫn ăn tượng.
+
+### L-033: Long Pawn Strike / Tốt Đâm Xa
+- **Danh mục:** Offense
+- **Mô tả (VI):** Tốt được ăn thêm ở ô chéo phía trước cách 2 ô nếu ô ở giữa trống (không ăn vào hàng cuối).
+- **Mô tả (EN):** A pawn may also capture two squares diagonally forward if the square in between is empty (not onto the last rank).
+- **Hiệu ứng chính xác:**
+  - Tốt được ăn thêm quân đối phương (không phải vua) ở ô chéo phía trước cách 2 ô, nếu ô chéo ở giữa trống.
+  - Không ăn vào hàng cuối (không tạo phong cấp kiểu mới, G-06). Không tạo ô bắt tốt qua đường.
+  - Theo G-03, các nước ăn quân được thêm cũng được tính là tấn công (chiếu, ô vua được đi, nhập thành).
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Uncommon (Powerful)
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có tốt.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 100 (thêm nước đi)
+- **Khi hết hạn:** Các nước đi thêm biến mất; vị trí quân giữ nguyên. Theo G-03, ô bị tấn công chỉ có thể giảm nên không bao giờ tạo thế cờ sai.
+- **Ảnh hưởng:** Vua/chiếu: tốt chiếu được từ xa 2 ô chéo.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-033". (1) ăn xa 2 ô khi ô giữa trống, bị chặn khi có quân; (2) chiếu kiểu đó; (3) không vào hàng cuối.
+
+### L-034: King Lunge / Vua Lao Tới
+- **Danh mục:** Offense
+- **Mô tả (VI):** Vua được ăn thêm quân cách 2 ô theo đường thẳng nếu ô ở giữa trống.
+- **Mô tả (EN):** The king may also capture a piece two squares away in a straight line if the square in between is empty.
+- **Hiệu ứng chính xác:**
+  - Vua được ăn thêm quân đối phương (không phải vua) cách 2 ô theo 8 hướng, nếu ô ở giữa trống.
+  - Theo G-03, các nước ăn quân được thêm cũng được tính là tấn công (chiếu, ô vua được đi, nhập thành). Vì vậy hai vua không được đứng cách nhau 2 ô thẳng hàng với ô giữa trống.
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Rare
+- **Điều kiện hợp lệ:** G-05. Luôn hợp lệ (ngoài G-05).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 100 (thêm nước đi)
+- **Khi hết hạn:** Các nước đi thêm biến mất; vị trí quân giữ nguyên. Theo G-03, ô bị tấn công chỉ có thể giảm nên không bao giờ tạo thế cờ sai.
+- **Ảnh hưởng:** Vua rời ô gốc mất quyền nhập thành (G-06).
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-034". (1) vua ăn xa 2 ô, bị chặn khi ô giữa có quân; (2) hai vua không đứng cách 2 ô với ô giữa trống.
+
+### L-035: Rook Pierce / Xe Xuyên Phá
+- **Danh mục:** Offense
+- **Mô tả (VI):** Xe được ăn xuyên qua đúng 1 quân cùng màu theo hàng hoặc cột.
+- **Mô tả (EN):** A rook may capture through exactly one piece of its own colour along a rank or file.
+- **Hiệu ứng chính xác:**
+  - Xe được ăn quân đối phương (không phải vua) nằm sau đúng 1 quân cùng màu theo hàng/cột (các ô khác trên đường phải trống). Không có nước đi thường xuyên qua quân.
+  - Theo G-03, các nước ăn quân được thêm cũng được tính là tấn công (chiếu, ô vua được đi, nhập thành).
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 4
+- **Độ hiếm:** Rare
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có xe.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 100 (thêm nước đi)
+- **Khi hết hạn:** Các nước đi thêm biến mất; vị trí quân giữ nguyên. Theo G-03, ô bị tấn công chỉ có thể giảm nên không bao giờ tạo thế cờ sai.
+- **Ảnh hưởng:** Vua/chiếu: xe chiếu xuyên qua 1 quân mình — quân đó không còn "che" được vua đối phương.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-035". (1) ăn xuyên đúng 1 quân mình, không qua 2 quân, không qua quân địch; (2) chiếu xuyên.
+
+### L-036: Pawn Ram / Tốt Húc Thẳng
+- **Danh mục:** Offense
+- **Mô tả (VI):** Tốt được ăn thêm quân đứng ngay phía trước (không ăn vào hàng cuối).
+- **Mô tả (EN):** A pawn may also capture the piece directly in front of it (not on the last rank).
+- **Hiệu ứng chính xác:**
+  - Tốt được ăn thêm quân đối phương (không phải vua) đứng ngay phía trước.
+  - Không ăn vào hàng cuối (G-06).
+  - Theo G-03, các nước ăn quân được thêm cũng được tính là tấn công (chiếu, ô vua được đi, nhập thành).
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 2
+- **Độ hiếm:** Common
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có tốt.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 100 (thêm nước đi)
+- **Khi hết hạn:** Các nước đi thêm biến mất; vị trí quân giữ nguyên. Theo G-03, ô bị tấn công chỉ có thể giảm nên không bao giờ tạo thế cờ sai.
+- **Ảnh hưởng:** Vua/chiếu: tốt chiếu được vua đứng ngay phía trước.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-036". (1) ăn thẳng và chiếu thẳng; (2) không vào hàng cuối.
+
+### L-037: Bishop Lance / Tượng Đâm Thẳng
+- **Danh mục:** Offense
+- **Mô tả (VI):** Tượng được ăn thêm 1 ô theo hàng hoặc cột (lên, xuống, trái, phải).
+- **Mô tả (EN):** Bishops may also capture one square orthogonally (up, down, left or right).
+- **Hiệu ứng chính xác:**
+  - Tượng được ăn thêm quân đối phương (không phải vua) ở ô kề theo hàng/cột (không có nước đi thường kiểu đó).
+  - Theo G-03, các nước ăn quân được thêm cũng được tính là tấn công (chiếu, ô vua được đi, nhập thành).
+  - G-10 (thận trọng, cờ mới `bishopsAsMajor`): trong thời gian luật, tượng được tính là quân có thể chiếu hết.
+- **Thời hạn:** 4 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Uncommon (Powerful)
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có tượng.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 100 (thêm nước đi)
+- **Khi hết hạn:** Các nước đi thêm biến mất; vị trí quân giữ nguyên. Theo G-03, ô bị tấn công chỉ có thể giảm nên không bao giờ tạo thế cờ sai.
+- **Ảnh hưởng:** Vua/chiếu: tượng chiếu được ở ô kề hàng/cột.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-037". (1) ăn kề hàng/cột, không đi thường; (2) vua + tượng không là thiếu quân khi luật có hiệu lực.
+
+### L-038: Narrow Board / Bàn Cờ Hẹp
+- **Danh mục:** Board
+- **Mô tả (VI):** Không quân nào được đi vào cột a hoặc cột h.
+- **Mô tả (EN):** No piece may move onto the a- or h-file.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước có ô đích ở cột a hoặc h (kể cả vua, kể cả ăn quân, kể cả phong cấp). Quân đang ở đó vẫn được đi ra.
+  - Theo G-03, quân bị hạn chế vẫn chiếu và khống chế ô như thường.
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Rare
+- **Điều kiện hợp lệ:** G-05. Luôn hợp lệ (ngoài G-05).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Nhập thành: vua đến c/g, xe đến d/f nên vẫn nhập thành được.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-038". (1) không vào cột a/h.
+
+### L-039: Border Line / Đường Biên Giới
+- **Danh mục:** Board
+- **Mô tả (VI):** Các quân trừ vua không được đi từ nửa bàn của mình sang nửa bàn đối phương.
+- **Mô tả (EN):** Pieces other than the king cannot cross from their own half into the opponent’s half.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước của quân không phải vua đi từ nửa bàn của mình (Trắng: hàng 1–4, Đen: hàng 5–8) sang nửa bàn đối phương. Quân đã ở bên kia vẫn đi tự do. Vua không bị hạn chế.
+  - Theo G-03, quân bị hạn chế vẫn chiếu và khống chế ô như thường.
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Rare
+- **Điều kiện hợp lệ:** G-05. Luôn hợp lệ (ngoài G-05).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Tốt ở hàng thứ 4 của mình tạm thời không tiến được.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-039". (1) không vượt biên, vua thì được; (2) quân đã sang bên kia đi tự do.
+
+### L-040: Light Square Peace / Ô Trắng Hòa Bình
+- **Danh mục:** Board
+- **Mô tả (VI):** Không được ăn quân trên ô trắng.
+- **Mô tả (EN):** No capture may be made on a light square.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước ăn quân mà quân bị ăn đứng trên ô trắng (a1 là ô đen), kể cả bắt tốt qua đường.
+  - Theo G-03, quân bị hạn chế vẫn chiếu và khống chế ô như thường.
+- **Thời hạn:** 4 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Uncommon (Powerful)
+- **Điều kiện hợp lệ:** G-05. Luôn hợp lệ (ngoài G-05).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Vua/chiếu: quân chiếu đứng trên ô trắng không bị ăn.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-040". (1) không ăn trên ô trắng d5, ô đen e5 thì được.
+
+### L-041: Deep Pawn / Tốt Thâm Nhập
+- **Danh mục:** Win-Draw
+- **Mô tả (VI):** Bên có tốt tiến tới hàng thứ hai của đối phương (hàng 7 với Trắng, hàng 2 với Đen) thắng ngay.
+- **Mô tả (EN):** A player whose pawn reaches the opponent’s second rank (rank 7 for White, rank 2 for Black) wins at once.
+- **Hiệu ứng chính xác:**
+  - Sau mỗi nước, nếu bên vừa đi có tốt ở hàng thứ hai của đối phương (Trắng: hàng 7, Đen: hàng 2) thì bên vừa đi thắng ngay (lý do kết thúc riêng của luật). Nếu nước đó đồng thời chiếu hết thì ghi là chiếu hết. G-05c: không đưa vào vote nếu Trắng thắng được ngay trong 1 nước nhờ luật.
+  - Lý do kết thúc: `deep_pawn`.
+- **Thời hạn:** 4 lượt
+- **Sức mạnh:** 5
+- **Độ hiếm:** Very Rare
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có tốt và không tốt nào đã vượt quá hàng thứ 4 của bên mình (cần ít nhất 3 nước mới thắng được).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 300 (điều kiện thắng)
+- **Khi hết hạn:** Điều kiện thắng hết hiệu lực; ván tiếp tục theo luật chuẩn.
+- **Ảnh hưởng:** Phong cấp: tốt tới hàng 7 đã thắng trước khi phong cấp.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-041". (1) Trắng và Đen thắng khi tốt tới đích; (2) không hợp lệ khi đã có tốt quá hàng 4.
+
+### L-042: Royal March / Vua Hành Quân
+- **Danh mục:** Win-Draw
+- **Mô tả (VI):** Bên có vua tiến sang nửa bàn của đối phương thắng ngay.
+- **Mô tả (EN):** A player whose king reaches the opponent’s half of the board wins at once.
+- **Hiệu ứng chính xác:**
+  - Sau mỗi nước, nếu vua của bên vừa đi đứng ở nửa bàn đối phương (Trắng: hàng 5–8, Đen: hàng 1–4) thì bên vừa đi thắng ngay (lý do kết thúc riêng của luật). Nếu nước đó đồng thời chiếu hết thì ghi là chiếu hết. G-05c: không đưa vào vote nếu Trắng thắng được ngay trong 1 nước nhờ luật.
+  - Lý do kết thúc: `royal_march`.
+- **Thời hạn:** 4 lượt
+- **Sức mạnh:** 5
+- **Độ hiếm:** Very Rare
+- **Điều kiện hợp lệ:** G-05. Cả hai vua đều đang ở 2 hàng đầu phía mình.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 300 (điều kiện thắng)
+- **Khi hết hạn:** Điều kiện thắng hết hiệu lực; ván tiếp tục theo luật chuẩn.
+- **Ảnh hưởng:** Vua vẫn không được vào ô bị tấn công.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-042". (1) vua sang nửa bàn đối phương thắng; (2) chỉ hợp lệ khi cả hai vua ở 2 hàng đầu.
+
+### L-043: Queen Hunt / Săn Hậu
+- **Danh mục:** Win-Draw
+- **Mô tả (VI):** Ăn được hậu cuối cùng của đối phương là thắng ngay.
+- **Mô tả (EN):** Capturing the opponent’s last queen wins at once.
+- **Hiệu ứng chính xác:**
+  - Sau mỗi nước, nếu đối phương không còn hậu nào thì bên vừa đi thắng ngay (lý do kết thúc riêng của luật). Nếu nước đó đồng thời chiếu hết thì ghi là chiếu hết. G-05c: không đưa vào vote nếu Trắng thắng được ngay trong 1 nước nhờ luật.
+  - Lý do kết thúc: `queen_hunt`.
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 5
+- **Độ hiếm:** Very Rare
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có hậu. (G-05c loại trường hợp Trắng ăn được hậu ngay.)
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 300 (điều kiện thắng)
+- **Khi hết hạn:** Điều kiện thắng hết hiệu lực; ván tiếp tục theo luật chuẩn.
+- **Ảnh hưởng:** Đổi hậu trở thành thắng cho bên ăn trước.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-043". (1) ăn hậu cuối cùng thắng; còn hậu khác thì ván tiếp tục.
+
+### L-044: Knightly Promotion / Phong Mã
+- **Danh mục:** Other
+- **Mô tả (VI):** Tốt chỉ được phong cấp thành mã.
+- **Mô tả (EN):** Pawns may only promote to a knight.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước phong cấp thành quân khác mã.
+- **Thời hạn:** 5 lượt
+- **Sức mạnh:** 2
+- **Độ hiếm:** Uncommon (Powerful)
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có tốt.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Phong cấp: chỉ thành mã.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-044". (1) chỉ phong mã.
+
+### L-045: No Castling / Cấm Nhập Thành
+- **Danh mục:** Other
+- **Mô tả (VI):** Không được nhập thành. Quyền nhập thành vẫn được giữ cho sau này.
+- **Mô tả (EN):** Castling is not allowed. Castling rights are kept for later.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước nhập thành. Quyền nhập thành không bị xoá: hết luật lại nhập thành được nếu vua và xe chưa đi.
+- **Thời hạn:** 5 lượt
+- **Sức mạnh:** 1
+- **Độ hiếm:** Common
+- **Điều kiện hợp lệ:** G-05. Còn ít nhất 1 quyền nhập thành.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Nhập thành: tạm cấm.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-045". (1) không nhập thành, quyền vẫn giữ; (2) không hợp lệ khi không ai còn quyền.
+
+### L-046: Pawn Lock / Khóa Tốt
+- **Danh mục:** Movement
+- **Mô tả (VI):** Tốt không được đi 2 ô một lúc.
+- **Mô tả (EN):** Pawns cannot move two squares at once.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước tốt đi 2 ô (kể cả nước 2 ô chuẩn từ hàng xuất phát).
+- **Thời hạn:** 5 lượt
+- **Sức mạnh:** 1
+- **Độ hiếm:** Common
+- **Điều kiện hợp lệ:** G-05. Mỗi bên có ít nhất 1 tốt ở hàng xuất phát.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** L-001 (Tốt Xung Phong)
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Bắt tốt qua đường: không phát sinh ô bắt tốt mới.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-046". (1) không đi 2 ô.
+
+### L-047: Sleeping Rooks / Xe Ngủ Yên
+- **Danh mục:** Other
+- **Mô tả (VI):** Xe không được di chuyển và không được nhập thành. Xe vẫn chiếu và khống chế ô như thường.
+- **Mô tả (EN):** Rooks cannot move, and castling is not allowed. Rooks still give check and control squares.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước của xe và mọi nước nhập thành (nhập thành cũng di chuyển xe).
+  - Theo G-03, quân bị hạn chế vẫn chiếu và khống chế ô như thường.
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 2
+- **Độ hiếm:** Common
+- **Điều kiện hợp lệ:** G-05. Cả hai bên đều có xe.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** L-009, L-012, L-016, L-035 (các luật thêm nước cho xe)
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Vua/chiếu: xe vẫn chiếu, nhưng không thể ăn quân chiếu bằng xe.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-047". (1) xe không đi, không nhập thành; (2) xe vẫn chiếu.
+
+### L-048: Short Reach / Tầm Ngắn
+- **Danh mục:** Movement
+- **Mô tả (VI):** Tượng, xe và hậu chỉ được đi tối đa 2 ô.
+- **Mô tả (EN):** Bishops, rooks and queens may move at most two squares.
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước của tượng, xe, hậu đi xa hơn 2 ô.
+  - Theo G-03, quân bị hạn chế vẫn chiếu và khống chế ô như thường. (Quân ở xa vẫn chiếu được, nhưng không ăn được quân ở xa.)
+- **Thời hạn:** 3 lượt
+- **Sức mạnh:** 3
+- **Độ hiếm:** Uncommon (Powerful)
+- **Điều kiện hợp lệ:** G-05. Mỗi bên có ít nhất 1 tượng, xe hoặc hậu.
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Nhập thành: không ảnh hưởng (nước của vua).
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-048". (1) đi tối đa 2 ô.
+
+### L-049: Diagonal Kings / Vua Đi Chéo
+- **Danh mục:** Movement
+- **Mô tả (VI):** Vua chỉ được đi chéo (vẫn được nhập thành).
+- **Mô tả (EN):** Kings may only move diagonally (castling is still allowed).
+- **Hiệu ứng chính xác:**
+  - Loại bỏ mọi nước vua đi theo hàng hoặc cột (trừ nhập thành).
+- **Thời hạn:** 4 lượt
+- **Sức mạnh:** 1
+- **Độ hiếm:** Common
+- **Điều kiện hợp lệ:** G-05. Luôn hợp lệ (ngoài G-05).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 200 (hạn chế)
+- **Khi hết hạn:** Hạn chế hết hiệu lực; vị trí quân giữ nguyên.
+- **Ảnh hưởng:** Vua/chiếu: vua chỉ thoát chiếu bằng nước chéo, dễ bị chiếu hết hơn.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-049". (1) vua chỉ đi chéo, vẫn nhập thành được.
+
+### L-050: Bare King / Vua Trơ Trọi
+- **Danh mục:** Win-Draw
+- **Mô tả (VI):** Bên ăn hết mọi quân của đối phương, chỉ còn lại vua, thắng ngay.
+- **Mô tả (EN):** A player who captures every piece of the opponent except the king wins at once.
+- **Hiệu ứng chính xác:**
+  - Sau mỗi nước, nếu đối phương chỉ còn lại vua thì bên vừa đi thắng ngay (lý do kết thúc riêng của luật). Nếu nước đó đồng thời chiếu hết thì ghi là chiếu hết. G-05c: không đưa vào vote nếu Trắng thắng được ngay trong 1 nước nhờ luật.
+  - Lý do kết thúc: `bare_king`.
+- **Thời hạn:** 5 lượt
+- **Sức mạnh:** 4
+- **Độ hiếm:** Very Rare
+- **Điều kiện hợp lệ:** G-05. Mỗi bên còn ít nhất 1 quân ngoài vua, và bên ít quân hơn có tối đa 3 quân ngoài vua (tàn cuộc).
+- **Điều kiện kích hoạt:** Có hiệu lực sau lượt chờ (G-01, D-019); áp dụng cho mọi quân thoả điều kiện, kể cả quân đến sau.
+- **Tương thích với:** mọi luật khác ngoài mục Xung đột. Luật hạn chế luôn thắng luật thêm nước (G-09).
+- **Xung đột với:** Không
+- **Độ ưu tiên:** 300 (điều kiện thắng)
+- **Khi hết hạn:** Điều kiện thắng hết hiệu lực; ván tiếp tục theo luật chuẩn.
+- **Ảnh hưởng:** Ván có thể kết thúc trước khi chiếu hết.
+- **Test case:** `packages/engine/test/laws-m6.test.ts`, khối "L-050". (1) ăn quân cuối cùng thắng; (2) chỉ hợp lệ ở tàn cuộc.

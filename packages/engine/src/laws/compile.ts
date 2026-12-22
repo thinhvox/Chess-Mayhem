@@ -16,6 +16,7 @@ export function compileRules(active: readonly LawDefinition[]): RuleSet | undefi
     allowMove: fx.flatMap((e) => (e.allowMove ? [e.allowMove] : [])),
     extraAttacks: fx.flatMap((e) => (e.extraAttack ? [e.extraAttack] : [])),
     wins: fx.flatMap((e) => (e.win ? [e.win] : [])),
+    winReasons: fx.flatMap((e) => (e.win ? [e.winReason ?? 'king_of_the_hill'] : [])),
     material: {
       bishopsAsKnights: fx.some((e) => e.material?.bishopsAsKnights === true),
       knightsAsMajor: fx.some((e) => e.material?.knightsAsMajor === true),

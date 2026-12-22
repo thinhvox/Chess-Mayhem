@@ -3,6 +3,7 @@ import type {
   AddMovesHook,
   AllowMoveHook,
   ExtraAttackHook,
+  LawWinReason,
   MaterialRule,
   WinHook,
 } from '../core/ruleset.js';
@@ -30,6 +31,8 @@ export interface LawEffects {
   readonly extraAttack?: ExtraAttackHook;
   /** Priority band 300: extra win condition, checked after each move. */
   readonly win?: WinHook;
+  /** End reason when `win` is met (required with `win`). */
+  readonly winReason?: LawWinReason;
   /** Changes to the insufficient-material rule (G-10). */
   readonly material?: Partial<MaterialRule>;
 }

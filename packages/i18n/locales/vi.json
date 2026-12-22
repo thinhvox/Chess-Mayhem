@@ -21,7 +21,11 @@
     "draw_agreement": "hai bên đồng ý hòa",
     "first_move_timeout": "một bên không đi nước đầu tiên kịp thời gian",
     "king_of_the_hill": "vua chiếm đỉnh",
-    "move_limit": "đủ giới hạn số lượt của ván"
+    "move_limit": "đủ giới hạn số lượt của ván",
+    "deep_pawn": "tốt tiến tới hàng thứ hai của đối phương",
+    "royal_march": "vua tiến sang nửa bàn đối phương",
+    "queen_hunt": "hậu cuối cùng của đối phương bị ăn",
+    "bare_king": "đối phương chỉ còn lại vua"
   },
   "errors": {
     "FEN_INVALID_FORMAT": "FEN phải có 4 hoặc 6 trường.",
@@ -249,6 +253,86 @@
     "L-030": {
       "name": "Xe Sắt",
       "description": "Xe không thể bị ăn."
+    },
+    "L-031": {
+      "name": "Tốt Hộ Tống",
+      "description": "Quân (trừ vua) đang được tốt cùng màu đứng chéo phía sau bảo vệ thì không thể bị ăn."
+    },
+    "L-032": {
+      "name": "Khiên Mã",
+      "description": "Mã không thể bị tốt ăn."
+    },
+    "L-033": {
+      "name": "Tốt Đâm Xa",
+      "description": "Tốt được ăn thêm ở ô chéo phía trước cách 2 ô nếu ô ở giữa trống (không ăn vào hàng cuối)."
+    },
+    "L-034": {
+      "name": "Vua Lao Tới",
+      "description": "Vua được ăn thêm quân cách 2 ô theo đường thẳng nếu ô ở giữa trống."
+    },
+    "L-035": {
+      "name": "Xe Xuyên Phá",
+      "description": "Xe được ăn xuyên qua đúng 1 quân cùng màu theo hàng hoặc cột."
+    },
+    "L-036": {
+      "name": "Tốt Húc Thẳng",
+      "description": "Tốt được ăn thêm quân đứng ngay phía trước (không ăn vào hàng cuối)."
+    },
+    "L-037": {
+      "name": "Tượng Đâm Thẳng",
+      "description": "Tượng được ăn thêm 1 ô theo hàng hoặc cột (lên, xuống, trái, phải)."
+    },
+    "L-038": {
+      "name": "Bàn Cờ Hẹp",
+      "description": "Không quân nào được đi vào cột a hoặc cột h."
+    },
+    "L-039": {
+      "name": "Đường Biên Giới",
+      "description": "Các quân trừ vua không được đi từ nửa bàn của mình sang nửa bàn đối phương."
+    },
+    "L-040": {
+      "name": "Ô Trắng Hòa Bình",
+      "description": "Không được ăn quân trên ô trắng."
+    },
+    "L-041": {
+      "name": "Tốt Thâm Nhập",
+      "description": "Bên có tốt tiến tới hàng thứ hai của đối phương (hàng 7 với Trắng, hàng 2 với Đen) thắng ngay."
+    },
+    "L-042": {
+      "name": "Vua Hành Quân",
+      "description": "Bên có vua tiến sang nửa bàn của đối phương thắng ngay."
+    },
+    "L-043": {
+      "name": "Săn Hậu",
+      "description": "Ăn được hậu cuối cùng của đối phương là thắng ngay."
+    },
+    "L-044": {
+      "name": "Phong Mã",
+      "description": "Tốt chỉ được phong cấp thành mã."
+    },
+    "L-045": {
+      "name": "Cấm Nhập Thành",
+      "description": "Không được nhập thành. Quyền nhập thành vẫn được giữ cho sau này."
+    },
+    "L-046": {
+      "name": "Khóa Tốt",
+      "description": "Tốt không được đi 2 ô một lúc."
+    },
+    "L-047": {
+      "name": "Xe Ngủ Yên",
+      "description": "Xe không được di chuyển và không được nhập thành. Xe vẫn chiếu và khống chế ô như thường."
+    },
+    "L-048": {
+      "name": "Tầm Ngắn",
+      "description": "Tượng, xe và hậu chỉ được đi tối đa 2 ô."
+    },
+    "L-049": {
+      "name": "Vua Đi Chéo",
+      "description": "Vua chỉ được đi chéo (vẫn được nhập thành)."
+    },
+    "L-050": {
+      "name": "Vua Trơ Trọi",
+      "description": "Bên ăn hết mọi quân của đối phương, chỉ còn lại vua, thắng ngay."
     }
   },
   "web": {

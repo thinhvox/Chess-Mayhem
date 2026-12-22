@@ -280,3 +280,218 @@ describe('L-030 Iron Rooks', () => {
     expect(ucis(withLaws('4k3/8/8/3r4/8/8/8/3QK3 w - - 0 1', ['L-030']))).not.toContain('d1d5');
   });
 });
+
+describe('L-031 Pawn Escort', () => {
+  it('1. a piece defended by its own pawn cannot be captured', () => {
+    expect(ucis(withLaws('3rk3/8/8/8/3N4/2P5/8/4K3 b - - 0 1', ['L-031']))).not.toContain('d8d4');
+    expect(ucis(withLaws('3rk3/8/8/8/3N4/8/7P/4K3 b - - 0 1', ['L-031']))).toContain('d8d4');
+  });
+  it('2. for Black the defending pawn stands above', () => {
+    expect(ucis(withLaws('4k3/8/3p4/4b3/8/8/8/4RK2 w - - 0 1', ['L-031']))).not.toContain('e1e5');
+  });
+});
+
+describe('L-032 Knight Shield', () => {
+  it('1. pawns cannot capture knights, other captures stay', () => {
+    expect(ucis(withLaws('4k3/8/8/3n4/4P3/8/8/4K3 w - - 0 1', ['L-032']))).not.toContain('e4d5');
+    expect(ucis(withLaws('4k3/8/8/3b4/4P3/8/8/4K3 w - - 0 1', ['L-032']))).toContain('e4d5');
+  });
+});
+
+describe('L-033 Long Pawn Strike', () => {
+  it('1. captures two squares diagonally when the square between is empty', () => {
+    expect(ucis(withLaws('4k3/8/8/2n5/8/4P3/8/4K3 w - - 0 1', ['L-033']))).toContain('e3c5');
+    expect(ucis(withLaws('4k3/8/8/2n5/3p4/4P3/8/4K3 w - - 0 1', ['L-033']))).not.toContain('e3c5');
+  });
+  it('2. gives check that way (G-03)', () => {
+    expect(withLaws('8/8/8/2k5/8/4P3/8/4K3 b - - 0 1', ['L-033']).inCheck).toBe(true);
+  });
+  it('3. never onto the last rank', () => {
+    const m = ucis(withLaws('2r1k3/8/4P3/8/8/8/8/4K3 w - - 0 1', ['L-033']));
+    expect(m.some((u) => u.startsWith('e6c8'))).toBe(false);
+  });
+});
+
+describe('L-034 King Lunge', () => {
+  it('1. the king captures two squares away over an empty square', () => {
+    expect(ucis(withLaws('4k3/p7/8/8/8/2n5/7P/4K3 w - - 0 1', ['L-034']))).toContain('e1c3');
+    expect(ucis(withLaws('4k3/p7/8/8/8/2n5/3P3P/4K3 w - - 0 1', ['L-034']))).not.toContain('e1c3');
+  });
+  it('2. kings may not stand two squares apart in a line with an empty square between', () => {
+    const m = ucis(withLaws('8/p7/8/4k3/8/8/4K2P/8 w - - 0 1', ['L-034']));
+    expect(m).not.toContain('e2e3');
+    expect(m).toContain('e2d2');
+  });
+});
+
+describe('L-035 Rook Pierce', () => {
+  it('1. captures through exactly one own piece', () => {
+    expect(ucis(withLaws('4k3/8/8/3n4/8/3P4/8/3RK3 w - - 0 1', ['L-035']))).toContain('d1d5');
+    expect(ucis(withLaws('4k3/8/8/3n4/3P4/3P4/8/3RK3 w - - 0 1', ['L-035']))).not.toContain('d1d5');
+    expect(ucis(withLaws('4k3/8/8/3n4/8/3p4/8/3RK3 w - - 0 1', ['L-035']))).not.toContain('d1d5');
+  });
+  it('2. checks through an own piece (G-03)', () => {
+    expect(withLaws('8/8/8/3k4/8/3P4/8/3RK3 b - - 0 1', ['L-035']).inCheck).toBe(true);
+  });
+});
+
+describe('L-036 Pawn Ram', () => {
+  it('1. captures straight ahead and checks that way', () => {
+    expect(ucis(withLaws('4k3/8/8/4n3/4P3/8/8/4K3 w - - 0 1', ['L-036']))).toContain('e4e5');
+    expect(withLaws('8/8/8/4k3/4P3/8/8/4K3 b - - 0 1', ['L-036']).inCheck).toBe(true);
+  });
+  it('2. never onto the last rank', () => {
+    const m = ucis(withLaws('k3r3/4P3/8/8/8/8/8/4K3 w - - 0 1', ['L-036']));
+    expect(m.some((u) => u.startsWith('e7e8'))).toBe(false);
+  });
+});
+
+describe('L-037 Bishop Lance', () => {
+  it('1. bishops capture one square orthogonally, but do not move there', () => {
+    const m = ucis(withLaws('4k3/8/8/3n4/3B4/8/8/4K3 w - - 0 1', ['L-037']));
+    expect(m).toContain('d4d5');
+    expect(m).not.toContain('d4c4');
+  });
+  it('2. king + bishop is not insufficient material while active (conservative G-10)', () => {
+    const fen = '4k3/8/8/8/3B4/8/8/4K3 w - - 0 1';
+    const g = withLaws(fen, ['L-037']);
+    expect(isInsufficientMaterial(g.position(), g.rules)).toBe(false);
+    expect(isInsufficientMaterial(parseFen(fen))).toBe(true);
+  });
+});
+
+describe('L-038 Narrow Board', () => {
+  it('1. no move onto the a- or h-file', () => {
+    const m = ucis(withLaws('4k3/8/8/8/8/8/P7/R3K3 w - - 0 1', ['L-038']));
+    expect(m).not.toContain('a2a3');
+    expect(m).toContain('a1b1');
+  });
+});
+
+describe('L-039 Border Line', () => {
+  it('1. no crossing into the opponent’s half; the king may', () => {
+    const m = ucis(withLaws('4k3/8/8/8/3N4/8/4P3/4K3 w - - 0 1', ['L-039']));
+    for (const t of ['d4c6', 'd4e6', 'd4b5']) expect(m).not.toContain(t);
+    expect(m).toContain('e2e4');
+    expect(ucis(withLaws('4k3/p7/8/8/4K3/8/7P/8 w - - 0 1', ['L-039']))).toContain('e4e5');
+  });
+  it('2. pieces already across move freely', () => {
+    expect(ucis(withLaws('4k3/8/8/3N4/8/8/4P3/4K3 w - - 0 1', ['L-039']))).toContain('d5c7');
+  });
+});
+
+describe('L-040 Light Square Peace', () => {
+  it('1. no capture on a light square (d5); dark squares (e5) are fine', () => {
+    expect(ucis(withLaws('4k3/8/8/3n4/8/8/8/3RK3 w - - 0 1', ['L-040']))).not.toContain('d1d5');
+    expect(ucis(withLaws('4k3/8/8/4n3/8/8/8/4RK2 w - - 0 1', ['L-040']))).toContain('e1e5');
+  });
+});
+
+describe('L-041 Deep Pawn', () => {
+  it('1. a pawn reaching the opponent’s second rank wins (White and Black)', () => {
+    const g = withLaws('7k/p7/4P3/8/8/8/8/4K3 w - - 0 1', ['L-041']);
+    play(g, 'e6e7');
+    expect([g.result, g.endReason]).toEqual(['1-0', 'deep_pawn']);
+    const b = withLaws('4k3/8/8/8/8/4p3/8/K7 b - - 0 1', ['L-041']);
+    play(b, 'e3e2');
+    expect([b.result, b.endReason]).toEqual(['0-1', 'deep_pawn']);
+  });
+  it('2. not offered when a pawn is already past its fourth rank', () => {
+    expect(eligible('L-041', '4k3/p7/8/4P3/8/8/8/4K3 w - - 0 1')).toBe(false);
+    expect(eligible('L-041', '4k3/p7/8/8/4P3/8/8/4K3 w - - 0 1')).toBe(true);
+  });
+});
+
+describe('L-042 Royal March', () => {
+  it('1. a king entering the opponent’s half wins', () => {
+    const g = withLaws('4k3/p7/8/8/4K3/8/7P/8 w - - 0 1', ['L-042']);
+    play(g, 'e4e5');
+    expect([g.result, g.endReason]).toEqual(['1-0', 'royal_march']);
+  });
+  it('2. only offered while both kings are on their first two ranks', () => {
+    expect(eligible('L-042', '4k3/p7/8/8/8/8/7P/4K3 w - - 0 1')).toBe(true);
+    expect(eligible('L-042', '4k3/p7/8/8/8/4K3/7P/8 w - - 0 1')).toBe(false);
+  });
+});
+
+describe('L-043 Queen Hunt', () => {
+  it('1. capturing the last queen wins; with a queen left the game goes on', () => {
+    const g = withLaws('4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1', ['L-043']);
+    play(g, 'd1d5');
+    expect([g.result, g.endReason]).toEqual(['1-0', 'queen_hunt']);
+    const two = withLaws('3qk3/8/8/3q4/8/8/8/3QK3 w - - 0 1', ['L-043']);
+    play(two, 'd1d5');
+    expect(two.isOver).toBe(false);
+  });
+});
+
+describe('L-044 Knightly Promotion', () => {
+  it('1. promotion only to a knight', () => {
+    const m = ucis(withLaws('1k6/4P3/8/8/8/8/8/4K3 w - - 0 1', ['L-044']));
+    expect(m).toContain('e7e8n');
+    expect(m).not.toContain('e7e8q');
+  });
+});
+
+describe('L-045 No Castling', () => {
+  it('1. castling is not allowed; the rights are kept', () => {
+    const g = withLaws('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', ['L-045']);
+    expect(ucis(g)).not.toContain('e1g1');
+    expect(ucis(g)).not.toContain('e1c1');
+    expect(fenField(g, 2)).toBe('KQ');
+  });
+  it('2. not offered when nobody can castle', () => {
+    expect(eligible('L-045', '4k3/8/8/8/8/8/8/R3K2R w - - 0 1')).toBe(false);
+  });
+});
+
+describe('L-046 Pawn Lock', () => {
+  it('1. no double step', () => {
+    const m = ucis(withLaws('4k3/4p3/8/8/8/8/4P3/4K3 w - - 0 1', ['L-046']));
+    expect(m).not.toContain('e2e4');
+    expect(m).toContain('e2e3');
+  });
+});
+
+describe('L-047 Sleeping Rooks', () => {
+  it('1. rooks do not move and there is no castling', () => {
+    const m = ucis(withLaws('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1', ['L-047']));
+    expect(m.filter((u) => u.startsWith('a1') || u.startsWith('h1'))).toEqual([]);
+    expect(m).not.toContain('e1g1');
+  });
+  it('2. rooks still give check (G-03)', () => {
+    expect(withLaws('4k3/8/8/8/8/8/8/4R1K1 b - - 0 1', ['L-047']).inCheck).toBe(true);
+  });
+});
+
+describe('L-048 Short Reach', () => {
+  it('1. bishops, rooks and queens move at most two squares', () => {
+    const m = ucis(withLaws('4k3/8/8/8/8/8/8/R3K3 w - - 0 1', ['L-048']));
+    expect(m).toContain('a1a3');
+    expect(m).not.toContain('a1a4');
+  });
+});
+
+describe('L-049 Diagonal Kings', () => {
+  it('1. kings move only diagonally; castling stays allowed', () => {
+    const m = ucis(withLaws('4k3/p7/8/8/4K3/8/7P/8 w - - 0 1', ['L-049']));
+    expect(m).not.toContain('e4e5');
+    expect(m).not.toContain('e4d4');
+    expect(m).toContain('e4d5');
+    expect(ucis(withLaws('4k3/p7/8/8/8/8/8/R3K2R w KQ - 0 1', ['L-049']))).toContain('e1g1');
+  });
+});
+
+describe('L-050 Bare King', () => {
+  it('1. capturing the last piece besides the king wins', () => {
+    const g = withLaws('4k3/8/8/3p4/8/8/8/3QK3 w - - 0 1', ['L-050']);
+    play(g, 'd1d5');
+    expect([g.result, g.endReason]).toEqual(['1-0', 'bare_king']);
+  });
+  it('2. only offered in an endgame (a side with at most 3 pieces besides the king)', () => {
+    expect(eligible('L-050', '4k3/8/8/3p4/8/8/8/3QK3 w - - 0 1')).toBe(true);
+    expect(eligible('L-050', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')).toBe(
+      false,
+    );
+  });
+});

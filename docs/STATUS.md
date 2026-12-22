@@ -9,7 +9,7 @@ Cập nhật lần cuối: 2026-12-23
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
 | M6.1 Engine 0.3.0: ghim catalog theo trận (E-02) + L-011 → L-030 | **Xong** | `laws/catalog/kit.ts`, `m6-a.ts`, `test/laws-m6.test.ts` |
-| M6.2 L-031 → L-050, property test 50 luật | Chưa | |
+| M6.2 L-031 → L-050, property test 50 luật | **Xong** | `laws/catalog/m6-b.ts`, lý do thắng riêng theo luật |
 | D-021 Cân bằng C kèm A (+ B nếu cần), đo lại | Chưa | chủ dự án đã duyệt; làm ngay sau M6.2 |
 | M6.3 Bạn bè + chặn + thông báo | Chưa | |
 | M6.4 Matchmaking | Chưa | |
@@ -132,6 +132,7 @@ Cập nhật lần cuối: 2026-12-23
 - **M4.4 (2026-12-23):** web — thẻ "Đấu với máy" ở sảnh (độ khó, thời gian, màu, bật/tắt luật) → `POST /ai-matches` → vào thẳng trận. Tên máy dịch theo ngôn ngữ ("Máy (Dễ)" / "Computer (Easy)") ở thanh người chơi, khung vote, thông báo. i18n 259 khoá. Test web +2 (form đấu máy, tên máy); E2E +1 (đấu máy từ sảnh: máy tự trả lời, đổi ngôn ngữ đổi tên máy, đầu hàng → kết quả). E2E 5/5 cả ở chế độ local và vào stack Docker (worker AI chạy được trong container).
 - **M4.2 (2026-12-23):** `packages/engine/scripts/ai-match.ts` (worker threads, chế độ both|laws|plain, tái lập theo seed). Đo AI Medium tự đấu: **có luật Trắng 80,3% ± 6,8 (132 ván), không luật 61,9% ± 10,1 (88 ván)**, chênh +18,4 điểm, có ý nghĩa thống kê. Lần chạy 200+200 ván đầu tiên bị dừng vì quá giới hạn thời gian của tác vụ nền nên chia đợt (44 + 88 ván có luật, 88 ván không luật; ~3–7 phút mỗi đợt). Chi tiết và đề xuất: `docs/BALANCE.md`, D-019.
 ### Milestone 6 — các bước đã xong
+- **M6.2 (2026-12-23):** 20 luật L-031 → L-050 (`laws/catalog/m6-b.ts`): 5 thêm nước có tấn công (G-03), 11 hạn chế, 4 điều kiện thắng. Luật thắng nay báo **lý do kết thúc riêng** (`winReason`: `deep_pawn`, `royal_march`, `queen_hunt`, `bare_king`; L-010 giữ `king_of_the_hill`), có bản dịch vi/en. Xung đột mới: L-001 ↔ L-046; L-047 ↔ L-009/L-012/L-016/L-035. Catalog đủ **50 luật**: 20 thường, 17 mạnh, 8 hiếm, 5 rất hiếm; bảng xác suất xuất hiện mới trong LAWS.md (mô phỏng bằng hàm chọn thật). `laws-m6.test.ts` 81 test. **Property test đầy đủ (`npm run test:property`): 10.000 ván vote (3.260.142 nước) + 10.000 ván tổ hợp tối đa 4 luật (2.944.335 nước): 0 vi phạm bất biến, mọi ván kết thúc, 1.000/1.000 replay khớp mỗi chế độ, cả 50 luật đều được kích hoạt.** Sửa race trong `presence.test.ts` (test thấy sự kiện trong DB trước khi actor đặt hẹn giờ bỏ trận → giờ chờ hàng đợi actor chạy xong).
 - **M6.1 (2026-12-23):** engine **0.3.0**. E-02: `LawOptions.catalogIds` (dữ liệu thuần, gửi được sang worker AI); trận mới lưu `law_config.catalogIds` = toàn bộ catalog lúc tạo; trận cũ (không có trường này) dùng `LEGACY_LAW_IDS` = L-001 → L-010, nên replay/khôi phục trận cũ không đổi. 20 luật L-011 → L-030 (`laws/catalog/m6-a.ts`, helper `kit.ts`: `leaps`, `captureLeaps`, `forbid`, `protect`) — 8 luật thêm nước (4 có thêm tấn công theo G-03), 12 luật hạn chế. Cờ thiếu quân mới `bishopsAsMajor` (dùng ở L-037). Xung đột mới: L-003 ↔ L-027, L-010 ↔ L-028. Đặc tả trong `docs/LAWS.md` mục "Bộ luật M6" (đủ các trường SPEC §11), i18n vi/en. Test `laws-m6.test.ts` (48 test, helper `ucis` báo lỗi nếu ván đã kết thúc để không có khẳng định rỗng); test cũ phụ thuộc vào 10 luật gốc (xác suất trong LAWS.md, pool, CLI theo seed) nay ghim `LEGACY_LAW_IDS`; property test 500 ván vote: cả 30 luật đều được kích hoạt, 0 vi phạm. Test server: trận mới ghim catalog, trận cũ dùng 10 luật, options clone được.
 
 ### Milestone 5 — các bước đã xong
@@ -142,6 +143,7 @@ Cập nhật lần cuối: 2026-12-23
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
+- Sau M6.2 (2026-12-23): `npm run check` xanh, **28 file, 444 test pass** (lần đầu `presence.test.ts` đỏ do race của test, đã sửa, chạy lại 3 lần riêng + check đều xanh).
 - Sau M6.1 (2026-12-23): `npm run check` xanh, **28 file, 411 test pass**.
 - Sau M5.4 (2026-12-23): `npm run check` xanh, **27 file, 361 test pass** (lần chạy đầu `restart.process.test.ts` đỏ vì điều kiện tiền đề thời gian: server mới khởi động nhanh nên tổng thời gian sập 7,9 s < 8 s; đã cho chờ 8,5 s thay vì 6 s, giữ nguyên các khẳng định); `npm run e2e` **5/5** local và **5/5** vào stack Docker (build lại image).
 - Sau M5.3 (2026-12-23): 27 file, 360 test pass.
@@ -183,7 +185,7 @@ Cập nhật lần cuối: 2026-12-23
 
 ## Việc tiếp theo
 0. **Q-18 / D-021 (chủ dự án đã duyệt): cài phương án C kèm A rồi đo lại cân bằng — làm ngay sau M6.2, trước M6.3.**
-1. M6.2 (L-031 → L-050) rồi D-021, rồi M6.3 → M6.7 theo `docs/PLAN-M6.md`.
+1. D-021 (C kèm A, đo lại cân bằng), rồi M6.3 → M6.7 theo `docs/PLAN-M6.md`.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 

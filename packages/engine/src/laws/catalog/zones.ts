@@ -79,5 +79,6 @@ export const KING_OF_THE_HILL: LawDefinition = {
   },
   effects: {
     win: (pos, mover) => isCenter(kingSquare(pos, mover)),
+    winReason: 'king_of_the_hill',
   },
 };

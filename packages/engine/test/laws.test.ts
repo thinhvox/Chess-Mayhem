@@ -57,7 +57,7 @@ describe('catalog', () => {
   });
 
   it('the M6 laws follow LAWS.md (rarity, duration, power, priority)', () => {
-    const summary = LAW_CATALOG.slice(10, 30).map((l) => [
+    const summary = LAW_CATALOG.slice(10).map((l) => [
       l.id,
       l.rarity,
       l.duration,
@@ -85,6 +85,42 @@ describe('catalog', () => {
       ['L-028', 'common', 4, 2, 200],
       ['L-029', 'uncommon', 3, 3, 200],
       ['L-030', 'common', 3, 2, 200],
+      ['L-031', 'rare', 4, 3, 200],
+      ['L-032', 'common', 5, 1, 200],
+      ['L-033', 'uncommon', 3, 3, 100],
+      ['L-034', 'rare', 3, 3, 100],
+      ['L-035', 'rare', 3, 4, 100],
+      ['L-036', 'common', 3, 2, 100],
+      ['L-037', 'uncommon', 4, 3, 100],
+      ['L-038', 'rare', 3, 3, 200],
+      ['L-039', 'rare', 3, 3, 200],
+      ['L-040', 'uncommon', 4, 3, 200],
+      ['L-041', 'very_rare', 4, 5, 300],
+      ['L-042', 'very_rare', 4, 5, 300],
+      ['L-043', 'very_rare', 3, 5, 300],
+      ['L-044', 'uncommon', 5, 2, 200],
+      ['L-045', 'common', 5, 1, 200],
+      ['L-046', 'common', 5, 1, 200],
+      ['L-047', 'common', 3, 2, 200],
+      ['L-048', 'uncommon', 3, 3, 200],
+      ['L-049', 'common', 4, 1, 200],
+      ['L-050', 'very_rare', 5, 4, 300],
+    ]);
+    expect(LAW_CATALOG).toHaveLength(50);
+    const byRarity = (r: string) => LAW_CATALOG.filter((l) => l.rarity === r).length;
+    expect([
+      byRarity('common'),
+      byRarity('uncommon'),
+      byRarity('rare'),
+      byRarity('very_rare'),
+    ]).toEqual([20, 17, 8, 5]);
+    // Every win law reports its own end reason.
+    expect(LAW_CATALOG.filter((l) => l.effects.win).map((l) => l.effects.winReason)).toEqual([
+      'king_of_the_hill',
+      'deep_pawn',
+      'royal_march',
+      'queen_hunt',
+      'bare_king',
     ]);
     expect(new Set(LAW_CATALOG.map((l) => l.id)).size).toBe(LAW_CATALOG.length);
   });
@@ -97,12 +133,19 @@ describe('catalog', () => {
       }
     }
     expect(LAW_CATALOG.filter((l) => l.conflictsWith.length > 0).map((l) => l.id)).toEqual([
+      'L-001',
       'L-002',
       'L-003',
       'L-007',
+      'L-009',
       'L-010',
+      'L-012',
+      'L-016',
       'L-027',
       'L-028',
+      'L-035',
+      'L-046',
+      'L-047',
     ]);
   });
 });

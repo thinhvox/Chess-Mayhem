@@ -32,7 +32,7 @@ import {
   type Move,
   type Position,
 } from './position.js';
-import type { RuleSet } from './ruleset.js';
+import type { LawWinReason, RuleSet } from './ruleset.js';
 import { cannotCheckmate, positionStatus, repetitionKey } from './rules.js';
 
 /** '*' = aborted: the match does not count as a win, loss or draw (D-018). */
@@ -52,7 +52,7 @@ export type EndReason =
   | 'timeout_vs_insufficient_material'
   | 'draw_agreement'
   | 'first_move_timeout'
-  | 'king_of_the_hill'
+  | LawWinReason
   | 'move_limit';
 
 /** Special-law settings of a match (SPEC §11–16, LAWS.md). */
@@ -459,7 +459,7 @@ export class Game {
     }
 
     // Band 300: a law's win condition, judged with the laws in force when the move was made.
-    const lawWin = rules?.wins.some((w) => w(this.pos, toCode(mover))) ?? false;
+    const winIndex = rules ? rules.wins.findIndex((w) => w(this.pos, toCode(mover))) : -1;
     if (roundEnds) {
       this.rounds++;
       this.expireLaws(this.moves.length + 1);
@@ -479,8 +479,9 @@ export class Game {
     this.moves.push(record);
     this.countRepetition();
 
-    if (lawWin) {
-      this.finish(winFor(mover), suffix === '#' ? 'checkmate' : 'king_of_the_hill', now);
+    if (winIndex >= 0) {
+      const reason = suffix === '#' ? 'checkmate' : rules!.winReasons[winIndex]!;
+      this.finish(winFor(mover), reason, now);
       return ok(record);
     }
     this.evaluatePosition(now);

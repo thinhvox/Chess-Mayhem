@@ -95,7 +95,7 @@ export const WRAPAROUND: LawDefinition = {
   power: 4,
   duration: 4,
   priority: 100,
-  conflictsWith: [],
+  conflictsWith: ['L-047'],
   isEligible: (pos) =>
     bothSides((c) => countOf(pos.board, c, ROOK) + countOf(pos.board, c, QUEEN) > 0),
   effects: {
