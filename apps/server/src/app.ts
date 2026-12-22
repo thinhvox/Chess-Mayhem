@@ -7,6 +7,7 @@ import { ZodError } from 'zod';
 import { API_PREFIX, type SystemConfig } from '@chess/shared';
 import { and, eq } from 'drizzle-orm';
 import { audit } from './admin/audit.js';
+import { startCleanup } from './admin/cleanup.js';
 import { loadConfig, saveConfig } from './admin/config.js';
 import { registerAdminRoutes } from './admin/routes.js';
 import { AnalysisQueue } from './analysis/queue.js';
@@ -269,7 +270,8 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
 
 /**
  * Background work of a real server, in the required order (P-01): recover unfinished matches
- * (reads the old heartbeat), then start writing heartbeats. Stops with the app.
+ * (reads the old heartbeat), then start writing heartbeats; re-queue unfinished analyses and
+ * start the hourly cleanup. Stops with the app.
  */
 export async function startBackground(built: BuiltApp, heartbeatMs: number): Promise<number> {
   const { app, ctx } = built;
@@ -278,6 +280,11 @@ export async function startBackground(built: BuiltApp, heartbeatMs: number): Pro
   const stop = startHeartbeat(ctx.database.db, ctx.scheduler, heartbeatMs, (err) =>
     app.log.error({ err }, 'heartbeat failed'),
   );
-  heartbeats.set(app, stop);
+  // PLAN-M7 F-12: hourly cleanup by the retention settings.
+  const stopCleanup = startCleanup(ctx, (err) => app.log.error({ err }, 'cleanup failed'));
+  heartbeats.set(app, () => {
+    stop();
+    stopCleanup();
+  });
   return recovered;
 }

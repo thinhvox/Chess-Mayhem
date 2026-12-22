@@ -24,7 +24,10 @@
     "server": "npm run start -w @chess/server",
     "web": "npm run dev -w @chess/web",
     "build:web": "npm run build -w @chess/web",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "db:backup": "tsx apps/server/src/ops/backup-cli.ts backup",
+    "db:verify": "tsx apps/server/src/ops/backup-cli.ts verify",
+    "db:restore": "tsx apps/server/src/ops/backup-cli.ts restore"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

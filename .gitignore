@@ -10,3 +10,6 @@ playwright-report/
 
 auto-run.log
 docs/STOP
+
+# PLAN-M7 F-13: database backups stay on this machine
+backups/
