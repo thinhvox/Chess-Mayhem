@@ -42,11 +42,12 @@ export async function createRoom(
   opts: { color: 'white' | 'black'; laws: boolean },
 ): Promise<string> {
   await page.goto('/#/');
-  await page.locator(`input[name="color"][value="${opts.color}"]`).check();
-  const laws = page.locator('.lobby input[type="checkbox"]');
+  const form = page.locator('.lobby form').first();
+  await form.locator(`input[name="color"][value="${opts.color}"]`).check();
+  const laws = form.locator('input[type="checkbox"]');
   if (opts.laws) await laws.check();
   else await laws.uncheck();
-  await page.locator('.lobby form').first().locator('button[type="submit"]').click();
+  await form.locator('button[type="submit"]').click();
   const code = page.locator('.room-code');
   await expect(code).toHaveText(/^[2-9A-Z]{8}$/);
   return (await code.textContent())!.trim();

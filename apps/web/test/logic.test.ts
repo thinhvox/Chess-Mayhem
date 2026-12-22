@@ -105,3 +105,14 @@ describe('router', () => {
     expect(hrefOf({ name: 'room', code: 'AB CD' })).toBe('#/room/AB%20CD');
   });
 });
+
+describe('player names', () => {
+  it('computer opponents are named in the current language', async () => {
+    const { playerName } = await import('../src/match/names.js');
+    const { i18n } = await import('../src/i18n.js');
+    const bot = { username: 'cpu_hard', bot: 'hard' as const };
+    expect(playerName(bot, i18n.getFixedT('en'))).toBe('Computer (Hard)');
+    expect(playerName(bot, i18n.getFixedT('vi'))).toBe('Máy (Khó)');
+    expect(playerName({ username: 'alice', bot: null }, i18n.getFixedT('vi'))).toBe('alice');
+  });
+});

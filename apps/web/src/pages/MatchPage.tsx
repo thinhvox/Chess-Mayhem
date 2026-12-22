@@ -14,6 +14,7 @@ import { errorText } from '../errors.js';
 import { useNow, useToasts } from '../hooks.js';
 import { displayedClocks, seconds, timeUntil } from '../match/clock.js';
 import { mergeState, type LocalMatch } from '../match/merge.js';
+import { playerName } from '../match/names.js';
 import { noticeText } from '../match/notices.js';
 import { hrefOf } from '../router.js';
 import { getSocket, newActionId } from '../socket.js';
@@ -116,7 +117,7 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
   const active = state.status === 'active';
   const playing = active && game.status === 'active' && state.recovery === null;
   const canMove = playing && myColor === game.turn && !controlLost && connected;
-  const opponentName = myColor ? state.players[other(myColor)].username : '';
+  const opponentName = myColor ? playerName(state.players[other(myColor)], t) : '';
   const running = playing ? (game.clock?.running ?? null) : null;
   const vote = active ? (game.laws?.vote ?? null) : null;
 

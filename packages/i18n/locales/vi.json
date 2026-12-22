@@ -209,7 +209,11 @@
       "joinTitle": "Vào phòng",
       "code": "Mã phòng",
       "codeHint": "8 ký tự, do bạn của bạn gửi",
-      "join": "Vào phòng"
+      "join": "Vào phòng",
+      "aiTitle": "Đấu với máy",
+      "aiLevel": "Độ khó",
+      "aiStart": "Bắt đầu ván với máy",
+      "aiHint": "Máy hiểu luật đặc biệt và cũng vote như người chơi."
     },
     "room": {
       "title": "Đang chờ đối thủ",
@@ -313,6 +317,11 @@
       "square": "{{square}}, {{piece}}",
       "empty": "{{square}}, trống",
       "promotion": "Phong cấp thành"
+    },
+    "bot": {
+      "easy": "Máy (Dễ)",
+      "medium": "Máy (Vừa)",
+      "hard": "Máy (Khó)"
     }
   }
 }

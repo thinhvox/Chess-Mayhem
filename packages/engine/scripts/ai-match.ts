@@ -2,7 +2,7 @@
  * AI-vs-AI balance measurement (D-019, PLAN-M4 M4.2): the same AI level plays both sides, with
  * special laws (real votes, both AIs voting strategically) and without, over worker threads.
  * Run from packages/engine:
- *   node --import tsx scripts/ai-match.ts [gamesPerMode] [level] [firstSeed]
+ *   node --import tsx scripts/ai-match.ts [gamesPerMode] [level] [firstSeed] [both|laws|plain]
  * Prints a JSON summary per mode. Reproducible: node limits only, no time limit.
  */
 import { availableParallelism } from 'node:os';
@@ -83,6 +83,7 @@ if (isMainThread) {
   const games = Number(process.argv[2] ?? 200);
   const level = (process.argv[3] ?? 'medium') as AiLevel;
   const first = Number(process.argv[4] ?? 1);
+  const mode = process.argv[5] ?? 'both';
   const workers = Math.max(1, availableParallelism() - 1);
   const run = async (laws: boolean) => {
     const seeds = Array.from({ length: games }, (_, i) => first + i);
@@ -106,15 +107,15 @@ if (isMainThread) {
     return parts.flat();
   };
   const started = performance.now();
-  const withLaws = await run(true);
-  const plain = await run(false);
+  const withLaws = mode === 'plain' ? [] : await run(true);
+  const plain = mode === 'laws' ? [] : await run(false);
   console.log(
     JSON.stringify(
       {
         level,
         firstSeed: first,
-        withLaws: summarize(withLaws),
-        withoutLaws: summarize(plain),
+        ...(withLaws.length > 0 && { withLaws: summarize(withLaws) }),
+        ...(plain.length > 0 && { withoutLaws: summarize(plain) }),
         seconds: Math.round((performance.now() - started) / 1000),
       },
       null,

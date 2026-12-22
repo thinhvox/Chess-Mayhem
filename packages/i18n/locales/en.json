@@ -209,7 +209,11 @@
       "joinTitle": "Join a room",
       "code": "Room code",
       "codeHint": "8 characters, from your friend",
-      "join": "Join"
+      "join": "Join",
+      "aiTitle": "Play the computer",
+      "aiLevel": "Difficulty",
+      "aiStart": "Start a game against the computer",
+      "aiHint": "The computer understands the special laws and votes like a player."
     },
     "room": {
       "title": "Waiting for your opponent",
@@ -313,6 +317,11 @@
       "square": "{{square}}, {{piece}}",
       "empty": "{{square}}, empty",
       "promotion": "Promote to"
+    },
+    "bot": {
+      "easy": "Computer (Easy)",
+      "medium": "Computer (Medium)",
+      "hard": "Computer (Hard)"
     }
   }
 }

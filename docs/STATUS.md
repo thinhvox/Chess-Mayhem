@@ -11,7 +11,7 @@ Cập nhật lần cuối: 2026-12-23
 | M4.1 AI trong engine (search, đánh giá, 3 mức, vote, xin hòa) | **Xong** | `packages/engine/src/ai/`, `test/ai.test.ts` |
 | M4.2 AI tự đấu, đo tỉ lệ thắng Trắng (D-019) | **Đang chạy đo** | Script `scripts/ai-match.ts` xong; lần chạy 200+200 ván Medium bị dừng vì quá giới hạn thời gian tác vụ nền → chạy từng đợt nhỏ, ghi `docs/BALANCE.md` |
 | M4.3 Server: user máy, trận với máy, worker thread | **Xong** | `apps/server/src/ai/`, migration `0002_bot_users`, actor |
-| M4.4 Web + E2E đấu máy | Chưa | |
+| M4.4 Web + E2E đấu máy | **Xong** | `AiMatchForm.tsx`, `match/names.ts`, E2E test 5 |
 
 ### Tiến độ M3 (phiên sau đọc phần này trước)
 | Bước | Trạng thái | Ghi chú |
@@ -109,10 +109,12 @@ Cập nhật lần cuối: 2026-12-23
   - Actor: khi tới lượt máy / cần phiếu của máy / có lời xin hòa / câu hỏi P-01 → hỏi worker; câu trả lời quay lại qua hàng đợi và đi qua đúng `process` của người chơi (kiểm `expectedVersion`, lượt, luật — FR-235), `clientActionId = ai-<version>-<loại>` nên lặp lại không xử lý 2 lần; câu trả lời cho thế cờ đã cũ bị bỏ và hỏi lại. Câu trả lời bị từ chối = lỗi AI → thử lại sau 1 s, tối đa 3 lần. Máy luôn "có mặt" (không tính vào huỷ khi cả hai vắng), tự chọn tiếp tục sau sự cố dài. Sau restart, máy đang nghĩ dở thì nghĩ lại.
   - `MatchState.players.*.bot` = mức của máy hoặc null.
   - Test `apps/server/test/ai.test.ts` (8): user máy không đăng nhập được, cấm tên `cpu_`, cần phiên + body đúng, máy trả lời nước đi (ghi log với actor là máy), máy cầm Trắng đi trước, máy từ chối hòa khi cân bằng + vote + không bị tính vắng, giới hạn 3 trận, AI trả nước sai luật → bị từ chối, thử lại 3 lần rồi thôi, bàn cờ không đổi; restart khi máy đang nghĩ → nghĩ lại và đi. Đã kiểm độ nhạy: tính máy là "vắng" → test A-06 đỏ; bỏ gọi AI lúc trận bắt đầu → test máy cầm Trắng đỏ.
+- **M4.4 (2026-12-23):** web — thẻ "Đấu với máy" ở sảnh (độ khó, thời gian, màu, bật/tắt luật) → `POST /ai-matches` → vào thẳng trận. Tên máy dịch theo ngôn ngữ ("Máy (Dễ)" / "Computer (Easy)") ở thanh người chơi, khung vote, thông báo. i18n 259 khoá. Test web +2 (form đấu máy, tên máy); E2E +1 (đấu máy từ sảnh: máy tự trả lời, đổi ngôn ngữ đổi tên máy, đầu hàng → kết quả). E2E 5/5 cả ở chế độ local và vào stack Docker (worker AI chạy được trong container).
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
-- Sau M4.3 (2026-12-23): `npm run check` xanh, **24 file, 332 test pass**.
+- Sau M4.4 (2026-12-23): `npm run check` xanh, **24 file, 334 test pass**; `npm run e2e` **5/5** (local) và **5/5** vào stack Docker.
+- Sau M4.3: 24 file, 332 test pass.
 - Sau M4.1 (2026-12-23): 23 file, 324 test pass.
 
 ### Sau M3.6
@@ -155,7 +157,7 @@ Cập nhật lần cuối: 2026-12-23
 | 1 | Engine cờ vua chuẩn + test | Đã nghiệm thu (2026-12-21) |
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
-| 4 | AI đối thủ (Easy/Medium/Hard) | Đang code (M4.1, M4.3 xong; M4.2 đang đo) |
+| 4 | AI đối thủ (Easy/Medium/Hard) | Đang code (M4.1, M4.3, M4.4 xong; M4.2 đang đo) |
 | 5 | Tài khoản, profile, lịch sử, replay | Chưa bắt đầu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
 | 7 | Admin, phân tích sau trận, spectator, phần còn lại | Chưa bắt đầu |

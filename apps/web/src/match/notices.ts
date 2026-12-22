@@ -1,6 +1,7 @@
 import type { TFunction as T } from 'i18next';
 import type { Color } from '@chess/engine';
 import type { MatchNotice, MatchState } from '@chess/shared';
+import { playerName } from './names.js';
 
 export interface NoticeText {
   readonly key: string;
@@ -14,7 +15,7 @@ export interface NoticeText {
 export function noticeText(notice: MatchNotice, state: MatchState, t: T): NoticeText | null {
   const law = (id: string) => t(`laws.${id}.name`);
   const color = (c: Color) => t(`color.${c}`);
-  const name = (c: Color) => state.players[c].username;
+  const name = (c: Color) => playerName(state.players[c], t);
   switch (notice.type) {
     case 'draw_declined':
       return { key: 'web.notice.draw_declined', params: {} };

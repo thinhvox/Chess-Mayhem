@@ -171,6 +171,19 @@ describe('VotePanel', () => {
   });
 });
 
+describe('Lobby: play the computer', () => {
+  it('offers the three levels, colour, time and laws', () => {
+    ui(<LobbyPage />);
+    const form = document.querySelector('.ai-form') as HTMLElement;
+    expect(form.querySelector('h2')!.textContent).toBe('Play the computer');
+    for (const name of ['Computer (Easy)', 'Computer (Medium)', 'Computer (Hard)']) {
+      expect(screen.getByLabelText(name)).toBeTruthy();
+    }
+    expect(form.querySelectorAll('input[name="ai-color"]')).toHaveLength(3);
+    expect((form.querySelector('input[name="ai-laws"]') as HTMLInputElement).checked).toBe(true);
+  });
+});
+
 describe('i18n', () => {
   it('switching the language changes every visible text', () => {
     ui(<LobbyPage />);

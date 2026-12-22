@@ -128,3 +128,28 @@ test('malicious clients: outsider, forged session, missing CSRF, foreign origin'
   });
   expect(refused).toBe('refused');
 });
+
+// PLAN-M4 M4.4 (here to reuse an account: registrations are rate limited per IP).
+test('playing the computer from the lobby: it answers moves, its name is translated', async () => {
+  const page = eve.page;
+  await page.goto('/#/');
+  const form = page.locator('.ai-form');
+  await form.locator('input[name="ai-level"][value="easy"]').check();
+  await form.locator('input[name="ai-color"][value="white"]').check();
+  await form.locator('input[name="ai-laws"]').uncheck();
+  await form.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/#\/match\//);
+  await expect(page.locator('.player-bar').first()).toContainText('Computer (Easy)');
+  await page.locator('[data-square="e2"]').click();
+  await page.locator('[data-square="e4"]').click();
+  // The computer's reply arrives by itself: two moves in the list, White to move again.
+  await expect(page.locator('.move-list li')).toHaveCount(1); // one row: "1. e4 …"
+  await expect(page.getByTestId('status')).toContainText('Your move', { timeout: 15_000 });
+  // Language switch renames the computer.
+  await page.locator('.lang select').selectOption('vi');
+  await expect(page.locator('.player-bar').first()).toContainText('Máy (Dễ)');
+  await page.getByRole('button', { name: 'Đầu hàng' }).click();
+  await page.getByRole('button', { name: 'Đồng ý', exact: true }).click();
+  await expect(page.getByTestId('status')).toContainText('Đen thắng');
+  await page.locator('.lang select').selectOption('en');
+});

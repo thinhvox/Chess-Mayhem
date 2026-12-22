@@ -1,6 +1,7 @@
 import {
   API_PREFIX,
   isErrorCode,
+  type CreateAiMatchBody,
   type CreateRoomBody,
   type ErrorCode,
   type MatchSummary,
@@ -76,6 +77,9 @@ export const api = {
   },
   async createRoom(body: CreateRoomBody): Promise<RoomView> {
     return ((await send('POST', '/rooms', body)) as { room: RoomView }).room;
+  },
+  async createAiMatch(body: CreateAiMatchBody): Promise<string> {
+    return ((await send('POST', '/ai-matches', body)) as { matchId: string }).matchId;
   },
   async room(code: string): Promise<RoomView> {
     return ((await send('GET', `/rooms/${encodeURIComponent(code)}`)) as { room: RoomView }).room;

@@ -2,6 +2,7 @@ import type { Color } from '@chess/engine';
 import type { PlayerView } from '@chess/shared';
 import { useTranslation } from 'react-i18next';
 import { formatClock } from '../match/clock.js';
+import { playerName } from '../match/names.js';
 
 export interface PlayerBarProps {
   readonly player: PlayerView;
@@ -22,7 +23,7 @@ export function PlayerBar({ player, color, isMe, clockMs, running }: PlayerBarPr
         aria-label={t(player.connected ? 'web.match.online' : 'web.match.offline')}
       />
       <span className="name">
-        {player.username} {isMe && t('web.match.you')}
+        {playerName(player, t)} {isMe && t('web.match.you')}
       </span>
       <span className="color-label">{t(`color.${color}`)}</span>
       {clockMs !== null && (

@@ -2,6 +2,7 @@ import { COLOR_PREFS, TIME_PRESETS, type ColorPref } from '@chess/shared';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
+import { AiMatchForm } from '../components/AiMatchForm.js';
 import { errorText } from '../errors.js';
 import { navigate } from '../router.js';
 
@@ -101,6 +102,7 @@ export function LobbyPage() {
         </label>
         <button type="submit">{t('web.lobby.join')}</button>
       </form>
+      <AiMatchForm />
     </div>
   );
 }
