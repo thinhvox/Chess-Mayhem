@@ -1,0 +1,32 @@
+# PLAN-M7 — Admin, kiểm duyệt, spectator, phân tích sau trận, phần còn lại
+
+Ngày: 2026-12-23 · Trạng thái: **TỰ DUYỆT theo chỉ thị chạy tự động** (chọn phương án an toàn, đơn giản nhất; các điểm cần chủ dự án xem lại ghi ở STATUS "Câu hỏi mở").
+
+Nguồn: SPEC §20 (quản lý luật), §37–§41 (kiểm duyệt, báo cáo, kháng nghị), §43–§46 (spectator), §50–§58 (phân tích), §70–§75 (admin), §38 (lưu trữ chat); CLAUDE.md ưu tiên 7. Không ELO/XP/level/leaderboard; không dịch vụ trả phí; chạy được khi không có AI ngoài.
+
+## Lựa chọn (tự duyệt)
+- **F-01 — Vai trò và quyền.** Cột `users.role` có sẵn (player/moderator/admin). Quyền của từng Moderator lưu ở bảng `moderator_permissions` (danh sách cố định: `reports`, `chat`, `restrict`, `rooms`); Admin bật/tắt từng quyền, Moderator không bao giờ có quyền Admin. **Admin đầu tiên tạo bằng lệnh CLI trên server** (`npm run admin:grant -- <username>`), không có cách tự nâng quyền qua web. Mọi kiểm tra quyền ở server.
+- **F-02 — Nhật ký kiểm toán.** Bảng `audit_log` chỉ thêm (trigger Postgres chặn UPDATE/DELETE): mọi hành động của Admin/Moderator và thay đổi cấu hình. Moderator chỉ xem được nếu có quyền `reports`; không ai sửa/xoá qua ứng dụng.
+- **F-03 — Báo cáo người chơi** (§39): từ profile và trong trận; lý do định sẵn (`cheating`, `abuse`, `spam`, `inappropriate_name`, `other`) + ghi chú tuỳ chọn ≤ 500 ký tự; người bị báo cáo không biết ai báo cáo; mỗi người báo cáo 1 người tối đa 1 báo cáo đang mở. Khi số báo cáo mở về một người ≥ ngưỡng (mặc định 3, Admin chỉnh) → người đó vào danh sách "cần xem" trên dashboard. **Không tự động phạt.**
+- **F-04 — Hình phạt** (§41): cảnh cáo; cấm chat có thời hạn (không gửi được, vẫn đọc được tin cũ); tạm khoá tài khoản có thời hạn; khoá vĩnh viễn; xoá (ẩn) một tin nhắn. Tài khoản bị khoá **vẫn đăng nhập được nhưng chỉ xem thông báo vi phạm và gửi kháng nghị** (§40): mọi API khác trả `ACCOUNT_RESTRICTED`, socket bị từ chối. Mọi hình phạt ghi audit.
+- **F-05 — Kháng nghị** (§40): 1 kháng nghị cho mỗi hình phạt, trong 14 ngày (hằng số; Admin gia hạn được bằng cách đặt hạn mới); chỉ Admin chấp nhận (gỡ hình phạt) hoặc bác. Không gửi bằng chứng là file (chưa có lưu trữ file, giống E-06) — chỉ văn bản.
+- **F-06 — Cấu hình hệ thống** (Admin): ngưỡng báo cáo, độ trễ spectator, số người xem tối đa, số ngày giữ tin nhắn riêng / chat trận (0 = giữ mãi, mặc định 0), số ngày giữ phân tích (mặc định 90), bảo trì. Lưu trong `system_settings` (có sẵn). Các mốc khác (sửa 15 phút, thu hồi 2 phút, matchmaking) vẫn là hằng số — ghi vào Câu hỏi mở.
+- **F-07 — Bảo trì** (§73): `normal` = không tạo trận mới (phòng, hàng chờ, đấu máy), trận đang chơi tiếp tục; `full` = chỉ Admin dùng được (đăng nhập người khác bị từ chối, socket người khác bị ngắt). Thông báo hiển thị cho mọi người qua `GET /status` công khai.
+- **F-08 — Quản lý luật** (§20): Admin bật/tắt từng luật. Luật tắt không có trong catalog ghim cho **trận mới** (E-02 đảm bảo trận cũ không đổi). Không cho tắt tới mức còn < 4 luật.
+- **F-09 — Phiên bản / changelog** (§72): Admin thêm/sửa/xoá mục changelog (vi + en); xem công khai; hiển thị `ENGINE_VERSION` và phiên bản ứng dụng.
+- **F-10 — Spectator** (§43–§46). Quyền riêng tư của trận: `public` / `friends` / `private`. Chủ phòng chọn khi tạo phòng (mặc định **friends**); trận ngẫu nhiên và đấu máy: **public**. Danh sách trận đang diễn ra mình được xem. Người xem nhận trạng thái **trễ** (mặc định 30 giây, Admin chỉnh; 0–300): server dựng lại ván từ nhật ký sự kiện tới thời điểm `now − delay` (cùng cách replay), nên nước đi, vote, luật đều trễ như nhau; người chơi vẫn thấy thật. Tối đa 50 người xem / trận (Admin chỉnh), mỗi người chỉ xem 1 trận một lúc, người chơi của trận không xem chính trận đó. **Không có chat cho người xem** (an toàn nhất). Người bị chặn bởi một trong hai người chơi không xem được.
+- **F-11 — Phân tích sau trận** (§50–§58). **Dùng search tự viết của engine** (hiểu luật đặc biệt, đúng luật đang có hiệu lực ở từng nước nhờ dựng lại ván), **chưa dùng Stockfish** (giống PLAN-M4 A-01: không thêm binary GPL; Stockfish không hiểu luật). Ba mức: Basic (tự chạy khi trận kết thúc), Advanced, Deep (người chơi yêu cầu) khác nhau ở giới hạn nút. Mỗi nước: điểm trước/sau, mất bao nhiêu so với nước tốt nhất, nhãn (Brilliant/Best/Excellent/Good/Inaccuracy/Mistake/Blunder), điểm 0–100, giải thích ngắn từ mẫu i18n, nước tốt hơn. Nước đi khi có luật đang hoạt động được đánh dấu "độ tin cậy thấp hơn" (§53, §55). "Brilliant" chỉ dùng khi nước tốt nhất là hi sinh quân rõ ràng (tránh nhãn sai). Chạy nền trong worker thread riêng, hàng đợi FIFO, 1 việc một lúc (bảo vệ trận đang chơi), tiến độ realtime qua socket, huỷ được, thông báo khi xong. Lưu kết quả mới nhất mỗi mức; người chơi xoá được Advanced/Deep của mình; chỉ hai người chơi xem được (chưa có chia sẻ công khai — ghi Câu hỏi mở). Xoá tự động theo số ngày cấu hình.
+- **F-12 — Lưu trữ / dọn dẹp** (§38, §58): việc định kỳ mỗi giờ xoá tin nhắn và phân tích quá hạn; tin nhắn của người đang có báo cáo mở thì giữ lại (bằng chứng). Ghi số bản ghi đã xoá vào audit.
+- **F-13 — Sao lưu** (§74): script `npm run db:backup` (pg_dump qua container Docker, file nén trong `backups/`, kèm SHA-256 để kiểm tra), `npm run db:verify`, hướng dẫn khôi phục trong README (khôi phục cần gõ xác nhận). **Không tải backup qua web** (lộ toàn bộ dữ liệu nếu tài khoản Admin bị chiếm) — ghi Câu hỏi mở.
+- **F-14 — Phần còn lại, KHÔNG làm ở M7** (ghi Câu hỏi mở, chờ chủ dự án): giải đấu/sự kiện (§104), phần thưởng trang trí (§105), trung tâm trợ giúp đầy đủ + hướng dẫn tương tác (§68, §101) — chỉ làm trang Trợ giúp tĩnh ngắn, góp ý (§102), Web Push, API AI ngoài (§57), ảnh trong chat, Stockfish, tải backup qua web, chia sẻ phân tích công khai.
+
+## Các bước (mỗi bước: test → commit → push → STATUS)
+| Bước | Nội dung |
+|------|----------|
+| **M7.1** | Server: quyền Moderator, audit log, CLI cấp quyền Admin, cấu hình hệ thống, bảo trì, bật/tắt luật, changelog, `GET /status`. |
+| **M7.2** | Server: báo cáo, hình phạt, đăng nhập hạn chế, kháng nghị, xoá tin nhắn. |
+| **M7.3** | Server: spectator (quyền riêng tư, danh sách, trạng thái trễ, giới hạn). |
+| **M7.4** | Engine + server: phân tích sau trận (worker, hàng đợi, tiến độ, lưu trữ). |
+| **M7.5** | Server: dọn dẹp định kỳ; script sao lưu. |
+| **M7.6** | Web: dashboard Admin/Moderator, báo cáo, kháng nghị, xem trận, phân tích, banner bảo trì, changelog, trang Trợ giúp. |
+| **M7.7** | E2E + tài liệu + nghiệm thu cuối; tạo `docs/ALL_DONE`. |

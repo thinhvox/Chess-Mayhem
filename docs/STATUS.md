@@ -5,7 +5,20 @@ Cập nhật lần cuối: 2026-12-23
 ## Giai đoạn hiện tại
 **Milestone 6 đang code** (`docs/PLAN-M6.md`, tự duyệt E-01 → E-07 — xem "Câu hỏi mở"). **Milestone 5 đã code xong (M5.1 → M5.4), chờ nghiệm thu** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
 
-### Tiến độ M6 (phiên sau đọc phần này trước)
+### Tiến độ M7 (phiên sau đọc phần này trước)
+Kế hoạch: `docs/PLAN-M7.md` (tự duyệt F-01 → F-14).
+
+| Bước | Trạng thái | Ghi chú |
+|------|-----------|---------|
+| M7.1 Quyền, audit, cấu hình, bảo trì, luật, changelog | Chưa | |
+| M7.2 Báo cáo, hình phạt, kháng nghị | Chưa | |
+| M7.3 Spectator | Chưa | |
+| M7.4 Phân tích sau trận | Chưa | |
+| M7.5 Dọn dẹp định kỳ, sao lưu | Chưa | |
+| M7.6 Web | Chưa | |
+| M7.7 E2E, tài liệu, nghiệm thu | Chưa | |
+
+### Tiến độ M6
 | Bước | Trạng thái | Ghi chú |
 |------|-----------|---------|
 | M6.1 Engine 0.3.0: ghim catalog theo trận (E-02) + L-011 → L-030 | **Xong** | `laws/catalog/kit.ts`, `m6-a.ts`, `test/laws-m6.test.ts` |
@@ -193,6 +206,7 @@ Cập nhật lần cuối: 2026-12-23
 - Không có. Chờ chủ dự án nghiệm thu M3.
 
 ## Câu hỏi mở
+- **Q-19 (2026-12-23) — PLAN-M7 F-01 → F-14 tự duyệt** theo chỉ thị chạy tự động. Chủ dự án xem lại khi tiện, đặc biệt: F-10 quyền riêng tư mặc định của phòng = bạn bè, trễ 30 s, không chat cho người xem; F-11 phân tích bằng search tự viết (chưa Stockfish), chưa chia sẻ công khai; F-13 không tải backup qua web; F-14 các phần **không làm** ở M7: giải đấu, phần thưởng trang trí, hướng dẫn tương tác, góp ý, Web Push, API AI ngoài, ảnh trong chat.
 - Q-09 (xử thắng khi đối thủ vắng lâu) — hoãn.
 - **PLAN-M4 A-01 → A-08 (2026-12-23): tự chọn phương án an toàn, đơn giản nhất** theo chỉ thị chạy tự động ("gặp câu hỏi cần chủ dự án quyết: chọn phương án an toàn và đơn giản nhất, ghi vào STATUS"). Chủ dự án xem lại khi tiện: A-01 chỉ dùng search tự viết (chưa Stockfish); A-02 tham số 3 mức; A-03 AI chạy trong worker thread của server; A-04 3 user hệ thống `cpu_easy/medium/hard` không đăng nhập được, cấm đăng ký tên `cpu_*`; A-05 trận đấu máy bắt đầu ngay, máy nghĩ tối đa 0,3/1/3 s; A-06 máy luôn "có mặt", người bỏ đi thì hết giờ thua; A-07 máy nhận hòa khi kém ≥ 2 tốt, không tự xin hòa; A-08 không ELO/XP.
 - **Q-18 (2026-12-23) — Cân bằng Trắng/Đen khi có luật (D-019, `docs/BALANCE.md`).** Đo AI tự đấu cho thấy luật làm lợi thế Trắng tăng ~18 điểm. Đổi luật chơi là quyết định thiết kế nên **chưa đổi gì** (phương án an toàn). Đề xuất: C kèm A (không đưa ra vote luật cho Trắng nước ăn quân mới có lợi), hoặc B (luân phiên bên đi đầu dưới luật mới). **ĐÃ QUYẾT 2026-12-23: C kèm A, xem D-021. ĐÃ CÀI C + B (C một mình chưa đủ: 76,5%); đo lại: Trắng 48,5% (50 luật) — dưới 65%, đóng.**
@@ -201,7 +215,7 @@ Cập nhật lần cuối: 2026-12-23
 - M3, M4 chưa được chủ dự án nghiệm thu; M5 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-1. Viết `docs/PLAN-M7.md` (tự duyệt) rồi làm M7.
+1. M7.1 → M7.7 theo `docs/PLAN-M7.md`.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
