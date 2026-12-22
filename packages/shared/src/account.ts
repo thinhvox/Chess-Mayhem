@@ -40,6 +40,8 @@ export const settingsPatchSchema = z
   })
   .refine((v) => v.avatar !== undefined || v.historyVisibility !== undefined);
 
+export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
+
 export interface AccountSettings {
   readonly avatar: AvatarId;
   readonly historyVisibility: HistoryVisibility;

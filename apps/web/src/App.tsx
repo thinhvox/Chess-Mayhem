@@ -8,12 +8,16 @@ import { AuthPage } from './pages/AuthPage.js';
 import { JoinPage } from './pages/JoinPage.js';
 import { LobbyPage } from './pages/LobbyPage.js';
 import { MatchPage } from './pages/MatchPage.js';
+import { ProfilePage } from './pages/ProfilePage.js';
+import { RecoverPage } from './pages/RecoverPage.js';
+import { ReplayPage } from './pages/ReplayPage.js';
 import { RoomPage } from './pages/RoomPage.js';
+import { SettingsPage } from './pages/SettingsPage.js';
 import { hrefOf, navigate, useRoute, type Route } from './router.js';
 import { SessionContext, rememberTarget } from './session.js';
 import { closeSocket } from './socket.js';
 
-const PUBLIC: ReadonlyArray<Route['name']> = ['login', 'register', 'notFound'];
+const PUBLIC: ReadonlyArray<Route['name']> = ['login', 'register', 'recover', 'notFound'];
 
 export function App() {
   const { t, i18n } = useTranslation();
@@ -54,6 +58,8 @@ export function App() {
       case 'login':
       case 'register':
         return <AuthPage key={route.name} mode={route.name} />;
+      case 'recover':
+        return <RecoverPage />;
       case 'notFound':
         return <p>{t('web.notFound')}</p>;
     }
@@ -67,6 +73,12 @@ export function App() {
         return <JoinPage code={route.code} />;
       case 'match':
         return <MatchPage key={route.id} id={route.id} user={user} />;
+      case 'settings':
+        return <SettingsPage />;
+      case 'profile':
+        return <ProfilePage key={route.username} username={route.username} />;
+      case 'replay':
+        return <ReplayPage key={route.id} id={route.id} />;
     }
   })();
 
@@ -92,6 +104,10 @@ export function App() {
         {user && (
           <span className="user">
             {t('web.nav.signedInAs', { username: user.username })}{' '}
+            <a href={hrefOf({ name: 'profile', username: user.username })}>
+              {t('web.nav.profile')}
+            </a>{' '}
+            <a href={hrefOf({ name: 'settings' })}>{t('web.nav.settings')}</a>{' '}
             <button type="button" onClick={() => void logout()}>
               {t('web.nav.logout')}
             </button>

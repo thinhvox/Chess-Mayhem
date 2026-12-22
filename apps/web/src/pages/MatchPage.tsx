@@ -216,6 +216,7 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
                 }
               />
             )}
+            {!active && <a href={hrefOf({ name: 'replay', id })}>{t('web.replay.openReplay')}</a>}
             {!active && <a href={hrefOf({ name: 'lobby' })}>{t('web.match.backToLobby')}</a>}
           </div>
         </div>

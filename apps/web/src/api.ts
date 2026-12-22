@@ -1,5 +1,11 @@
 import {
   API_PREFIX,
+  type AccountSettings,
+  type MatchHistoryPage,
+  type ProfileView,
+  type ReplayView,
+  type SessionView,
+  type SettingsPatch,
   isErrorCode,
   type CreateAiMatchBody,
   type CreateRoomBody,
@@ -26,9 +32,11 @@ async function csrf(): Promise<string> {
   return csrfToken;
 }
 
-async function send(method: 'GET' | 'POST', path: string, body?: unknown): Promise<unknown> {
+type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
+
+async function send(method: Method, path: string, body?: unknown): Promise<unknown> {
   const headers: Record<string, string> = {};
-  if (method === 'POST') headers['x-csrf-token'] = await csrf();
+  if (method !== 'GET') headers['x-csrf-token'] = await csrf();
   if (body !== undefined) headers['content-type'] = 'application/json';
   let res: Response;
   try {
@@ -65,9 +73,22 @@ export const api = {
       throw err;
     }
   },
-  async register(username: string, password: string): Promise<UserView> {
-    return ((await send('POST', '/auth/register', { username, password })) as { user: UserView })
-      .user;
+  /** The recovery codes are returned once, at registration (PLAN-M5 C-01). */
+  async register(
+    username: string,
+    password: string,
+  ): Promise<{ user: UserView; recoveryCodes: string[] }> {
+    return (await send('POST', '/auth/register', { username, password })) as {
+      user: UserView;
+      recoveryCodes: string[];
+    };
+  },
+  async recover(username: string, code: string, newPassword: string): Promise<UserView> {
+    return (
+      (await send('POST', '/auth/recover', { username, code, newPassword })) as {
+        user: UserView;
+      }
+    ).user;
   },
   async login(username: string, password: string): Promise<UserView> {
     return ((await send('POST', '/auth/login', { username, password })) as { user: UserView }).user;
@@ -87,6 +108,61 @@ export const api = {
   async joinRoom(code: string): Promise<RoomView> {
     return ((await send('POST', `/rooms/${encodeURIComponent(code)}/join`)) as { room: RoomView })
       .room;
+  },
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await send('POST', '/account/password', { currentPassword, newPassword });
+  },
+  async sessions(): Promise<SessionView[]> {
+    return ((await send('GET', '/account/sessions')) as { sessions: SessionView[] }).sessions;
+  },
+  async revokeSession(id: string): Promise<void> {
+    await send('DELETE', `/account/sessions/${encodeURIComponent(id)}`);
+  },
+  async revokeOtherSessions(): Promise<void> {
+    await send('POST', '/account/sessions/revoke-others');
+  },
+  async recoveryCodesLeft(): Promise<number> {
+    return ((await send('GET', '/account/recovery-codes')) as { remaining: number }).remaining;
+  },
+  async newRecoveryCodes(password: string): Promise<string[]> {
+    return (
+      (await send('POST', '/account/recovery-codes', { password })) as {
+        recoveryCodes: string[];
+      }
+    ).recoveryCodes;
+  },
+  async settings(): Promise<AccountSettings> {
+    return ((await send('GET', '/account/settings')) as { settings: AccountSettings }).settings;
+  },
+  async updateSettings(patch: SettingsPatch): Promise<AccountSettings> {
+    return ((await send('PATCH', '/account/settings', patch)) as { settings: AccountSettings })
+      .settings;
+  },
+  async exportData(): Promise<unknown> {
+    return send('GET', '/account/export');
+  },
+  async deleteAccount(password: string): Promise<void> {
+    await send('POST', '/account/delete', { password });
+  },
+  async profile(username: string): Promise<ProfileView> {
+    return (
+      (await send('GET', `/users/${encodeURIComponent(username)}`)) as {
+        profile: ProfileView;
+      }
+    ).profile;
+  },
+  async history(username: string, page: number): Promise<MatchHistoryPage> {
+    return (await send(
+      'GET',
+      `/users/${encodeURIComponent(username)}/matches?page=${page}`,
+    )) as MatchHistoryPage;
+  },
+  async replay(id: string): Promise<ReplayView> {
+    return (
+      (await send('GET', `/matches/${encodeURIComponent(id)}/replay`)) as {
+        replay: ReplayView;
+      }
+    ).replay;
   },
   async match(id: string): Promise<MatchSummary> {
     return ((await send('GET', `/matches/${encodeURIComponent(id)}`)) as { match: MatchSummary })

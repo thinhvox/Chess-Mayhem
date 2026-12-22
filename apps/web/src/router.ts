@@ -4,18 +4,29 @@ export type Route =
   | { readonly name: 'lobby' }
   | { readonly name: 'login' }
   | { readonly name: 'register' }
+  | { readonly name: 'recover' }
+  | { readonly name: 'settings' }
+  | { readonly name: 'profile'; readonly username: string }
+  | { readonly name: 'replay'; readonly id: string }
   | { readonly name: 'room'; readonly code: string }
   | { readonly name: 'join'; readonly code: string }
   | { readonly name: 'match'; readonly id: string }
   | { readonly name: 'notFound' };
 
-/** Hash routes: #/, #/login, #/register, #/room/CODE, #/join/CODE, #/match/ID. */
+/**
+ * Hash routes: #/, #/login, #/register, #/recover, #/settings, #/room/CODE, #/join/CODE,
+ * #/match/ID, #/profile/NAME, #/replay/ID.
+ */
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   const [head, arg] = parts;
   if (!head) return { name: 'lobby' };
   if (head === 'login' && !arg) return { name: 'login' };
   if (head === 'register' && !arg) return { name: 'register' };
+  if (head === 'recover' && !arg) return { name: 'recover' };
+  if (head === 'settings' && !arg) return { name: 'settings' };
+  if (head === 'profile' && arg) return { name: 'profile', username: arg };
+  if (head === 'replay' && arg) return { name: 'replay', id: arg };
   if (head === 'room' && arg) return { name: 'room', code: arg };
   if (head === 'join' && arg) return { name: 'join', code: arg };
   if (head === 'match' && arg) return { name: 'match', id: arg };
@@ -29,7 +40,13 @@ export function hrefOf(route: Route): string {
       return '#/';
     case 'login':
     case 'register':
+    case 'recover':
+    case 'settings':
       return `#/${route.name}`;
+    case 'profile':
+      return `#/profile/${encodeURIComponent(route.username)}`;
+    case 'replay':
+      return `#/replay/${encodeURIComponent(route.id)}`;
     case 'room':
     case 'join':
       return `#/${route.name}/${encodeURIComponent(route.code)}`;

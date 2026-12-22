@@ -2,6 +2,7 @@ import { PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX, USERNAME_MIN } from '@chess/s
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
+import { RecoveryCodes } from '../components/RecoveryCodes.js';
 import { errorText } from '../errors.js';
 import { hrefOf, navigate } from '../router.js';
 import { takeTarget, useSession } from '../session.js';
@@ -13,20 +14,28 @@ export function AuthPage({ mode }: { readonly mode: 'login' | 'register' }) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [codes, setCodes] = useState<string[] | null>(null);
+
+  const goOn = () => {
+    const target = takeTarget();
+    if (target) window.location.hash = target;
+    else navigate({ name: 'lobby' });
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      const user =
-        mode === 'login'
-          ? await api.login(username, password)
-          : await api.register(username, password);
-      setUser(user);
-      const target = takeTarget();
-      if (target) window.location.hash = target;
-      else navigate({ name: 'lobby' });
+      if (mode === 'login') {
+        setUser(await api.login(username, password));
+        goOn();
+      } else {
+        // The codes are shown once; the account is used only after they are acknowledged.
+        const created = await api.register(username, password);
+        setCodes(created.recoveryCodes);
+        setUser(created.user);
+      }
     } catch (err) {
       setError(errorText(t, err));
     } finally {
@@ -35,6 +44,13 @@ export function AuthPage({ mode }: { readonly mode: 'login' | 'register' }) {
   };
 
   const register = mode === 'register';
+  if (codes) {
+    return (
+      <div className="card auth">
+        <RecoveryCodes codes={codes} onDone={goOn} />
+      </div>
+    );
+  }
   return (
     <form className="card auth" onSubmit={(e) => void submit(e)}>
       <h1>{t(register ? 'web.auth.registerTitle' : 'web.auth.loginTitle')}</h1>
@@ -77,6 +93,7 @@ export function AuthPage({ mode }: { readonly mode: 'login' | 'register' }) {
       <a href={hrefOf({ name: register ? 'login' : 'register' })}>
         {t(register ? 'web.auth.toLogin' : 'web.auth.toRegister')}
       </a>
+      {!register && <a href={hrefOf({ name: 'recover' })}>{t('web.auth.forgot')}</a>}
     </form>
   );
 }

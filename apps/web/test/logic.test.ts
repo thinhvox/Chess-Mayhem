@@ -103,6 +103,13 @@ describe('router', () => {
     expect(parseRoute('#/match/xyz')).toEqual({ name: 'match', id: 'xyz' });
     expect(parseRoute('#/nope/1/2')).toEqual({ name: 'notFound' });
     expect(hrefOf({ name: 'room', code: 'AB CD' })).toBe('#/room/AB%20CD');
+    expect(parseRoute('#/settings')).toEqual({ name: 'settings' });
+    expect(parseRoute('#/recover')).toEqual({ name: 'recover' });
+    expect(parseRoute('#/profile/Alice')).toEqual({ name: 'profile', username: 'Alice' });
+    expect(parseRoute('#/replay/abc')).toEqual({ name: 'replay', id: 'abc' });
+    expect(parseRoute('#/profile')).toEqual({ name: 'notFound' });
+    expect(hrefOf({ name: 'profile', username: 'a b' })).toBe('#/profile/a%20b');
+    expect(hrefOf({ name: 'replay', id: 'x' })).toBe('#/replay/x');
   });
 });
 
