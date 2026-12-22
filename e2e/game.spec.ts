@@ -3,7 +3,8 @@ import { createRoom, play, registerViaUi, startMatch, uniqueName } from './helpe
 
 // PLAN-M3 acceptance 1–2: two browsers register, create a private room, join by link, play a
 // game with a special-law vote (announced, then in force one round later: D-019), and see the
-// result. One player uses English, the other Vietnamese.
+// result. One player uses English, the other Vietnamese. Then (PLAN-M5) replay, profile,
+// privacy settings, avatar and password reset with a recovery code.
 test('two browsers play a full game with a law vote (EN + VI)', async ({ browser, baseURL }) => {
   const aliceCtx = await browser.newContext({ baseURL: baseURL! });
   const bobCtx = await browser.newContext({ baseURL: baseURL! });
@@ -13,11 +14,13 @@ test('two browsers play a full game with a law vote (EN + VI)', async ({ browser
   // Alice: English. Bob: switches the interface to Vietnamese before registering.
   await alice.goto('/');
   await alice.locator('.lang select').selectOption('en');
-  await registerViaUi(alice, uniqueName('alice'));
+  const aliceName = uniqueName('alice');
+  const aliceCodes = await registerViaUi(alice, aliceName);
   await bob.goto('/');
   await bob.locator('.lang select').selectOption('vi');
   await expect(bob.locator('html')).toHaveAttribute('lang', 'vi');
-  await registerViaUi(bob, uniqueName('bob'));
+  const bobName = uniqueName('bob');
+  await registerViaUi(bob, bobName);
   await expect(bob.locator('.app-header')).toContainText('Đăng xuất');
 
   const code = await createRoom(alice, { color: 'white', laws: true });
@@ -71,6 +74,57 @@ test('two browsers play a full game with a law vote (EN + VI)', async ({ browser
   // The board no longer accepts moves.
   await alice.locator('[data-square="g2"]').click();
   await expect(alice.locator('.square.target')).toHaveCount(0);
+
+  // PLAN-M5: the replay is rebuilt by the server — moves, every vote, the law, the resignation.
+  await alice.getByRole('link', { name: 'Watch the replay' }).click();
+  await expect(alice).toHaveURL(/#\/replay\//);
+  const position = alice.locator('.replay-position');
+  await expect(position).toHaveText('Move 12 of 12 · h6');
+  const timeline = alice.locator('.timeline');
+  await expect(timeline).toContainText('White voted for');
+  await expect(timeline).toContainText('Black voted for');
+  await expect(timeline).toContainText('White resigned');
+  await expect(alice.locator('.stats')).toContainText('Moves played12');
+  await alice.getByRole('button', { name: 'Go to start' }).click();
+  await expect(position).toHaveText('Starting position');
+  await alice.getByRole('button', { name: 'Next move' }).click();
+  await expect(position).toHaveText('Move 1 of 12 · a3');
+  await expect(alice.locator('[data-square="a3"]')).toHaveAttribute('aria-label', 'a3, white pawn');
+
+  // Profile: one loss against a person; the history links to the replay.
+  await alice.getByRole('link', { name: 'My profile' }).click();
+  await expect(alice.locator('.records')).toContainText('Against peopleWins0Losses1Draws0');
+  const row = alice.locator('table.history tbody tr');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText(bobName);
+  await expect(row).toContainText('Loss');
+
+  // Privacy: Bob cannot see Alice's history until she makes it public in Settings.
+  await bob.goto(`/#/profile/${aliceName}`);
+  await expect(
+    bob.getByText('Lịch sử trận của người chơi này đang ở chế độ riêng tư.'),
+  ).toBeVisible();
+  await alice.getByRole('link', { name: 'Settings' }).click();
+  await alice.getByLabel('Who can see my match history and replays').selectOption('public');
+  await expect(alice.getByRole('status')).toHaveText('Saved');
+  await alice.getByRole('radio', { name: 'Avatar: queen, blue' }).click();
+  await expect(alice.getByRole('radio', { name: 'Avatar: queen, blue' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await bob.reload();
+  await expect(bob.locator('table.history tbody tr')).toContainText('Thua');
+  await expect(bob.getByRole('img', { name: 'Ảnh đại diện: hậu, xanh dương' })).toBeVisible();
+
+  // Forgotten password: a recovery code resets it once.
+  await alice.getByRole('button', { name: 'Log out' }).first().click();
+  await expect(alice).toHaveURL(/#\/login/);
+  await alice.getByRole('link', { name: 'Forgot your password?' }).click();
+  await alice.locator('input[name="username"]').fill(aliceName);
+  await alice.locator('input[name="code"]').fill(aliceCodes[0]!);
+  await alice.locator('input[name="newPassword"]').fill('a brand new password');
+  await alice.getByRole('button', { name: 'Reset password' }).click();
+  await expect(alice.locator('.app-header .user')).toContainText(aliceName);
 
   await aliceCtx.close();
   await bobCtx.close();

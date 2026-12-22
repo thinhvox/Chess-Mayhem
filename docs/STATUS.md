@@ -3,7 +3,7 @@
 Cập nhật lần cuối: 2026-12-23
 
 ## Giai đoạn hiện tại
-**Milestone 5 đang code** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
+**Milestone 5 đã code xong (M5.1 → M5.4), chờ nghiệm thu** (`docs/PLAN-M5.md`, tự duyệt C-01 → C-09 — xem "Câu hỏi mở"). Milestone 4 đã code xong (M4.1 → M4.4), chờ nghiệm thu (`docs/PLAN-M4.md`, tự duyệt theo chỉ thị chạy tự động của chủ dự án — xem "Câu hỏi mở"). M3 đã code xong M3.1 → M3.6, vẫn chờ chủ dự án nghiệm thu (`docker compose up -d --build` rồi mở http://localhost:8080 ở 2 trình duyệt, xem README).
 
 ### Tiến độ M5 (phiên sau đọc phần này trước)
 | Bước | Trạng thái | Ghi chú |
@@ -11,7 +11,7 @@ Cập nhật lần cuối: 2026-12-23
 | M5.1 Server tài khoản: mã khôi phục, đổi mật khẩu, phiên, cài đặt, xuất dữ liệu, xoá | **Xong** | `src/account/`, `src/auth/recovery.ts`, migration `0003_accounts` |
 | M5.2 Server: profile, thống kê, lịch sử, replay | **Xong** | `src/profile/routes.ts`, `src/match/replay.ts`, `shared/src/profile.ts` |
 | M5.3 Web: Cài đặt, Profile, Replay | **Xong** | `pages/SettingsPage|ProfilePage|ReplayPage|RecoverPage.tsx`, `replay/timeline.ts` |
-| M5.4 E2E + tài liệu | Chưa | |
+| M5.4 E2E + tài liệu | **Xong** | `e2e/game.spec.ts`, README, RTM |
 
 ### Tiến độ M4
 | Bước | Trạng thái | Ghi chú |
@@ -123,10 +123,12 @@ Cập nhật lần cuối: 2026-12-23
 - **M5.1 (2026-12-23):** migration `0003_accounts` (`users.avatar`, `users.history_visibility` mặc định `private`, bảng `recovery_codes` lưu SHA-256). Đăng ký trả về 10 mã khôi phục dạng `XXXXX-XXXXX` (hiện 1 lần). `POST /auth/recover` (username + mã + mật khẩu mới; chung bộ khoá/giới hạn với đăng nhập; thành công thu hồi mọi phiên và mở phiên mới). `/account/password` (cần mật khẩu cũ, thu hồi phiên khác), `GET /account/sessions`, `DELETE /account/sessions/:id` (chỉ phiên của mình), `POST /account/sessions/revoke-others`, `GET/POST /account/recovery-codes` (tạo lại cần mật khẩu), `GET/PATCH /account/settings` (avatar trong thư viện 12 mẫu, quyền xem lịch sử), `GET /account/export` (JSON, không có hash/mật khẩu), `POST /account/delete` (cần mật khẩu, ẩn danh hoá `deleted_<hex>`, xoá mã, thu hồi phiên, tên được giải phóng). Test `account.test.ts` (9). Kiểm độ nhạy: cho dùng lại mã đã dùng → test đỏ.
 - **M5.2 (2026-12-23):** `GET /users/:username` (cần đăng nhập; username không phân biệt hoa thường; máy, tài khoản đã xoá, không tồn tại → 404; thắng/thua/hòa tách "với người"/"với máy", trận huỷ không tính). `GET /users/:username/matches?page=` (20 trận/trang, mới nhất trước, gồm cả trận huỷ; chỉ chủ tài khoản, hoặc mọi người nếu đặt "Mọi người", ngược lại 403). `GET /matches/:id/replay`: dựng lại trên server bằng engine từ log — từng nước kèm luật đang hiệu lực / luật đã công bố sau nước đó, thời gian nghĩ, mốc thời gian; toàn bộ sự kiện luật (kể cả phiếu của từng bên); sự kiện xin hòa/từ chối/đầu hàng/huỷ; thống kê (số nước, thời lượng, tổng thời gian nghĩ mỗi bên, quân bị ăn, luật đã dùng). Không gửi seed. Trận đang chơi → 409 `MATCH_NOT_FINISHED` (mã lỗi mới, có vi/en); người ngoài chỉ xem được khi một người chơi đặt lịch sử công khai, ngược lại 404. Test `profile.test.ts` (6). Kiểm độ nhạy: bỏ kiểm quyền replay; đếm cả trận huỷ; bỏ luật đang hiệu lực trong replay → đều đỏ.
 - **M5.3 (2026-12-23):** web — sau khi đăng ký hiện 10 mã khôi phục (sao chép, "Tôi đã lưu lại" mới vào sảnh); trang "Quên mật khẩu" (`#/recover`); trang Cài đặt (`#/settings`: avatar 12 mẫu, quyền xem lịch sử, đổi mật khẩu, thiết bị đang đăng nhập + đăng xuất từng/tất cả thiết bị khác, số mã còn lại + tạo mã mới, tải dữ liệu JSON, xoá tài khoản); trang Profile (`#/profile/<tên>`: avatar, thắng/thua/hòa với người / với máy, bảng lịch sử phân trang, lịch sử riêng tư thì báo); trang Replay (`#/replay/<id>`: về đầu/lùi/chạy-dừng/tới/về cuối, phím ←/→/Home/End, tốc độ 0,5–4×, thanh trượt, bấm nước trong danh sách, timeline vote/luật bấm để nhảy, bảng luật theo từng nước, thống kê sau trận). Header có link Hồ sơ/Cài đặt; trận kết thúc có link "Xem lại trận". i18n 371 khoá. Test web +11 (`account.test.tsx`) + router. Kiểm độ nhạy: bỏ sắp xếp timeline; bỏ tốc độ phát → đều đỏ.
+- **M5.4 (2026-12-23):** E2E `game.spec.ts` mở rộng (không đăng ký thêm tài khoản vì giới hạn 5 lần/IP): đăng ký qua UI nhận 10 mã khôi phục → chơi xong → "Xem lại trận" (timeline có phiếu của cả hai bên, đầu hàng, thống kê; tua về đầu, tới 1 nước) → Hồ sơ (1 thua với người, lịch sử có đối thủ) → Bob (tiếng Việt) thấy lịch sử của Alice riêng tư → Alice đặt "Mọi người" + đổi avatar trong Cài đặt → Bob thấy lịch sử và avatar → Alice đăng xuất, đặt lại mật khẩu bằng mã khôi phục. Thêm test server: thu hồi phiên ngắt socket ngay (FR-306; kiểm độ nhạy: bỏ `onLogout` → đỏ). README có mục tính năng; RTM cập nhật các dòng M5 (FR-303/304/306/307/310/311/312/603–606). **Lưu ý:** RTM các dòng M3/M4 chưa được cập nhật trạng thái (chỉ STATUS ghi), để dịp rà tài liệu.
 - Property test: `packages/engine/scripts/random-match.ts` (một ván ngẫu nhiên có vote thật + kiểm bất biến + replay), `law-property.ts` (chạy song song nhiều worker).
 
 ## Kết quả test gần nhất (đã chạy thật)
-- Sau M5.3 (2026-12-23): `npm run check` xanh, **27 file, 360 test pass**.
+- Sau M5.4 (2026-12-23): `npm run check` xanh, **27 file, 361 test pass** (lần chạy đầu `restart.process.test.ts` đỏ vì điều kiện tiền đề thời gian: server mới khởi động nhanh nên tổng thời gian sập 7,9 s < 8 s; đã cho chờ 8,5 s thay vì 6 s, giữ nguyên các khẳng định); `npm run e2e` **5/5** local và **5/5** vào stack Docker (build lại image).
+- Sau M5.3 (2026-12-23): 27 file, 360 test pass.
 - Sau M5.2: 26 file, 349 test pass.
 - Sau M5.1 (2026-12-23): 25 file, 343 test pass.
 - Sau M4.4: 24 file, 334 test pass; `npm run e2e` **5/5** (local) và **5/5** vào stack Docker.
@@ -163,7 +165,7 @@ Cập nhật lần cuối: 2026-12-23
 - M3, M4 chưa được chủ dự án nghiệm thu; M5 vẫn làm tiếp theo chỉ thị chạy tự động. Nếu nghiệm thu M3 phát hiện lỗi, sửa trước khi làm tiếp.
 
 ## Việc tiếp theo
-1. M5.4 theo `docs/PLAN-M5.md`.
+1. M6 (mở rộng 50 luật, matchmaking, bạn bè, chat): viết `docs/PLAN-M6.md` rồi làm theo từng bước.
 2. Chủ dự án nghiệm thu M3 (và M4 khi xong); sau đó chọn hosting.
 3. M4: AI–AI đo tỉ lệ thắng của Trắng có luật / không luật (D-019).
 
@@ -176,7 +178,7 @@ Cập nhật lần cuối: 2026-12-23
 | 2 | Special Law Engine (5–10 luật), vote, thời hạn, tối đa 4 luật | Đã nghiệm thu (2026-12-21); D-019 A đã cài |
 | 3 | Chơi online realtime, phòng riêng, đồng hồ, reconnect | Code xong M3.1–M3.6, chờ nghiệm thu |
 | 4 | AI đối thủ (Easy/Medium/Hard) | Code xong M4.1–M4.4, chờ nghiệm thu; Q-18 chờ quyết |
-| 5 | Tài khoản, profile, lịch sử, replay | Đang code (M5.1–M5.3 xong) |
+| 5 | Tài khoản, profile, lịch sử, replay | Code xong M5.1–M5.4, chờ nghiệm thu |
 | 6 | Đủ 50 luật, matchmaking, bạn bè, chat | Chưa bắt đầu |
 | 7 | Admin, phân tích sau trận, spectator, phần còn lại | Chưa bắt đầu |
 

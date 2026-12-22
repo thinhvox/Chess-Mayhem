@@ -9,6 +9,11 @@ docker compose up -d --build  # db + server + web (Caddy)
 ```
 Mở http://localhost:8080 ở 2 trình duyệt (hoặc 1 cửa sổ thường + 1 cửa sổ ẩn danh), đăng ký 2 tài khoản, tạo phòng rồi gửi link mời. Dừng: `docker compose down` (dữ liệu giữ trong volume `db-data`).
 
+## Tính năng chính
+- Phòng riêng qua link mời, đồng hồ, reconnect, luật đặc biệt với vote (M2–M3).
+- Đấu với máy 3 mức Dễ / Trung bình / Khó, chạy trên server, không cần dịch vụ AI ngoài (M4).
+- Tài khoản (M5): 10 mã khôi phục hiện 1 lần khi đăng ký (dùng ở "Quên mật khẩu?"), Cài đặt (`#/settings`: avatar, ai xem lịch sử, đổi mật khẩu, thiết bị đang đăng nhập, mã mới, tải dữ liệu, xoá tài khoản), Hồ sơ (`#/profile/<tên>`: thắng/thua/hòa, lịch sử), Xem lại trận (`#/replay/<id>`: tua, chạy/dừng, tốc độ, timeline vote/luật, thống kê). Không có ELO/XP/level.
+
 ## Chạy trên máy (dev)
 Cần Node.js ≥ 24 và Docker Desktop.
 

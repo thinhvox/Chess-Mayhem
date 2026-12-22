@@ -211,3 +211,24 @@ describe('settings, export, deletion (FR-307, FR-311, FR-312)', () => {
     expect((await new Client(t.app).register(name)).status).toBe(201);
   });
 });
+
+describe('revoking a session disconnects its sockets (FR-306)', () => {
+  it('a device logged out remotely loses its live connection at once', async () => {
+    const { listen, openSocket } = await import('./helpers/socket.js');
+    const { ORIGIN } = await import('./helpers/app.js');
+    const url = await listen(t);
+    const { c, name } = await account();
+    const other = await login(name, PASSWORD);
+    const r = await openSocket(url, { origin: ORIGIN, cookie: `sid=${other.cookies.get('sid')}` });
+    if ('error' in r) throw new Error(r.error);
+    const gone = new Promise<string>((resolve) => r.socket.once('disconnect', resolve));
+    const list = (await c.get('/account/sessions')).body as {
+      sessions: Array<{ id: string; current: boolean }>;
+    };
+    const target = list.sessions.find((s) => !s.current)!;
+    expect((await c.del(`/account/sessions/${target.id}`)).status).toBe(204);
+    expect(await gone).toBe('io server disconnect');
+    expect((await other.get('/me')).status).toBe(401);
+    r.socket.close();
+  });
+});

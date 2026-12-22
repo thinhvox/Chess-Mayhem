@@ -128,14 +128,14 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-300 | `srv/auth`, `web/auth` | REST `POST /auth/register`, `/auth/login`, `/auth/logout` | `users` | M3 | T:i đăng ký/đăng nhập | Chưa làm |
 | FR-301 | `srv/auth` | — | `users.password_hash` | M3 | T:u argon2id params | Chưa làm |
 | FR-302 | `srv/auth` | — | `login_attempts`, `security_events` | M3 | T:i khoá sau N lần sai | Chưa làm |
-| FR-303 | `srv/auth/session` | REST `POST /auth/password` | `sessions` | M3 | T:i đổi mật khẩu huỷ phiên khác | Chưa làm |
-| FR-304 | `srv/auth/recovery`, adapter email | REST `/auth/recover` | `recovery_codes`, `email_tokens` | M5 | T:i khôi phục bằng mã | Chưa làm |
+| FR-303 | `srv/auth/session` | REST `POST /auth/password` | `sessions` | M3 | `apps/server/test/account.test.ts` (đổi mật khẩu thu hồi phiên khác) | Test tự động pass (M5.1) |
+| FR-304 | `srv/auth/recovery`, adapter email | REST `/auth/recover` | `recovery_codes`, `email_tokens` | M5 | `account.test.ts` (mã dùng 1 lần, chỉ lưu hash, đặt lại mật khẩu); E2E `game.spec.ts` (quên mật khẩu) | Test tự động pass (M5) — chỉ mã khôi phục, chưa có email (C-02) |
 | FR-305 | `srv/auth` | — | — | M3 | Review | Chưa làm |
-| FR-306 | `srv/auth/session` | REST `GET/DELETE /me/sessions` | `sessions` | M5 | T:i đăng xuất từ xa ngắt WS | Chưa làm |
-| FR-307 | `srv/users/privacy`, `wrk/export` | REST `/me/export`, `DELETE /me` | `users`, mọi bảng liên quan | M5 | T:i export đủ dữ liệu, xoá = ẩn danh | Chưa làm |
-| FR-310 | `srv/users/profile`, `web/profile` | REST `GET /users/:name` | `users`, `user_stats` | M5 | T:i thống kê đúng với lịch sử | Chưa làm |
-| FR-311 | `srv/users/privacy` | REST `PATCH /me/privacy` | `privacy_settings` | M5 | T:i người lạ không thấy dữ liệu bị ẩn | Chưa làm |
-| FR-312 | `srv/assets/avatar` | REST `PUT /me/avatar` | `avatars`, `assets` | M5 | T:i upload/đổi | Chưa làm |
+| FR-306 | `srv/auth/session` | REST `GET/DELETE /me/sessions` | `sessions` | M5 | `account.test.ts` (xem/thu hồi phiên, ngắt socket); web `account.test.tsx` | Test tự động pass (M5) |
+| FR-307 | `srv/users/privacy`, `wrk/export` | REST `/me/export`, `DELETE /me` | `users`, mọi bảng liên quan | M5 | `account.test.ts` (export không có hash, xoá = ẩn danh hoá) | Test tự động pass (M5.1) |
+| FR-310 | `srv/users/profile`, `web/profile` | REST `GET /users/:name` | `users`, `user_stats` | M5 | `apps/server/test/profile.test.ts` (thống kê với người/với máy, trận huỷ không tính); web `account.test.tsx`; E2E `game.spec.ts` | Test tự động pass (M5) |
+| FR-311 | `srv/users/privacy` | REST `PATCH /me/privacy` | `privacy_settings` | M5 | `profile.test.ts` (riêng tư mặc định, công khai khi chọn); E2E `game.spec.ts` | Test tự động pass (M5) — chưa có lựa chọn "Bạn bè" (M6) |
+| FR-312 | `srv/assets/avatar` | REST `PUT /me/avatar` | `avatars`, `assets` | M5 | `account.test.ts` (chỉ id trong thư viện); web `account.test.tsx`; E2E | Một phần (M5): thư viện 12 avatar, chưa upload (C-03, Q-14) |
 | FR-313 | `srv/assets/image-pipeline` | — | `assets` | M5 | T:u file giả mạo, quá lớn, polyglot bị từ chối | Chưa làm |
 | FR-314 | `srv/moderation/avatars` | REST `/admin/avatars` | `assets.moderation_status` | M7 | T:i | Chưa làm |
 | FR-315 | `rt` (kênh user), `srv/users` | WS `user:sync` | — | M5 | T:i 2 thiết bị đồng bộ cài đặt | Chưa làm |
@@ -177,10 +177,10 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-600 | `srv/notify`, `web/notify` | WS `notify:*` | — | M3 | T:i sự kiện trận gửi đúng người | Chưa làm |
 | FR-601 | `srv/notify`, Web Push (tuỳ chọn) | WS `notify:*`, REST `/push/subscribe` | `pending_notifications`, `push_subscriptions` | M6 | T:i thông báo chờ giao khi đăng nhập | Chưa làm |
 | FR-602 | `srv/notify` | — | — | M3 | Review: không có inbox | Chưa làm |
-| FR-603 | `srv/history` | REST `GET /matches/:id` | `matches`, `match_events` | M3 (lưu), M5 (UI) | T:i mọi loại sự kiện được lưu | Chưa làm |
-| FR-604 | `srv/history/replay`, `eng` (phiên bản ghim) | REST `GET /matches/:id/replay` | `match_events`, `matches.engine_version` | M5 | T:i replay = state cuối đã lưu cho 100% trận test | Chưa làm |
-| FR-605 | `web/replay` | — | — | M5 | T:e điều khiển replay | Chưa làm |
-| FR-606 | `srv/history/stats` | REST `GET /matches/:id/stats` | `match_stats` | M5 | T:u stats tính từ event log | Chưa làm |
+| FR-603 | `srv/history` | REST `GET /matches/:id` | `matches`, `match_events` | M3 (lưu), M5 (UI) | `realtime.test.ts`, `replay.test.ts`, `profile.test.ts` | Test tự động pass (M3 lưu, M5 UI) |
+| FR-604 | `srv/history/replay`, `eng` (phiên bản ghim) | REST `GET /matches/:id/replay` | `match_events`, `matches.engine_version` | M5 | `profile.test.ts` (replay khớp nước đi người chơi thấy, luật theo từng nước, không lộ seed) | Test tự động pass (M5.2) |
+| FR-605 | `web/replay` | — | — | M5 | web `account.test.tsx` (bước, chạy/dừng, tốc độ, thanh trượt, nhảy nước, timeline); E2E `game.spec.ts` | Test tự động pass (M5.3) |
+| FR-606 | `srv/history/stats` | REST `GET /matches/:id/stats` | `match_stats` | M5 | `profile.test.ts` (quân bị ăn, thời gian nghĩ, luật đã dùng) — trả trong `GET /matches/:id/replay` | Test tự động pass (M5.2) |
 | FR-640 | `srv/spectator` | REST `GET /live-matches` | `matches.privacy` | M7 | T:i lọc theo quyền | Chưa làm |
 | FR-641 | `srv/spectator`, `web/spectate` | WS `spectate:join`, `spectate:event` | — | M7 | T:i spectator không gửi được nước | Chưa làm |
 | FR-642 | `srv/spectator` | — | `matches.privacy`, `spectator_invites` | M7 | T:i 3 mức riêng tư | Chưa làm |

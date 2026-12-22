@@ -6,13 +6,22 @@ export const uniqueName = (prefix: string): string => `${prefix}_${randomBytes(4
 
 export const square = (page: Page, sq: string) => page.locator(`[data-square="${sq}"]`);
 
-/** Registers through the real UI (register page), in the language currently selected. */
-export async function registerViaUi(page: Page, username: string): Promise<void> {
+/**
+ * Registers through the real UI (register page), in the language currently selected. The 10
+ * recovery codes shown once after registration (PLAN-M5 C-01) are returned.
+ */
+export async function registerViaUi(page: Page, username: string): Promise<string[]> {
   await page.goto('/#/register');
   await page.locator('input[name="username"]').fill(username);
   await page.locator('input[name="password"]').fill(PASSWORD);
   await page.locator('form button[type="submit"]').click();
+  const codes = page.locator('.recovery-codes code');
+  await expect(codes).toHaveCount(10);
+  const list = await codes.allTextContents();
+  await page.locator('.recovery-codes button').last().click();
+  await expect(page).toHaveURL(/#\/$/);
   await expect(page.locator('.app-header .user')).toContainText(username);
+  return list;
 }
 
 /** A logged-in browser context, registered through the API (with CSRF like the web client). */

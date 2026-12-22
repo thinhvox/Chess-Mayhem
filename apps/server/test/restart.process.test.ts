@@ -183,7 +183,9 @@ describe('real server process killed mid-match', () => {
     const whiteClockStarted = Date.now();
 
     await killServer(); // SIGKILL: no shutdown code, no final heartbeat
-    await new Promise((r) => setTimeout(r, 6_000));
+    // Down long enough that the outage clearly exceeds one heartbeat interval (5 s) plus slack,
+    // however fast the new process starts.
+    await new Promise((r) => setTimeout(r, 8_500));
     await startServer();
     const outage = Date.now() - whiteClockStarted;
     expect(outage).toBeGreaterThan(8_000);
