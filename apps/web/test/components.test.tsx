@@ -37,6 +37,55 @@ describe('Board', () => {
     expect(all[0]!.dataset.square).toBe('a8');
   });
 
+  it.each([
+    ['w', '87654321', 'abcdefgh'],
+    ['b', '12345678', 'hgfedcba'],
+  ] as const)('shows coordinates beside the board (%s at the bottom)', (side, ranks, files) => {
+    ui(
+      <Board
+        fen={START}
+        orientation={side}
+        legalMoves={[]}
+        lastMove={null}
+        checkedSquare={null}
+        onMove={() => {}}
+      />,
+    );
+    expect(document.querySelector('.ranks')!.textContent).toBe(ranks);
+    expect(document.querySelector('.files')!.textContent).toBe(files);
+  });
+
+  it('square colours follow the rules of chess: a1 and h8 dark, h1 and a8 light', () => {
+    ui(
+      <Board
+        fen={START}
+        orientation="w"
+        legalMoves={[]}
+        lastMove={null}
+        checkedSquare={null}
+        onMove={() => {}}
+      />,
+    );
+    for (const sq of ['a1', 'h8', 'd8']) expect(square(sq).className).toContain('dark');
+    for (const sq of ['h1', 'a8', 'd1']) expect(square(sq).className).toContain('light');
+  });
+
+  it('draws every piece as an SVG in its colour', () => {
+    ui(
+      <Board
+        fen={START}
+        orientation="w"
+        legalMoves={[]}
+        lastMove={null}
+        checkedSquare={null}
+        onMove={() => {}}
+      />,
+    );
+    expect(document.querySelectorAll('svg.piece.w')).toHaveLength(16);
+    expect(document.querySelectorAll('svg.piece.b')).toHaveLength(16);
+    expect(square('e4').querySelector('svg')).toBeNull();
+  });
+
   it('click a piece, see its targets, click a target: one move is sent', () => {
     const onMove = vi.fn();
     ui(

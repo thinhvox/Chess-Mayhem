@@ -40,8 +40,9 @@ export function squaresFor(orientation: Color): string[] {
   return out;
 }
 
+/** a1 is dark, h1 is light. */
 export const isLightSquare = (square: string): boolean =>
-  (FILES.indexOf(square[0]!) + Number(square[1])) % 2 === 1;
+  (FILES.indexOf(square[0]!) + Number(square[1])) % 2 === 0;
 
 /** Unicode chess symbols (P-04); not text to translate. */
 export const GLYPHS: Record<Color, Record<PieceType, string>> = {

@@ -42,6 +42,19 @@ Cùng cách đo, cùng AI Medium, cùng seed (có luật: 1–132; không luật
 - **C + B đưa điểm của Trắng về ~49%** (cả 10 lẫn 50 luật), dưới ngưỡng 65% của D-021 → **dừng chỉnh**. Điều này khớp giả thuyết ban đầu: lợi thế chủ yếu đến từ việc Trắng *luôn* là bên đi đầu dưới luật mới.
 - Lưu ý: 48,5% thấp hơn mức của cờ không luật (61,9%) — tức là khi có luật, lợi thế đi trước vốn có của Trắng gần như bị triệt tiêu. Khác biệt so với 50% nằm trong sai số (± 8,5). Chỉ đo với một mức AI (Medium); người chơi thật có thể khác. Nên đo lại khi đổi luật hoặc AI.
 
+## Đo thêm 400 ván (2026-12-23, seed 133–532)
+Cùng cách đo, cấu hình của trận mới trên server (C + B, 50 luật), AI Medium. Lệnh: `node --import tsx scripts/ai-match.ts 400 medium 133 laws all cb` (30 phút). Theo yêu cầu của chủ dự án, đợt này không đo thêm cờ thường.
+
+| Đợt | Số ván | Trắng thắng | Đen thắng | Hòa / dừng | **Điểm của Trắng** | KTC 95% |
+|-----|-------:|------------:|----------:|-----------:|-------------------:|--------:|
+| Seed 1–132 | 132 | 63 | 67 | 2 | 48,5% | ± 8,5 |
+| Seed 133–532 | 400 | 205 | 186 | 9 | 52,4% | ± 4,9 |
+| **Gộp** | **532** | **268 (50,4%)** | **253 (47,6%)** | **11 (2,1%)** | **51,4%** | **± 4,2** |
+
+- 50% nằm trong khoảng tin cậy: **chưa thấy bên nào có lợi**. Dưới xa ngưỡng 65% của D-021.
+- Lý do kết thúc (400 ván mới): chiếu hết 381, `bare_king` 8, quá 300 nửa nước 4, thiếu quân 3, 50 nước 2, King of the Hill 1, `royal_march` 1. Trung bình 114 nửa nước.
+- Cả 50 luật đều đã có hiệu lực ít nhất một lần. Hiếm nhất: L-041 4 lần, L-043 6, L-010 10, L-042 14, L-050 15, L-008 17.
+
 ## Lịch sử: đề xuất trước D-021 (đã được chủ dự án quyết, xem D-021)
 
 Đổi luật chơi là quyết định của chủ dự án, nên chưa đổi gì; đã ghi vào STATUS "Câu hỏi mở" (Q-18). Các phương án lấy từ D-019:

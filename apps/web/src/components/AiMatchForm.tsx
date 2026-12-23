@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { errorText } from '../errors.js';
+import { TimePicker } from './TimePicker.js';
 import { navigate } from '../router.js';
 
 type Level = (typeof AI_LEVELS)[number];
@@ -44,10 +45,10 @@ export function AiMatchForm() {
   return (
     <form className="card ai-form" onSubmit={(e) => void start(e)}>
       <h2>{t('web.lobby.aiTitle')}</h2>
-      <fieldset>
+      <fieldset className="tiles">
         <legend>{t('web.lobby.aiLevel')}</legend>
         {AI_LEVELS.map((l) => (
-          <label key={l} className="inline">
+          <label key={l} className="tile">
             <input
               type="radio"
               name="ai-level"
@@ -55,27 +56,15 @@ export function AiMatchForm() {
               checked={level === l}
               onChange={() => setLevel(l)}
             />
-            {t(`web.bot.${l}`)}
+            <span>{t(`web.bot.${l}`)}</span>
           </label>
         ))}
       </fieldset>
-      <label>
-        {t('web.lobby.timeControl')}
-        <select value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
-          {TIME_PRESETS.map((tc, i) => (
-            <option key={i} value={i}>
-              {t('web.lobby.preset', {
-                minutes: tc.initialMs / 60_000,
-                seconds: tc.incrementMs / 1000,
-              })}
-            </option>
-          ))}
-        </select>
-      </label>
-      <fieldset>
+      <TimePicker name="ai-time" value={preset} onChange={setPreset} />
+      <fieldset className="tiles">
         <legend>{t('web.lobby.color')}</legend>
         {COLOR_PREFS.map((c) => (
-          <label key={c} className="inline">
+          <label key={c} className="tile">
             <input
               type="radio"
               name="ai-color"
@@ -83,7 +72,7 @@ export function AiMatchForm() {
               checked={colorPref === c}
               onChange={() => setColorPref(c)}
             />
-            {t(COLOR_KEYS[c])}
+            <span>{t(COLOR_KEYS[c])}</span>
           </label>
         ))}
       </fieldset>
@@ -102,7 +91,7 @@ export function AiMatchForm() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy}>
+      <button type="submit" className="primary" disabled={busy}>
         {t('web.lobby.aiStart')}
       </button>
     </form>

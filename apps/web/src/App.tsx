@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from './api.js';
 import { setLocale } from './i18n.js';
 import { Notifications } from './components/Notifications.js';
+import { NavIcon, type NavIconName } from './components/NavIcon.js';
 import { MaintenanceBanner } from './components/MaintenanceBanner.js';
 import { AdminPage } from './pages/AdminPage.js';
 import { AuthPage } from './pages/AuthPage.js';
@@ -114,6 +115,13 @@ export function App() {
     }
   })();
 
+  const link = (to: Route, icon: NavIconName, label: string) => (
+    <a href={hrefOf(to)} aria-current={hrefOf(route) === hrefOf(to) ? 'page' : undefined}>
+      <NavIcon name={icon} />
+      <span>{t(label)}</span>
+    </a>
+  );
+
   return (
     <SessionContext.Provider value={{ user, setUser }}>
       <header className="app-header">
@@ -134,31 +142,35 @@ export function App() {
           </select>
         </label>
         {user && (
+          <nav className="main-nav">
+            {link({ name: 'lobby' }, 'play', 'web.nav.lobby')}
+            {link({ name: 'watch' }, 'watch', 'web.nav.watch')}
+            {link({ name: 'friends' }, 'friends', 'web.nav.friends')}
+            {link({ name: 'profile', username: user.username }, 'profile', 'web.nav.profile')}
+            {(user.role === 'admin' || user.role === 'moderator') &&
+              link({ name: 'admin' }, 'admin', 'web.nav.admin')}
+            {link({ name: 'settings' }, 'settings', 'web.nav.settings')}
+          </nav>
+        )}
+        {user && (
           <span className="user">
-            {t('web.nav.signedInAs', { username: user.username })}{' '}
-            <a href={hrefOf({ name: 'profile', username: user.username })}>
-              {t('web.nav.profile')}
-            </a>{' '}
-            <a href={hrefOf({ name: 'friends' })}>{t('web.nav.friends')}</a>{' '}
-            <a href={hrefOf({ name: 'watch' })}>{t('web.nav.watch')}</a>{' '}
-            {(user.role === 'admin' || user.role === 'moderator') && (
-              <>
-                <a href={hrefOf({ name: 'admin' })}>{t('web.nav.admin')}</a>{' '}
-              </>
-            )}
-            <a href={hrefOf({ name: 'settings' })}>{t('web.nav.settings')}</a>{' '}
+            <span className="username" title={t('web.nav.signedInAs', { username: user.username })}>
+              {user.username}
+            </span>
             <button type="button" onClick={() => void logout()}>
               {t('web.nav.logout')}
             </button>
           </span>
         )}
       </header>
-      <MaintenanceBanner />
-      <main>{page}</main>
-      <footer className="app-footer">
-        <a href={hrefOf({ name: 'help' })}>{t('web.nav.help')}</a>{' '}
-        <a href={hrefOf({ name: 'changelog' })}>{t('web.nav.changelog')}</a>
-      </footer>
+      <div className="app-body">
+        <MaintenanceBanner />
+        <main>{page}</main>
+        <footer className="app-footer">
+          <a href={hrefOf({ name: 'help' })}>{t('web.nav.help')}</a>{' '}
+          <a href={hrefOf({ name: 'changelog' })}>{t('web.nav.changelog')}</a>
+        </footer>
+      </div>
       {user && !user.restricted && <Notifications me={user.username} />}
     </SessionContext.Provider>
   );

@@ -1,7 +1,8 @@
 import type { Color } from '@chess/engine';
 import { useMemo, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GLYPHS, isLightSquare, piecesOf, squaresFor, type PieceType } from '../board/fen.js';
+import { isLightSquare, piecesOf, squaresFor, type PieceType } from '../board/fen.js';
+import { PieceIcon } from './PieceIcon.js';
 
 export interface BoardProps {
   readonly fen: string;
@@ -15,13 +16,16 @@ export interface BoardProps {
 
 const PROMOTIONS: readonly PieceType[] = ['q', 'r', 'b', 'n'];
 
-/** Click a piece then a square, or drag it (FR: click or drag-and-drop, P-04 glyphs). */
+/** Click a piece then a square, or drag it (FR: click or drag-and-drop). */
 export function Board(props: BoardProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<string | null>(null);
   const [promotion, setPromotion] = useState<{ from: string; to: string } | null>(null);
   const pieces = useMemo(() => piecesOf(props.fen), [props.fen]);
   const squares = useMemo(() => squaresFor(props.orientation), [props.orientation]);
+  // Coordinates beside the board. Hidden from screen readers: every square is already labelled.
+  const ranks = squares.filter((_, i) => i % 8 === 0).map((sq) => sq[1]!);
+  const files = squares.slice(-8).map((sq) => sq[0]!);
 
   const movesFrom = (sq: string) => props.legalMoves.filter((m) => m.startsWith(sq));
   const targets = new Set(selected ? movesFrom(selected).map((m) => m.slice(2, 4)) : []);
@@ -58,43 +62,53 @@ export function Board(props: BoardProps) {
 
   return (
     <div className="board-wrap">
-      <div className="board" role="grid" aria-label={t('web.board.label')}>
-        {squares.map((sq) => {
-          const piece = pieces.get(sq);
-          const classes = [
-            'square',
-            isLightSquare(sq) ? 'light' : 'dark',
-            sq === selected && 'selected',
-            targets.has(sq) && (piece ? 'target capture' : 'target'),
-            last.includes(sq) && 'last',
-            sq === props.checkedSquare && 'check',
-          ].filter(Boolean);
-          const label = piece
-            ? t('web.board.square', {
-                square: sq,
-                piece: t(`web.pieces.${piece.color}${piece.type}`),
-              })
-            : t('web.board.empty', { square: sq });
-          return (
-            <button
-              key={sq}
-              type="button"
-              className={classes.join(' ')}
-              data-square={sq}
-              aria-label={label}
-              aria-pressed={sq === selected}
-              onClick={() => onSquare(sq)}
-              draggable={piece !== undefined && movesFrom(sq).length > 0}
-              onDragStart={(e) => onDragStart(e, sq)}
-              onDragOver={(e) => targets.has(sq) && e.preventDefault()}
-              onDrop={(e) => onDrop(e, sq)}
-            >
-              {piece && (
-                <span className={`piece ${piece.color}`}>{GLYPHS[piece.color][piece.type]}</span>
-              )}
-            </button>
-          );
-        })}
+      <div className="board-frame">
+        <div className="ranks" aria-hidden="true">
+          {ranks.map((r) => (
+            <span key={r}>{r}</span>
+          ))}
+        </div>
+        <div className="board" role="grid" aria-label={t('web.board.label')}>
+          {squares.map((sq) => {
+            const piece = pieces.get(sq);
+            const classes = [
+              'square',
+              isLightSquare(sq) ? 'light' : 'dark',
+              sq === selected && 'selected',
+              targets.has(sq) && (piece ? 'target capture' : 'target'),
+              last.includes(sq) && 'last',
+              sq === props.checkedSquare && 'check',
+            ].filter(Boolean);
+            const label = piece
+              ? t('web.board.square', {
+                  square: sq,
+                  piece: t(`web.pieces.${piece.color}${piece.type}`),
+                })
+              : t('web.board.empty', { square: sq });
+            return (
+              <button
+                key={sq}
+                type="button"
+                className={classes.join(' ')}
+                data-square={sq}
+                aria-label={label}
+                aria-pressed={sq === selected}
+                onClick={() => onSquare(sq)}
+                draggable={piece !== undefined && movesFrom(sq).length > 0}
+                onDragStart={(e) => onDragStart(e, sq)}
+                onDragOver={(e) => targets.has(sq) && e.preventDefault()}
+                onDrop={(e) => onDrop(e, sq)}
+              >
+                {piece && <PieceIcon color={piece.color} type={piece.type} />}
+              </button>
+            );
+          })}
+        </div>
+        <div className="files" aria-hidden="true">
+          {files.map((f) => (
+            <span key={f}>{f}</span>
+          ))}
+        </div>
       </div>
       {promotion && (
         <div className="promotion" role="dialog" aria-label={t('web.board.promotion')}>
@@ -109,7 +123,7 @@ export function Board(props: BoardProps) {
                 setPromotion(null);
               }}
             >
-              {GLYPHS[turn][p]}
+              <PieceIcon color={turn} type={p} />
             </button>
           ))}
         </div>

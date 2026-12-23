@@ -17,6 +17,7 @@ export function PlayerBar({ player, color, isMe, clockMs, running }: PlayerBarPr
   const low = clockMs !== null && clockMs < 20_000;
   return (
     <div className={`player-bar ${running ? 'running' : ''}`} data-color={color}>
+      <span className={`side-disc ${color}`} aria-hidden="true" />
       <span
         className={`presence ${player.connected ? 'on' : 'off'}`}
         title={t(player.connected ? 'web.match.online' : 'web.match.offline')}

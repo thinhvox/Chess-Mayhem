@@ -1,7 +1,7 @@
-import { TIME_PRESETS } from '@chess/shared';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { errorText } from '../errors.js';
+import { TimePicker } from './TimePicker.js';
 import { useNow } from '../hooks.js';
 import { navigate } from '../router.js';
 import { getSocket } from '../socket.js';
@@ -54,19 +54,7 @@ export function QueuePanel() {
       <h2>{t('web.queue.title')}</h2>
       {since === null ? (
         <>
-          <label>
-            {t('web.lobby.timeControl')}
-            <select value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
-              {TIME_PRESETS.map((tc, i) => (
-                <option key={i} value={i}>
-                  {t('web.lobby.preset', {
-                    minutes: tc.initialMs / 60_000,
-                    seconds: tc.incrementMs / 1000,
-                  })}
-                </option>
-              ))}
-            </select>
-          </label>
+          <TimePicker name="queue-time" value={preset} onChange={setPreset} />
           <label className="inline">
             <input type="checkbox" checked={laws} onChange={(e) => setLaws(e.target.checked)} />
             {t('web.lobby.laws')}
@@ -76,7 +64,7 @@ export function QueuePanel() {
               {error}
             </p>
           )}
-          <button type="button" onClick={start}>
+          <button type="button" className="primary" onClick={start}>
             {t('web.queue.find')}
           </button>
         </>

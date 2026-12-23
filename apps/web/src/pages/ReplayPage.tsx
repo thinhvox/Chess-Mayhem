@@ -3,7 +3,7 @@ import type { ReplayView } from '@chess/shared';
 import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
-import { GLYPHS } from '../board/fen.js';
+import { PieceIcon } from '../components/PieceIcon.js';
 import { AnalysisPanel } from '../components/AnalysisPanel.js';
 import { Board } from '../components/Board.js';
 import { LawsPanel } from '../components/LawsPanel.js';
@@ -232,7 +232,11 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
                       .map((p) => t(`web.pieces.${c === 'w' ? 'b' : 'w'}${p}`))
                       .join(', ')}
                   >
-                    {s.captured[c].map((p) => GLYPHS[c === 'w' ? 'b' : 'w'][p]).join(' ') || '—'}
+                    {s.captured[c].length === 0
+                      ? '—'
+                      : s.captured[c].map((p, i) => (
+                          <PieceIcon key={i} color={c === 'w' ? 'b' : 'w'} type={p} />
+                        ))}
                   </dd>
                 </div>
               ))}

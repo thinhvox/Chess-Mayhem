@@ -11,6 +11,7 @@ import { api } from '../api.js';
 import { AiMatchForm } from '../components/AiMatchForm.js';
 import { QueuePanel } from '../components/QueuePanel.js';
 import { errorText } from '../errors.js';
+import { TimePicker } from '../components/TimePicker.js';
 import { navigate } from '../router.js';
 
 const COLOR_KEYS: Record<ColorPref, string> = {
@@ -56,25 +57,13 @@ export function LobbyPage() {
   return (
     <div className="lobby">
       <QueuePanel />
-      <form className="card" onSubmit={(e) => void create(e)}>
+      <form className="card create-form" onSubmit={(e) => void create(e)}>
         <h1>{t('web.lobby.createTitle')}</h1>
-        <label>
-          {t('web.lobby.timeControl')}
-          <select value={preset} onChange={(e) => setPreset(Number(e.target.value))}>
-            {TIME_PRESETS.map((tc, i) => (
-              <option key={i} value={i}>
-                {t('web.lobby.preset', {
-                  minutes: tc.initialMs / 60_000,
-                  seconds: tc.incrementMs / 1000,
-                })}
-              </option>
-            ))}
-          </select>
-        </label>
-        <fieldset>
+        <TimePicker name="time" value={preset} onChange={setPreset} />
+        <fieldset className="tiles">
           <legend>{t('web.lobby.color')}</legend>
           {COLOR_PREFS.map((c) => (
-            <label key={c} className="inline">
+            <label key={c} className="tile">
               <input
                 type="radio"
                 name="color"
@@ -82,7 +71,7 @@ export function LobbyPage() {
                 checked={colorPref === c}
                 onChange={() => setColorPref(c)}
               />
-              {t(COLOR_KEYS[c])}
+              <span>{t(COLOR_KEYS[c])}</span>
             </label>
           ))}
         </fieldset>
@@ -105,11 +94,11 @@ export function LobbyPage() {
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy}>
           {t('web.lobby.create')}
         </button>
       </form>
-      <form className="card" onSubmit={join}>
+      <form className="card join-form" onSubmit={join}>
         <h2>{t('web.lobby.joinTitle')}</h2>
         <label>
           {t('web.lobby.code')}

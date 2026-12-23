@@ -87,7 +87,7 @@ export function AuthPage({ mode }: { readonly mode: 'login' | 'register' }) {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy}>
+      <button type="submit" className="primary" disabled={busy}>
         {t(register ? 'web.auth.register' : 'web.auth.login')}
       </button>
       <a href={hrefOf({ name: register ? 'login' : 'register' })}>

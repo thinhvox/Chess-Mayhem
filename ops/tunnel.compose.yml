@@ -1,0 +1,7 @@
+# Temporary public test through a Cloudflare quick tunnel (see play-online.ps1).
+# Used together with docker-compose.yml; TUNNEL_ORIGIN is set by the script.
+services:
+  server:
+    environment:
+      APP_ORIGINS: http://localhost:8080,${TUNNEL_ORIGIN:?run play-online.ps1}
+      COOKIE_SECURE: 'true'
