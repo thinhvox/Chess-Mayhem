@@ -61,6 +61,23 @@ button.primary {
   padding: 0.8rem 1rem;
   font-size: 1.05rem;
 }
+a.button {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--fg);
+}
+a.button.primary {
+  background: var(--accent-strong);
+  border-color: transparent;
+  color: #fff;
+  padding: 0.8rem 1rem;
+}
 button.primary:hover:not(:disabled) {
   background: #3f7ff0;
 }
@@ -387,6 +404,7 @@ small,
 }
 .files {
   grid-column: 2;
+  grid-row: 2;
   grid-template-columns: repeat(8, 1fr);
   justify-items: center;
   padding-top: 0.35rem;
@@ -423,7 +441,100 @@ small,
   box-shadow: inset 0 0 0 100vmax rgba(240, 199, 94, 0.8);
 }
 .square.check {
-  box-shadow: inset 0 0 18px 6px var(--check);
+  background: #e5302f;
+  animation: check-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes check-pulse {
+  from {
+    box-shadow: inset 0 0 0 3px #fff;
+  }
+  to {
+    box-shadow: inset 0 0 0 7px #fff;
+  }
+}
+.board,
+.drawings,
+.check-flash {
+  grid-column: 2;
+  grid-row: 1;
+}
+.board.drawing {
+  cursor: crosshair;
+  touch-action: none;
+}
+.board.drawing .square {
+  cursor: crosshair;
+}
+.drawings {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.drawings path {
+  fill: #ff9d2e;
+  opacity: 0.85;
+}
+.drawings circle {
+  fill: none;
+  stroke: #ff9d2e;
+  stroke-width: 0.09;
+  opacity: 0.9;
+}
+.check-flash {
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  animation: check-flash 1.3s ease-out;
+}
+.check-flash span {
+  padding: 0.4rem 1.6rem;
+  border-radius: 10px;
+  background: #d3201f;
+  color: #fff;
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  font-weight: 800;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+@keyframes check-flash {
+  0%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.status.in-check strong {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.1rem 0.6rem;
+  border-radius: 6px;
+  background: #d3201f;
+  color: #fff;
+}
+/* Five buttons fit on one line under the board. */
+.board-column > .row {
+  gap: 0.4rem;
+}
+.board-column > .row button {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.9rem;
+}
+.draw-hint {
+  margin: 0.25rem 0 0 1.25rem;
+  font-size: 0.9rem;
+}
+button[aria-pressed='true']:not(.square) {
+  border-color: var(--accent);
+}
+.square.premove {
+  box-shadow: inset 0 0 0 100vmax rgba(214, 74, 92, 0.6);
+}
+.premove-note {
+  color: #ff9aa5;
 }
 .square.target::after {
   content: '';
@@ -442,30 +553,32 @@ small,
 .piece {
   width: 1.5rem;
   height: 1.5rem;
+  vertical-align: middle;
+}
+.piece-art {
   fill: #2b2b2b;
   stroke: #0b0b0b;
   stroke-width: 4;
   stroke-linejoin: round;
   stroke-linecap: round;
-  vertical-align: middle;
 }
-.piece.w {
+.piece-art.w {
   fill: #fff;
   stroke: #1a1a1a;
 }
-.piece .detail {
+.piece-art .detail {
   fill: none;
   stroke: #f2f2f2;
   stroke-width: 3.5;
 }
-.piece.w .detail {
+.piece-art.w .detail {
   stroke: #1a1a1a;
 }
-.piece .eye {
+.piece-art .eye {
   fill: #f2f2f2;
   stroke: none;
 }
-.piece.w .eye {
+.piece-art.w .eye {
   fill: #1a1a1a;
 }
 .square .piece {
@@ -593,6 +706,9 @@ small,
 .vote-option.mine {
   border-color: var(--accent);
 }
+.vote-option > div {
+  flex: 1;
+}
 .vote-option p {
   margin: 0.2rem 0;
   font-size: 0.9rem;
@@ -617,6 +733,8 @@ small,
   font-size: 0.9rem;
 }
 .laws-panel li {
+  display: flex;
+  gap: 0.75rem;
   border-left: 3px solid var(--accent);
   padding-left: 0.7rem;
 }
@@ -704,6 +822,10 @@ small,
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .square.check {
+    animation: none;
+    box-shadow: inset 0 0 0 5px #fff;
+  }
   .spinner {
     animation: none;
   }
@@ -969,13 +1091,169 @@ button.as-link {
   overflow: auto;
   padding-left: 2rem;
 }
-.analysis-moves .label-blunder strong,
-.analysis-moves .label-mistake strong {
-  color: var(--danger);
+/* Move labels: one colour each, always with a symbol and a word next to it. */
+.label-brilliant {
+  --label: #1fb6a6;
 }
-.analysis-moves .label-brilliant strong,
-.analysis-moves .label-best strong {
-  color: var(--accent);
+.label-best {
+  --label: #3aa564;
+}
+.label-excellent {
+  --label: #5aa83a;
+}
+.label-good {
+  --label: #6f8a4a;
+}
+.label-inaccuracy {
+  --label: #d9a514;
+}
+.label-mistake {
+  --label: #e07a1f;
+}
+.label-blunder {
+  --label: #d3302f;
+}
+.label-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: var(--label);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.square .label-badge {
+  position: absolute;
+  top: 2%;
+  right: 2%;
+  z-index: 2;
+  width: 42%;
+  min-width: 0;
+  height: 42%;
+  font-size: clamp(0.6rem, 1.7vw, 1rem);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.5);
+}
+.move .nag {
+  margin-left: 0.3rem;
+  color: var(--label);
+  font-weight: 800;
+}
+button.move[aria-current='step'] .nag {
+  color: inherit;
+}
+.drawings.hint path {
+  fill: #2fbf71;
+}
+/* Black pieces on a dark panel need a light outline. */
+.stats .piece-art.b {
+  stroke: #aab6c5;
+  stroke-width: 6;
+}
+.analysis .row {
+  margin-bottom: 0.6rem;
+}
+.eval-bar {
+  position: relative;
+  margin-left: 1.25rem;
+  height: 1.4rem;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #11151b;
+  border: 1px solid var(--line);
+}
+.eval-bar div {
+  height: 100%;
+  background: #f2f5fa;
+  transition: width 0.25s;
+}
+.eval-bar span {
+  position: absolute;
+  inset: 0 0.5rem;
+  display: flex;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #11151b;
+}
+.eval-bar span.on-black {
+  justify-content: flex-end;
+  color: #f2f5fa;
+}
+.eval-graph {
+  display: block;
+  width: 100%;
+  height: 5.5rem;
+  margin-top: 0.7rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: #11151b;
+  cursor: pointer;
+}
+.eval-graph path {
+  vector-effect: non-scaling-stroke;
+}
+.eval-graph .white {
+  fill: #dfe6ef;
+}
+.eval-graph .middle {
+  stroke: #7c8896;
+  stroke-width: 1;
+}
+.eval-graph .now {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.eval-graph .dot {
+  stroke: var(--label);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+.verdict p {
+  display: flex;
+  gap: 0.7rem;
+  margin: 0 0 0.6rem;
+  min-height: 2.6rem;
+}
+.verdict button {
+  padding: 0.4rem 0.7rem;
+  font-size: 0.9rem;
+}
+.analysis-summary {
+  width: 100%;
+  margin: 0.8rem 0;
+  border-collapse: collapse;
+  text-align: center;
+}
+.analysis-summary th {
+  font-weight: 600;
+  padding: 0.25rem;
+}
+.analysis-summary tbody th {
+  text-align: left;
+  width: 60%;
+}
+.analysis-summary td {
+  font-weight: 700;
+}
+.analysis-summary .accuracy td {
+  font-size: 1.7rem;
+}
+.analysis-summary .accuracy th {
+  text-align: center;
+}
+.analysis-summary .side-disc {
+  display: inline-block;
+  vertical-align: middle;
+  width: 0.9rem;
+  height: 0.9rem;
+}
+.analysis summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.3rem 0;
 }
 .live-list li {
   margin: 0.3rem 0;
@@ -1080,6 +1358,24 @@ button.as-link {
     inset: 0.75rem 0.75rem auto;
     max-width: none;
   }
+  /* Replay: the verdict comes right after the board, before the controls. */
+  .replay .match-main {
+    gap: 0.75rem;
+  }
+  .replay .match-main > * {
+    display: contents;
+  }
+  .replay .match-main > * > * {
+    order: 2;
+  }
+  .replay .match-main .eval-bar,
+  .replay .match-main .board-wrap,
+  .replay .match-main .replay-position {
+    order: 0;
+  }
+  .replay .match-main .verdict {
+    order: 1;
+  }
   /* The board is paused while voting: the choices come up as a sheet, no scrolling to find them. */
   .side-column .vote-panel {
     position: fixed;
@@ -1090,4 +1386,203 @@ button.as-link {
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.6);
   }
+}
+
+/* Pictures of the special laws. */
+.law-icon {
+  width: 4.5rem;
+  height: 4.5rem;
+  flex: none;
+  border-radius: 8px;
+}
+.law-icon .light {
+  fill: var(--light);
+}
+.law-icon .dark {
+  fill: var(--dark);
+}
+.law-icon .glow {
+  fill: rgba(240, 199, 94, 0.6);
+}
+.law-icon .closed rect {
+  fill: rgba(30, 20, 26, 0.55);
+}
+.law-icon .closed path,
+.law-ban .cross {
+  fill: none;
+  stroke: #ff5a52;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.law-icon .border {
+  stroke: #d92f2a;
+  stroke-width: 3;
+}
+.law-move,
+.law-take,
+.law-ban {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.law-move {
+  stroke: #0b57d0;
+}
+.law-take {
+  stroke: #d92f2a;
+}
+.law-ban {
+  stroke: #39414d;
+}
+.law-move .head {
+  fill: #0b57d0;
+  stroke: none;
+}
+.law-take .head {
+  fill: #d92f2a;
+  stroke: none;
+}
+.law-icon .shield {
+  fill: #1f9d63;
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.law-icon .lock {
+  fill: #39414d;
+  stroke: #fff;
+  stroke-width: 1.4;
+}
+.law-icon .win {
+  fill: #ffc93c;
+  stroke: #5b3d00;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.laws-page ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  gap: 0.75rem;
+}
+.laws-page li {
+  display: flex;
+  gap: 1rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.9rem;
+}
+.laws-page .law-icon {
+  width: 7rem;
+  height: 7rem;
+}
+.laws-page h2 {
+  font-size: 1.05rem;
+  margin: 0;
+}
+.laws-page li p {
+  margin: 0.3rem 0;
+  font-size: 0.92rem;
+}
+
+/* The result, in the middle of the screen. */
+.result-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(6, 9, 14, 0.6);
+}
+.result-dialog {
+  width: min(100%, 23rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--tone);
+  background: var(--card);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  text-align: center;
+  --tone: var(--muted);
+}
+.result-dialog.win {
+  --tone: #ffc93c;
+}
+.result-dialog.lose {
+  --tone: var(--danger);
+}
+.result-dialog.draw {
+  --tone: var(--accent);
+}
+.result-dialog svg {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0 auto;
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.result-dialog.win svg {
+  fill: var(--tone);
+}
+.result-dialog h2 {
+  margin: 0;
+  font-size: 2rem;
+  color: var(--tone);
+}
+.result-dialog p {
+  margin: 0 0 0.6rem;
+}
+
+/* A friend's invitation to play. */
+.invite-card {
+  position: fixed;
+  top: 1.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: min(30rem, calc(100vw - 1.5rem));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 0.9rem 1rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 14px;
+  border: 2px solid var(--accent);
+  background: var(--card);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.65);
+}
+.invite-card p {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.invite-actions {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.6rem;
+}
+.invite .people li {
+  flex-wrap: nowrap;
+  padding: 0.5rem 0.7rem;
+  margin-bottom: 0.4rem;
+  border-radius: 10px;
+  background: var(--raised);
+}
+.invite .who {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.people button.primary {
+  padding: 0.5rem 0.9rem;
+  font-size: 1rem;
 }

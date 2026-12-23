@@ -58,8 +58,17 @@ test('two browsers play a full game with a law vote (EN + VI)', async ({ browser
   await expect(bob.locator('.laws-panel li.pending')).toHaveCount(1);
 
   // Round 6, then the law is in force.
-  await play(alice, bob, 'h2h3');
-  await play(bob, alice, 'h7h6');
+  // Black answers with a premove: entered now, played by itself once White has moved.
+  await bob.locator('[data-square="h7"]').click();
+  await bob.locator('[data-square="h6"]').click();
+  await expect(bob.locator('.square.premove')).toHaveCount(2);
+  await alice.locator('[data-square="h2"]').click();
+  await alice.locator('[data-square="h3"]').click();
+  for (const page of [alice, bob]) {
+    await expect(page.locator('[data-square="h6"] svg')).toHaveCount(1);
+    await expect(page.locator('[data-square="h7"] svg')).toHaveCount(0);
+  }
+  await expect(bob.locator('.square.premove')).toHaveCount(0);
   await expect(alice.getByText(/is now in force for/).first()).toBeVisible();
   await expect(bob.getByText(/có hiệu lực trong/).first()).toBeVisible();
   await expect(alice.locator('.laws-panel li:not(.pending)')).toHaveCount(1);
@@ -70,6 +79,9 @@ test('two browsers play a full game with a law vote (EN + VI)', async ({ browser
   await alice.getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(alice.getByTestId('status')).toContainText('Black wins');
   await expect(bob.getByTestId('status')).toContainText('Đen thắng');
+  await expect(alice.getByRole('dialog')).toContainText('You lost');
+  await expect(bob.getByRole('dialog')).toContainText('Bạn thắng!');
+  await alice.getByRole('button', { name: 'Close' }).click();
   await expect(alice.getByRole('link', { name: 'Back to the lobby' })).toBeVisible();
   // The board no longer accepts moves.
   await alice.locator('[data-square="g2"]').click();

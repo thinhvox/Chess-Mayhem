@@ -1,6 +1,7 @@
 import type { Color } from '@chess/engine';
 import type { MatchState } from '@chess/shared';
 import { useTranslation } from 'react-i18next';
+import { LawIcon } from '../laws/LawIcon.js';
 import { seconds } from '../match/clock.js';
 
 export interface VotePanelProps {
@@ -25,6 +26,7 @@ export function VotePanel({ vote, myColor, opponentName, remainingMs, onVote }: 
       <ul className="vote-options">
         {vote.options.map((id) => (
           <li key={id} className={`vote-option ${mine === id ? 'mine' : ''}`}>
+            <LawIcon id={id} />
             <div>
               <strong>{t(`laws.${id}.name`)}</strong>
               <p>{t(`laws.${id}.description`)}</p>

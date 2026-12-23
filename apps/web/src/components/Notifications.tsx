@@ -1,10 +1,12 @@
 import type { ChatMessage, Notification } from '@chess/shared';
 import type { TFunction } from 'i18next';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useToasts } from '../hooks.js';
 import { hrefOf } from '../router.js';
 import { getSocket } from '../socket.js';
+import { play } from '../sound.js';
+import { InviteCard, type RoomInvite } from './InviteCard.js';
 import { Toasts, type Toast } from './Toasts.js';
 
 /** Text and link of a realtime notification (PLAN-M6 E-07). */
@@ -48,9 +50,14 @@ export function notificationToast(
 export function Notifications({ me }: { readonly me: string }) {
   const { t } = useTranslation();
   const { toasts, push } = useToasts(10_000);
+  const [invite, setInvite] = useState<RoomInvite | null>(null);
   useEffect(() => {
     const socket = getSocket();
     const onNotify = (n: Notification) => {
+      if (n.type === 'room_invite') {
+        setInvite(n); // the latest one; an older room is most likely gone
+        return play('invite');
+      }
       const { text, link } = notificationToast(t, n);
       push(text, 'info', link);
     };
@@ -69,5 +76,10 @@ export function Notifications({ me }: { readonly me: string }) {
       socket.off('chat:message', onMessage);
     };
   }, [me, push, t]);
-  return <Toasts toasts={toasts} />;
+  return (
+    <>
+      {invite && <InviteCard invite={invite} onDismiss={() => setInvite(null)} />}
+      <Toasts toasts={toasts} />
+    </>
+  );
 }

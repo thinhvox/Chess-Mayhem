@@ -1,7 +1,10 @@
-import type { Color } from '@chess/engine';
+import type { Color, GameAnalysis } from '@chess/engine';
 import type { ReplayView } from '@chess/shared';
-import { useEffect, useMemo, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EvalBar, EvalGraph } from '../analysis/EvalGraph.js';
+import { MoveVerdict } from '../analysis/MoveVerdict.js';
+import { SYMBOLS } from '../analysis/score.js';
 import { api } from '../api.js';
 import { PieceIcon } from '../components/PieceIcon.js';
 import { AnalysisPanel } from '../components/AnalysisPanel.js';
@@ -47,6 +50,7 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
   const total = replay.moves.length;
   const [ply, setPly] = useState(total);
   const [playing, setPlaying] = useState(false);
+  const [analysis, setAnalysis] = useState<GameAnalysis | null>(null);
   const [speed, setSpeed] = useState<number>(1);
   const [orientation, setOrientation] = useState<Color>(
     user && user.username === replay.black.username ? 'b' : 'w',
@@ -62,6 +66,15 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
     const timer = setTimeout(() => setPly((p) => clampPly(replay, p + 1)), BASE_DELAY_MS / speed);
     return () => clearTimeout(timer);
   }, [playing, ply, speed, total, replay]);
+
+  // Keep the move on the board in view (only the list scrolls, never the page).
+  const moveList = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = moveList.current;
+    const row = list?.children[Math.max(0, Math.ceil(ply / 2) - 1)] as HTMLElement | undefined;
+    if (!list || !row) return;
+    list.scrollTop = row.offsetTop - list.offsetTop - list.clientHeight / 2 + row.clientHeight / 2;
+  }, [ply]);
 
   const go = (target: number) => setPly(clampPly(replay, target));
   const togglePlay = () => {
@@ -92,6 +105,8 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
     if (!row || row.n !== n) rows.push((row = { n }));
     row[m.color] = m.ply;
   }
+  const verdicts = new Map(analysis?.moves.map((m) => [m.ply, m]));
+  const verdict = verdicts.get(ply);
   const s = replay.stats;
   const isPlayer =
     user !== null &&
@@ -103,12 +118,15 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
       <p className="result">{outcomeText(replay, t)}</p>
       <div className="match-main">
         <div className="board-column">
+          {analysis && <EvalBar analysis={analysis} total={total} ply={ply} />}
           <Board
             fen={fenAt(replay, ply)}
             orientation={orientation}
             legalMoves={[]}
             lastMove={lastMoveAt(replay, ply)}
             checkedSquare={null}
+            mark={verdict ? { square: verdict.uci.slice(2, 4), label: verdict.label } : null}
+            hint={verdict && verdict.lossCp > 30 ? verdict.bestUci : null}
             onMove={() => undefined}
           />
           <p aria-live="polite" className="replay-position">
@@ -161,12 +179,27 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
           </div>
         </div>
         <aside className="side-column">
+          {analysis && (
+            <MoveVerdict analysis={analysis} ply={ply} onPly={go}>
+              <EvalGraph analysis={analysis} total={total} ply={ply} onPly={go} />
+            </MoveVerdict>
+          )}
+          {isPlayer && replay.status === 'finished' && (
+            <AnalysisPanel
+              matchId={replay.id}
+              me={user!.username}
+              onPly={go}
+              white={white}
+              black={black}
+              onResult={setAnalysis}
+            />
+          )}
           <section className="move-list" aria-labelledby="replay-moves-title">
             <h2 id="replay-moves-title">{t('web.match.moves')}</h2>
             {rows.length === 0 ? (
               <p className="muted">{t('web.match.noMoves')}</p>
             ) : (
-              <ol>
+              <ol ref={moveList}>
                 {rows.map((r) => (
                   <li key={r.n} value={r.n}>
                     {(['w', 'b'] as const).map((c) =>
@@ -181,6 +214,14 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
                           onClick={() => go(r[c]!)}
                         >
                           {replay.moves[r[c]! - 1]!.san}
+                          {verdicts.has(r[c]!) && (
+                            <span
+                              className={`nag label-${verdicts.get(r[c]!)!.label}`}
+                              aria-hidden="true"
+                            >
+                              {SYMBOLS[verdicts.get(r[c]!)!.label]}
+                            </span>
+                          )}
                         </button>
                       ),
                     )}
@@ -252,9 +293,6 @@ export function ReplayViewer({ replay }: { readonly replay: ReplayView }) {
               )}
             </dl>
           </section>
-          {isPlayer && replay.status === 'finished' && (
-            <AnalysisPanel matchId={replay.id} me={user!.username} onPly={go} />
-          )}
         </aside>
       </div>
     </div>

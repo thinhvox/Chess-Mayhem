@@ -372,7 +372,8 @@
       "watch": "Xem trận",
       "admin": "Quản trị",
       "help": "Trợ giúp",
-      "changelog": "Có gì mới"
+      "changelog": "Có gì mới",
+      "laws": "Luật"
     },
     "auth": {
       "loginTitle": "Đăng nhập",
@@ -452,11 +453,24 @@
       "backToLobby": "Về sảnh",
       "outage": "Đã khôi phục sau sự cố server (ngừng {{seconds}} giây). Thời gian ngừng không bị trừ vào đồng hồ của ai.",
       "flip": "Lật bàn cờ",
-      "voting": "Đang vote luật đặc biệt"
+      "voting": "Đang vote luật đặc biệt",
+      "premove": "Đi trước: {{from}} → {{to}} (bấm vào bàn cờ để huỷ)",
+      "draw": "Vẽ",
+      "drawHint": "Kéo từ ô này sang ô khác để vẽ mũi tên, bấm một ô để khoanh. Tắt Vẽ để đi quân. Trên máy tính có thể kéo chuột phải mà không cần nút này."
     },
     "result": {
       "finished": "{{result}} — {{reason}}",
-      "cancelled": "Trận bị huỷ: {{reason}}"
+      "cancelled": "Trận bị huỷ: {{reason}}",
+      "headline": {
+        "win": "Bạn thắng!",
+        "lose": "Bạn thua",
+        "draw": "Hòa",
+        "cancelled": "Trận bị huỷ",
+        "neutral": "Kết thúc"
+      },
+      "playAgain": "Chơi ván mới",
+      "review": "Phân tích ván này",
+      "close": "Đóng"
     },
     "cancel": {
       "aborted": "một bên không đi nước đầu kịp",
@@ -679,7 +693,9 @@
       "requestSent": "Đã gửi lời mời kết bạn tới {{username}}.",
       "nowFriends": "Bạn và {{username}} đã là bạn bè.",
       "pending": "Đã gửi lời mời kết bạn",
-      "isFriend": "Bạn bè"
+      "isFriend": "Bạn bè",
+      "challenge": "Mời chơi",
+      "challengeTo": "Mời {{username}} chơi"
     },
     "chat": {
       "title": "Trò chuyện",
@@ -726,7 +742,8 @@
         "ban": "Tài khoản của bạn đã bị khoá vĩnh viễn."
       },
       "analysisDone": "Phân tích mức {{level}} của trận đấu đã xong.",
-      "openAnalysis": "Xem"
+      "openAnalysis": "Xem",
+      "dismissInvite": "Bỏ qua"
     },
     "analysis": {
       "title": "Phân tích",
@@ -743,7 +760,6 @@
       "again": "Phân tích lại",
       "cancel": "Huỷ",
       "delete": "Xoá",
-      "accuracy": "Độ chính xác — Trắng: {{white}}, Đen: {{black}}",
       "label": {
         "brilliant": "Xuất sắc",
         "best": "Tốt nhất",
@@ -768,7 +784,15 @@
         "basic": "Cơ bản",
         "advanced": "Nâng cao",
         "deep": "Chuyên sâu"
-      }
+      },
+      "accuracyTitle": "Độ chính xác",
+      "evaluation": "Ưu thế: {{score}} (dương là Trắng hơn)",
+      "graph": "Biểu đồ ưu thế cả ván, phần sáng là của Trắng",
+      "pickMove": "Chọn một nước để xem nhận xét. Mũi tên xanh lá là nước tốt hơn.",
+      "previousError": "◀ Lỗi trước",
+      "nextError": "Lỗi tiếp ▶",
+      "allMoves": "Nhận xét từng nước",
+      "basicHint": "Đây là phân tích nhanh. Muốn chính xác hơn, chọn Nâng cao hoặc Chuyên sâu."
     },
     "report": {
       "open": "Báo cáo",
@@ -948,6 +972,20 @@
       "system": "hệ thống",
       "prev": "Trước",
       "next": "Sau"
+    },
+    "sound": {
+      "title": "Âm thanh",
+      "on": "Âm thanh: bật",
+      "off": "Âm thanh: tắt",
+      "enable": "Bật âm thanh trong trận",
+      "volume": "Âm lượng: {{volume}}%",
+      "hint": "Lưu trên trình duyệt này."
+    },
+    "lawsPage": {
+      "title": "{{count}} luật đặc biệt",
+      "legend": "Xanh: nước đi thêm. Đỏ: ăn quân. Nét đứt có dấu X: bị cấm. Khiên: không thể bị ăn. Sao: thắng ngay. Trong hình, Trắng đi lên.",
+      "listen": "Nghe thử",
+      "listenTo": "Nghe âm thanh của luật {{law}}"
     }
   }
 }

@@ -1,5 +1,6 @@
 import type { MatchState } from '@chess/shared';
 import { useTranslation } from 'react-i18next';
+import { LawIcon } from '../laws/LawIcon.js';
 
 export function LawsPanel({ laws }: { readonly laws: NonNullable<MatchState['game']['laws']> }) {
   const { t } = useTranslation();
@@ -10,20 +11,26 @@ export function LawsPanel({ laws }: { readonly laws: NonNullable<MatchState['gam
       <ul>
         {laws.active.map((law) => (
           <li key={law.id}>
-            <strong>{t(`laws.${law.id}.name`)}</strong>{' '}
-            <span className="muted">{t('web.laws.remaining', { rounds: law.remaining })}</span>
-            <p>{t(`laws.${law.id}.description`)}</p>
+            <LawIcon id={law.id} />
+            <div>
+              <strong>{t(`laws.${law.id}.name`)}</strong>{' '}
+              <span className="muted">{t('web.laws.remaining', { rounds: law.remaining })}</span>
+              <p>{t(`laws.${law.id}.description`)}</p>
+            </div>
           </li>
         ))}
         {laws.pending && (
           <li className="pending">
-            <strong>{t(`laws.${laws.pending.id}.name`)}</strong>{' '}
-            <span className="muted">
-              {laws.pending.side === 'w'
-                ? t('web.laws.pendingWhite', { round: laws.pending.activatesAfterRound + 1 })
-                : t('web.laws.pending', { round: laws.pending.activatesAfterRound })}
-            </span>
-            <p>{t(`laws.${laws.pending.id}.description`)}</p>
+            <LawIcon id={laws.pending.id} />
+            <div>
+              <strong>{t(`laws.${laws.pending.id}.name`)}</strong>{' '}
+              <span className="muted">
+                {laws.pending.side === 'w'
+                  ? t('web.laws.pendingWhite', { round: laws.pending.activatesAfterRound + 1 })
+                  : t('web.laws.pending', { round: laws.pending.activatesAfterRound })}
+              </span>
+              <p>{t(`laws.${laws.pending.id}.description`)}</p>
+            </div>
           </li>
         )}
       </ul>

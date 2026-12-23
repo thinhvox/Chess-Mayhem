@@ -222,12 +222,12 @@ describe('analysis panel (F-11)', () => {
     const request = vi.spyOn(api, 'requestAnalysis').mockResolvedValue();
     const cancel = vi.spyOn(api, 'cancelAnalysis').mockResolvedValue();
     const onPly = vi.fn();
-    ui(<AnalysisPanel matchId="m1" me="alice" onPly={onPly} />);
-    expect(await screen.findByText('Blunder')).toBeTruthy();
+    ui(<AnalysisPanel matchId="m1" me="alice" onPly={onPly} white="alice" black="bob" />);
+    expect(await screen.findByText('Blunder', { selector: 'strong' })).toBeTruthy();
     expect(
       screen.getByText(/Leaves material to be taken \(about 8\.5 pawns\); Nc6 was better\./),
     ).toBeTruthy();
-    expect(screen.getByText('Accuracy — White: 90, Black: 40')).toBeTruthy();
+    expect(document.querySelector('tr.accuracy')!.textContent).toBe('90Accuracy40');
     expect(screen.getByText('(a special law was in force: less certain)')).toBeTruthy();
     fireEvent.click(button('Qg5'));
     expect(onPly).toHaveBeenCalledWith(4);

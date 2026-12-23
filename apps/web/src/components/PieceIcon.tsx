@@ -61,11 +61,11 @@ const SHAPES: Record<PieceType, Shape> = {
   },
 };
 
-/** One chess piece as an SVG. Decorative: the element around it carries the accessible name. */
-export function PieceIcon({ color, type }: { readonly color: Color; readonly type: PieceType }) {
+/** The outlines alone, on a 100 × 100 canvas: for use inside another drawing. */
+export function PieceShapes({ type }: { readonly type: PieceType }) {
   const shape = SHAPES[type];
   return (
-    <svg className={`piece ${color}`} viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+    <>
       {shape.balls?.map(([cx, cy, r]) => (
         <circle key={cx} cx={cx} cy={cy} r={r} />
       ))}
@@ -76,6 +76,20 @@ export function PieceIcon({ color, type }: { readonly color: Color; readonly typ
         <path key={d} d={d} className="detail" />
       ))}
       {shape.eye && <circle className="eye" cx={shape.eye[0]} cy={shape.eye[1]} r={shape.eye[2]} />}
+    </>
+  );
+}
+
+/** One chess piece as an SVG. Decorative: the element around it carries the accessible name. */
+export function PieceIcon({ color, type }: { readonly color: Color; readonly type: PieceType }) {
+  return (
+    <svg
+      className={`piece piece-art ${color}`}
+      viewBox="0 0 100 100"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <PieceShapes type={type} />
     </svg>
   );
 }

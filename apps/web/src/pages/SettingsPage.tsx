@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { Avatar } from '../components/Avatar.js';
+import { SoundSettingsCard } from '../components/SoundControls.js';
 import { RecoveryCodes } from '../components/RecoveryCodes.js';
 import { errorText } from '../errors.js';
 import { navigate } from '../router.js';
@@ -179,6 +180,7 @@ export function SettingsPage() {
         </section>
       )}
 
+      <SoundSettingsCard />
       <form className="card" aria-labelledby="password-title" onSubmit={changePassword}>
         <h2 id="password-title">{t('web.settings.passwordTitle')}</h2>
         <PasswordInput

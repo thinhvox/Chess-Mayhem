@@ -8,7 +8,9 @@ import { ReportButton } from '../components/ReportButton.js';
 import { ChatBox } from '../components/ChatBox.js';
 import { LawsPanel } from '../components/LawsPanel.js';
 import { MoveList } from '../components/MoveList.js';
+import { SoundToggle } from '../components/SoundControls.js';
 import { PlayerBar } from '../components/PlayerBar.js';
+import { ResultDialog, type Outcome } from '../components/ResultDialog.js';
 import { RecoveryDialog } from '../components/RecoveryDialog.js';
 import { Toasts } from '../components/Toasts.js';
 import { VotePanel } from '../components/VotePanel.js';
@@ -18,6 +20,9 @@ import { displayedClocks, seconds, timeUntil } from '../match/clock.js';
 import { mergeState, type LocalMatch } from '../match/merge.js';
 import { playerName } from '../match/names.js';
 import { noticeText } from '../match/notices.js';
+import { resolvePremove, type Premove } from '../match/premove.js';
+import { cuesFor } from '../match/sounds.js';
+import { play, playLaw } from '../sound.js';
 import { hrefOf } from '../router.js';
 import { getSocket, newActionId } from '../socket.js';
 
@@ -41,6 +46,11 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
   const [controlLost, setControlLost] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
+  const [premove, setPremove] = useState<Premove | null>(null);
+  const [drawMode, setDrawMode] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  const closeResult = useCallback(() => setShowResult(false), []);
+  const lowTimeWarned = useRef(false);
   const { toasts, push } = useToasts();
   const now = useNow(100);
 
@@ -63,6 +73,14 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
         return;
       }
       if (result.kind === 'ignore') return;
+      const { w, b } = result.match.state.players;
+      const me = w.id === user.id ? 'w' : b.id === user.id ? 'b' : null;
+      for (const [i, cue] of cuesFor(matchRef.current, result.match, me).entries()) {
+        if (cue.sound) play(cue.sound);
+        else if (cue.law) playLaw(cue.law, i > 0 ? 0.3 : 0);
+      }
+      // Only when it ends in front of us, not when an old match is opened.
+      if (matchRef.current?.state.status === 'active' && s.status !== 'active') setShowResult(true);
       matchRef.current = result.match;
       setMatch(result.match);
       for (const notice of s.notices) {
@@ -89,13 +107,56 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
       socket.off('disconnect', onDisconnect);
       socket.off('match:control-lost', onControlLost);
     };
-  }, [id, join, push]);
+  }, [id, join, push, user.id]);
 
   const answer = (ack: Ack) => {
     if (!ack.ok) push(errorText(tRef.current, ack.error), 'error');
   };
   const base = () => ({ matchId: id, clientActionId: newActionId() });
   const socket = getSocket();
+
+  // Premoves: entered during the opponent's turn, sent as an ordinary move once ours comes. The
+  // server checks it like any other move; one that is no longer legal is dropped here.
+  const live = match?.state;
+  const mySide: Color | null =
+    live?.players.w.id === user.id ? 'w' : live?.players.b.id === user.id ? 'b' : null;
+  const usable =
+    live !== undefined &&
+    live.status === 'active' &&
+    live.game.status === 'active' &&
+    live.recovery === null &&
+    !live.game.laws?.vote &&
+    mySide !== null &&
+    !controlLost;
+  const myTurn = usable && live.game.turn === mySide;
+  useEffect(() => {
+    if (!premove) return;
+    if (!usable) return setPremove(null);
+    if (!myTurn || !connected) return;
+    setPremove(null);
+    const uci = resolvePremove(premove, live.game.legalMoves);
+    if (!uci) return play('premoveCancelled');
+    getSocket().emit(
+      'match:move',
+      { matchId: id, clientActionId: newActionId(), expectedVersion: live.version, uci },
+      (ack) => {
+        if (!ack.ok) push(errorText(tRef.current, ack.error), 'error');
+      },
+    );
+  }, [premove, usable, myTurn, connected, live, id, push]);
+
+  // One warning when our own clock falls under ten seconds.
+  const myClock =
+    match && mySide
+      ? (displayedClocks(match.state, match.receivedAt, now)?.[mySide] ?? null)
+      : null;
+  const low = usable && myClock !== null && myClock < 10_000 && live.game.clock?.running === mySide;
+  useEffect(() => {
+    if (low && !lowTimeWarned.current) {
+      lowTimeWarned.current = true;
+      play('lowTime');
+    }
+  }, [low]);
 
   if (loadError) {
     return (
@@ -146,6 +207,17 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
       : t('web.match.toMove', { color: t(`color.${game.turn}`) });
   })();
 
+  const outcome: Outcome =
+    state.status === 'cancelled'
+      ? 'cancelled'
+      : game.result === '1/2-1/2'
+        ? 'draw'
+        : !myColor
+          ? 'neutral'
+          : game.result === (myColor === 'w' ? '1-0' : '0-1')
+            ? 'win'
+            : 'lose';
+
   const outage =
     state.lastOutage && state.serverNow - state.lastOutage.at < OUTAGE_BANNER_MS
       ? state.lastOutage
@@ -186,6 +258,13 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
             legalMoves={canMove ? game.legalMoves : []}
             lastMove={match.moves.at(-1)?.uci ?? null}
             checkedSquare={game.checkedSquare}
+            drawMode={drawMode}
+            premoveColor={usable && !myTurn ? mySide : null}
+            premove={premove}
+            onPremove={(p) => {
+              setPremove(p);
+              if (p) play('premove');
+            }}
             onMove={(uci) =>
               socket.emit('match:move', { ...base(), expectedVersion: state.version, uci }, answer)
             }
@@ -197,14 +276,29 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
             clockMs={clocks?.[bottom] ?? null}
             running={running === bottom}
           />
-          <p className={`status ${active ? '' : 'final'}`} role="status" data-testid="status">
+          {drawMode && <p className="muted draw-hint">{t('web.match.drawHint')}</p>}
+          <p
+            className={`status ${active ? '' : 'final'} ${active && game.checkedSquare ? 'in-check' : ''}`}
+            role="status"
+            data-testid="status"
+          >
             {statusLine}
             {active && game.checkedSquare && <strong> {t('web.match.check')}</strong>}
+            {premove && (
+              <span className="premove-note">
+                {' '}
+                {t('web.match.premove', { from: premove.from, to: premove.to })}
+              </span>
+            )}
           </p>
           <div className="row">
             <button type="button" onClick={() => setFlipped((f) => !f)}>
               {t('web.match.flip')}
             </button>
+            <button type="button" aria-pressed={drawMode} onClick={() => setDrawMode((d) => !d)}>
+              {t('web.match.draw')}
+            </button>
+            <SoundToggle />
             {myColor && playing && (
               <Controls
                 myColor={myColor}
@@ -218,8 +312,12 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
                 }
               />
             )}
-            {!active && <a href={hrefOf({ name: 'replay', id })}>{t('web.replay.openReplay')}</a>}
-            {!active && <a href={hrefOf({ name: 'lobby' })}>{t('web.match.backToLobby')}</a>}
+            {!active && !showResult && (
+              <a href={hrefOf({ name: 'replay', id })}>{t('web.replay.openReplay')}</a>
+            )}
+            {!active && !showResult && (
+              <a href={hrefOf({ name: 'lobby' })}>{t('web.match.backToLobby')}</a>
+            )}
           </div>
         </div>
         <aside className="side-column">
@@ -252,6 +350,9 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
             socket.emit('match:recovery-choice', { ...base(), continue: cont }, answer)
           }
         />
+      )}
+      {showResult && !active && (
+        <ResultDialog outcome={outcome} detail={statusLine} matchId={id} onClose={closeResult} />
       )}
       <Toasts toasts={toasts} />
     </div>

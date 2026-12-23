@@ -11,6 +11,7 @@ import { AdminPage } from './pages/AdminPage.js';
 import { AuthPage } from './pages/AuthPage.js';
 import { ChangelogPage } from './pages/ChangelogPage.js';
 import { HelpPage } from './pages/HelpPage.js';
+import { LawsPage } from './pages/LawsPage.js';
 import { RestrictedPage } from './pages/RestrictedPage.js';
 import { WatchListPage, WatchMatchPage } from './pages/WatchPage.js';
 import { ChatPage } from './pages/ChatPage.js';
@@ -34,6 +35,7 @@ const PUBLIC: ReadonlyArray<Route['name']> = [
   'notFound',
   'changelog',
   'help',
+  'laws',
 ];
 
 export function App() {
@@ -83,6 +85,8 @@ export function App() {
         return <ChangelogPage />;
       case 'help':
         return <HelpPage />;
+      case 'laws':
+        return <LawsPage />;
     }
     if (!user) return null;
     // PLAN-M7 F-04: a suspended or banned account only sees the notice and its appeals.
@@ -144,6 +148,7 @@ export function App() {
         {user && (
           <nav className="main-nav">
             {link({ name: 'lobby' }, 'play', 'web.nav.lobby')}
+            {link({ name: 'laws' }, 'laws', 'web.nav.laws')}
             {link({ name: 'watch' }, 'watch', 'web.nav.watch')}
             {link({ name: 'friends' }, 'friends', 'web.nav.friends')}
             {link({ name: 'profile', username: user.username }, 'profile', 'web.nav.profile')}

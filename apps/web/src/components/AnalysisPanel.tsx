@@ -1,7 +1,9 @@
-import type { AnalysisLevel, MoveAnalysis } from '@chess/engine';
+import type { AnalysisLevel, GameAnalysis, MoveAnalysis } from '@chess/engine';
 import type { AnalysisProgress, AnalysisView } from '@chess/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AnalysisSummary } from '../analysis/Summary.js';
+import { LabelBadge } from '../analysis/MoveVerdict.js';
 import { api } from '../api.js';
 import { errorText } from '../errors.js';
 import { getSocket } from '../socket.js';
@@ -11,11 +13,18 @@ export function AnalysisPanel({
   matchId,
   me,
   onPly,
+  white,
+  black,
+  onResult,
 }: {
   readonly matchId: string;
   readonly me: string;
   /** Jump the board to this move. */
   readonly onPly: (ply: number) => void;
+  readonly white: string;
+  readonly black: string;
+  /** The finished analysis on show (null while there is none), for the board beside it. */
+  readonly onResult?: (analysis: GameAnalysis | null) => void;
 }) {
   const { t } = useTranslation();
   const [list, setList] = useState<AnalysisView[]>([]);
@@ -63,6 +72,12 @@ export function AnalysisPanel({
 
   const byLevel = (l: AnalysisLevel) => list.find((a) => a.level === l);
   const current = byLevel(shown);
+  const result = current?.status === 'done' ? current.result : null;
+  // The list is fetched again every few seconds: tell the board only about a new analysis.
+  const version = result ? `${shown}/${current!.finishedAt}` : null;
+  useEffect(() => {
+    onResult?.(result);
+  }, [version, onResult]);
   return (
     <section className="analysis" aria-labelledby="analysis-title">
       <h2 id="analysis-title">{t('web.analysis.title')}</h2>
@@ -98,19 +113,18 @@ export function AnalysisPanel({
           shown === 'basic' ? null : () => void act(() => api.deleteAnalysis(matchId, shown))
         }
       />
-      {current?.status === 'done' && current.result && (
+      {result && (
         <>
-          <p>
-            {t('web.analysis.accuracy', {
-              white: current.result.accuracy.w ?? '—',
-              black: current.result.accuracy.b ?? '—',
-            })}
-          </p>
-          <ol className="analysis-moves">
-            {current.result.moves.map((m) => (
-              <MoveRow key={m.ply} m={m} onPly={onPly} />
-            ))}
-          </ol>
+          <AnalysisSummary analysis={result} white={white} black={black} />
+          {shown === 'basic' && <p className="muted">{t('web.analysis.basicHint')}</p>}
+          <details>
+            <summary>{t('web.analysis.allMoves')}</summary>
+            <ol className="analysis-moves">
+              {result.moves.map((m) => (
+                <MoveRow key={m.ply} m={m} onPly={onPly} />
+              ))}
+            </ol>
+          </details>
         </>
       )}
     </section>
@@ -177,8 +191,8 @@ function MoveRow({ m, onPly }: { readonly m: MoveAnalysis; readonly onPly: (p: n
       <button type="button" className="as-link" onClick={() => onPly(m.ply)}>
         {m.san}
       </button>{' '}
-      <strong>{t(`web.analysis.label.${m.label}`)}</strong> ({m.score}){' '}
-      {t(`web.analysis.explain.${m.explanation}`, { best: m.bestSan, pawns })}
+      <LabelBadge label={m.label} /> <strong>{t(`web.analysis.label.${m.label}`)}</strong> (
+      {m.score}) {t(`web.analysis.explain.${m.explanation}`, { best: m.bestSan, pawns })}
       {m.lowConfidence && <span className="muted"> {t('web.analysis.lowConfidence')}</span>}
     </li>
   );

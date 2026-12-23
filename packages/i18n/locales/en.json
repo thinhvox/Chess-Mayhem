@@ -372,7 +372,8 @@
       "watch": "Watch",
       "admin": "Admin",
       "help": "Help",
-      "changelog": "What's new"
+      "changelog": "What's new",
+      "laws": "Laws"
     },
     "auth": {
       "loginTitle": "Log in",
@@ -452,11 +453,24 @@
       "backToLobby": "Back to the lobby",
       "outage": "Recovered after a server fault ({{seconds}} s down). The downtime was not taken from anyone's clock.",
       "flip": "Flip board",
-      "voting": "Special-law vote in progress"
+      "voting": "Special-law vote in progress",
+      "premove": "Premove: {{from}} → {{to}} (click the board to cancel)",
+      "draw": "Draw",
+      "drawHint": "Drag from square to square to draw an arrow, tap a square to circle it. Turn Draw off to move pieces. With a mouse you can drag with the right button instead."
     },
     "result": {
       "finished": "{{result}} — {{reason}}",
-      "cancelled": "Match cancelled: {{reason}}"
+      "cancelled": "Match cancelled: {{reason}}",
+      "headline": {
+        "win": "You won!",
+        "lose": "You lost",
+        "draw": "Draw",
+        "cancelled": "Match cancelled",
+        "neutral": "Game over"
+      },
+      "playAgain": "Play a new game",
+      "review": "Analyse this game",
+      "close": "Close"
     },
     "cancel": {
       "aborted": "a player did not make their first move in time",
@@ -679,7 +693,9 @@
       "requestSent": "Friend request sent to {{username}}.",
       "nowFriends": "You and {{username}} are now friends.",
       "pending": "Friend request sent",
-      "isFriend": "Friends"
+      "isFriend": "Friends",
+      "challenge": "Challenge",
+      "challengeTo": "Challenge {{username}}"
     },
     "chat": {
       "title": "Chat",
@@ -726,7 +742,8 @@
         "ban": "Your account has been banned."
       },
       "analysisDone": "The {{level}} analysis of your match is ready.",
-      "openAnalysis": "Open"
+      "openAnalysis": "Open",
+      "dismissInvite": "Not now"
     },
     "analysis": {
       "title": "Analysis",
@@ -743,7 +760,6 @@
       "again": "Analyse again",
       "cancel": "Cancel",
       "delete": "Delete",
-      "accuracy": "Accuracy — White: {{white}}, Black: {{black}}",
       "label": {
         "brilliant": "Brilliant",
         "best": "Best",
@@ -768,7 +784,15 @@
         "basic": "Basic",
         "advanced": "Advanced",
         "deep": "Deep"
-      }
+      },
+      "accuracyTitle": "Accuracy",
+      "evaluation": "Evaluation: {{score}} (positive means White is better)",
+      "graph": "Evaluation of the whole game; the light part is White’s",
+      "pickMove": "Pick a move to see the verdict. The green arrow is the better move.",
+      "previousError": "◀ Previous error",
+      "nextError": "Next error ▶",
+      "allMoves": "Every move",
+      "basicHint": "This is the quick analysis. For more precision choose Advanced or Deep."
     },
     "report": {
       "open": "Report",
@@ -948,6 +972,20 @@
       "system": "system",
       "prev": "Previous",
       "next": "Next"
+    },
+    "sound": {
+      "title": "Sound",
+      "on": "Sound: on",
+      "off": "Sound: off",
+      "enable": "Play sounds during a match",
+      "volume": "Volume: {{volume}}%",
+      "hint": "Saved in this browser."
+    },
+    "lawsPage": {
+      "title": "{{count}} special laws",
+      "legend": "Blue: extra moves. Red: captures. Dashed with an X: forbidden. Shield: cannot be captured. Star: wins at once. In the pictures White moves up.",
+      "listen": "Listen",
+      "listenTo": "Listen to the sound of {{law}}"
     }
   }
 }

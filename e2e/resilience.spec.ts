@@ -295,7 +295,7 @@ test('admin, watching, report, suspension and appeal, analysis, maintenance, cha
   await expect(ep.locator('.watch')).toContainText('Match over', { timeout: 15_000 });
 
   // The basic analysis ran by itself; Carol sees it on the replay.
-  await carol.page.getByRole('link', { name: 'Watch the replay' }).click();
+  await carol.page.getByRole('link', { name: 'Analyse this game' }).click();
   const analysis = carol.page.locator('.analysis');
   await expect(analysis.getByRole('status')).toHaveText('Done', { timeout: 30_000 });
   await expect(analysis.locator('.analysis-moves li')).toHaveCount(2);

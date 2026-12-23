@@ -1,4 +1,5 @@
 import {
+  TIME_PRESETS,
   USER_SEARCH_MIN,
   type BlockView,
   type FriendsView,
@@ -10,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
 import { Avatar } from '../components/Avatar.js';
 import { errorText } from '../errors.js';
-import { hrefOf } from '../router.js';
+import { hrefOf, navigate } from '../router.js';
 import { getSocket } from '../socket.js';
 
 /** Friends, requests, search and blocked players (PLAN-M6 E-04, E-05). */
@@ -47,6 +48,23 @@ export function FriendsPage() {
       socket.off('chat:message', refresh);
     };
   }, [reload]);
+
+  /** Opens a private room with the usual settings and invites the friend into it. */
+  const challenge = async (username: string) => {
+    setError(null);
+    try {
+      const room = await api.createRoom({
+        timeControl: TIME_PRESETS[2]!,
+        colorPref: 'random',
+        laws: true,
+        privacy: 'friends',
+      });
+      await api.inviteToRoom(username, room.code);
+      navigate({ name: 'room', code: room.code });
+    } catch (err) {
+      setError(errorText(t, err));
+    }
+  };
 
   /** Runs an action, then shows `done` (or the error) and reloads the lists. */
   const act = async (action: () => Promise<unknown>, done: string) => {
@@ -171,6 +189,16 @@ export function FriendsPage() {
               />
               <Avatar id={f.avatar} size="sm" />
               <a href={hrefOf({ name: 'profile', username: f.username })}>{f.username}</a>
+              {f.online && (
+                <button
+                  type="button"
+                  className="primary"
+                  aria-label={t('web.friends.challengeTo', { username: f.username })}
+                  onClick={() => void challenge(f.username)}
+                >
+                  {t('web.friends.challenge')}
+                </button>
+              )}
               <a href={hrefOf({ name: 'chat', username: f.username })}>
                 {t('web.friends.chat')}
                 {unreadOf(f.username) > 0 && (
