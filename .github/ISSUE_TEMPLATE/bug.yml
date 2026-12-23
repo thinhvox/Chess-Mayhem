@@ -1,0 +1,30 @@
+name: Báo lỗi
+description: Có gì đó chạy sai
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Chuyện gì đã xảy ra?
+      description: Bạn thấy gì, và bạn nghĩ đúng ra phải thế nào?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước để gặp lại lỗi
+      placeholder: |
+        1. Vào phòng
+        2. Đi nước ...
+        3. Thấy ...
+    validations:
+      required: true
+  - type: input
+    id: law
+    attributes:
+      label: Luật đặc biệt đang có hiệu lực (nếu có)
+  - type: input
+    id: device
+    attributes:
+      label: Thiết bị và trình duyệt
+      placeholder: Windows 11, Chrome

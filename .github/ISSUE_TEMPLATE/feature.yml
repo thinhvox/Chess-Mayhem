@@ -1,0 +1,14 @@
+name: Đề xuất
+description: Ý tưởng tính năng hoặc luật mới
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Bạn muốn thêm gì?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Nó giúp gì cho người chơi?
