@@ -8,8 +8,10 @@ import {
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from '../api.js';
+import { appearance, type Appearance } from '../appearance.js';
 import { Avatar } from '../components/Avatar.js';
-import { SoundSettingsCard } from '../components/SoundControls.js';
+import { AppearanceCard } from '../components/AppearanceCard.js';
+import { MusicSettingsCard, SoundSettingsCard } from '../components/SoundControls.js';
 import { RecoveryCodes } from '../components/RecoveryCodes.js';
 import { errorText } from '../errors.js';
 import { navigate } from '../router.js';
@@ -86,6 +88,21 @@ export function SettingsPage() {
       setSettings(await api.updateSettings(patch));
       done('web.settings.saved');
     });
+
+  // Shown at once; put back if the server could not save it.
+  const changeLook = (patch: Partial<Appearance>) => {
+    const before = appearance.get();
+    appearance.set(patch);
+    run(async () => {
+      try {
+        setSettings(await api.updateSettings(patch));
+        done('web.settings.saved');
+      } catch (err) {
+        appearance.set(before);
+        throw err;
+      }
+    });
+  };
 
   const changePassword = (e: FormEvent) => {
     e.preventDefault();
@@ -180,7 +197,9 @@ export function SettingsPage() {
         </section>
       )}
 
+      <AppearanceCard onChange={changeLook} />
       <SoundSettingsCard />
+      <MusicSettingsCard />
       <form className="card" aria-labelledby="password-title" onSubmit={changePassword}>
         <h2 id="password-title">{t('web.settings.passwordTitle')}</h2>
         <PasswordInput

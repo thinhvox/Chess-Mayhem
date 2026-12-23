@@ -53,11 +53,27 @@ export const roomInviteBodySchema = z.strictObject({ code: z.string().min(1).max
 /** Result of sending a request: sent, or accepted at once because they had asked me (E-04). */
 export type FriendRequestResult = { readonly status: 'sent' | 'accepted' };
 
+/** An unanswered request for a rematch is forgotten after this long. */
+export const REMATCH_TTL_MS = 5 * 60_000;
+/** `POST /matches/:id/rematch`: ask for (or agree to) another match, or refuse one. */
+export const rematchBodySchema = z.strictObject({ accept: z.boolean() });
+export type RematchResult =
+  | { readonly status: 'offered' | 'declined' }
+  | { readonly status: 'started'; readonly matchId: string };
+
 /** Realtime notifications, only while online (E-07). */
 export type Notification =
   | { readonly type: 'friend_request'; readonly from: SocialUser }
   | { readonly type: 'friend_accepted'; readonly by: SocialUser }
   | { readonly type: 'room_invite'; readonly from: SocialUser; readonly code: string }
+  /** The opponent of a finished match asks for another one / refuses / both agreed. */
+  | { readonly type: 'rematch_offer'; readonly from: SocialUser; readonly matchId: string }
+  | { readonly type: 'rematch_declined'; readonly matchId: string }
+  | {
+      readonly type: 'rematch_started';
+      readonly matchId: string;
+      readonly previousId: string;
+    }
   /** PLAN-M7 F-03: a player reached the report threshold (staff only). */
   | { readonly type: 'staff_alert'; readonly username: string; readonly openReports: number }
   /** PLAN-M7 F-04: a warning or restriction was given to me. */

@@ -30,6 +30,7 @@ import {
   type UnreadCount,
   type MatchHistoryPage,
   type ProfileView,
+  type RematchResult,
   type ReplayView,
   type SessionView,
   type SettingsPatch,
@@ -128,6 +129,12 @@ export const api = {
   },
   async createAiMatch(body: CreateAiMatchBody): Promise<string> {
     return ((await send('POST', '/ai-matches', body)) as { matchId: string }).matchId;
+  },
+  /** Asks the opponent of a finished match for another one, agrees to one, or refuses it. */
+  async rematch(matchId: string, accept: boolean): Promise<RematchResult> {
+    return (await send('POST', `/matches/${encodeURIComponent(matchId)}/rematch`, {
+      accept,
+    })) as RematchResult;
   },
   async room(code: string): Promise<RoomView> {
     return ((await send('GET', `/rooms/${encodeURIComponent(code)}`)) as { room: RoomView }).room;

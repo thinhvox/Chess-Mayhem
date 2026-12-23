@@ -13,7 +13,6 @@ import { BOT_IDS } from '../match/bots.js';
 export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
   const db = ctx.database.db;
   const limit = { config: { rateLimit: ctx.limits.rooms } };
-  const botIds = Object.values(BOT_IDS);
 
   app.post('/ai-matches', limit, async (req, reply) => {
     const user = await ctx.requireUser(req);
@@ -21,22 +20,7 @@ export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
     const body = createAiMatchBodySchema.parse(req.body);
     const now = ctx.now();
     const botId = BOT_IDS[body.level];
-    const [active] = await db
-      .select({ n: count() })
-      .from(matches)
-      .where(
-        and(
-          eq(matches.status, 'active'),
-          eq(matches.mode, 'ai'),
-          or(
-            and(eq(matches.whiteId, user.id), inArray(matches.blackId, botIds)),
-            and(eq(matches.blackId, user.id), inArray(matches.whiteId, botIds)),
-          ),
-        ),
-      );
-    if (active!.n >= MAX_ACTIVE_AI_MATCHES) {
-      throw new HttpError(409, 'TOO_MANY_MATCHES', { max: MAX_ACTIVE_AI_MATCHES });
-    }
+    await checkAiMatchLimit(ctx, user.id);
     const userWhite =
       body.colorPref === 'white' ? true : body.colorPref === 'black' ? false : randomInt(2) === 0;
     const [match] = await db
@@ -57,4 +41,25 @@ export function registerAiRoutes(app: FastifyInstance, ctx: AppContext): void {
     await ctx.matches.get(match!.id);
     return reply.status(201).send({ matchId: match!.id });
   });
+}
+
+/** 409 TOO_MANY_MATCHES when the player already has the most unfinished matches allowed. */
+export async function checkAiMatchLimit(ctx: AppContext, userId: string): Promise<void> {
+  const botIds = Object.values(BOT_IDS);
+  const [active] = await ctx.database.db
+    .select({ n: count() })
+    .from(matches)
+    .where(
+      and(
+        eq(matches.status, 'active'),
+        eq(matches.mode, 'ai'),
+        or(
+          and(eq(matches.whiteId, userId), inArray(matches.blackId, botIds)),
+          and(eq(matches.blackId, userId), inArray(matches.whiteId, botIds)),
+        ),
+      ),
+    );
+  if (active!.n >= MAX_ACTIVE_AI_MATCHES) {
+    throw new HttpError(409, 'TOO_MANY_MATCHES', { max: MAX_ACTIVE_AI_MATCHES });
+  }
 }

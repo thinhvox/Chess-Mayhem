@@ -41,6 +41,7 @@ import {
   type IoServer,
 } from './realtime/gateway.js';
 import { registerProfileRoutes } from './profile/routes.js';
+import { registerRematchRoutes } from './rematch/routes.js';
 import { registerRoomRoutes } from './rooms/routes.js';
 import { registerSocialRoutes } from './social/routes.js';
 import { registerSpectateRoutes } from './spectate/routes.js';
@@ -232,6 +233,7 @@ export async function buildApp(deps: AppDeps): Promise<BuiltApp> {
       registerAuthRoutes(api, ctx);
       registerRoomRoutes(api, ctx);
       registerAiRoutes(api, ctx);
+      registerRematchRoutes(api, ctx);
       registerAccountRoutes(api, ctx);
       registerProfileRoutes(api, ctx);
       registerSocialRoutes(api, ctx);

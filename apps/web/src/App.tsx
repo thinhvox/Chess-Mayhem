@@ -1,9 +1,11 @@
 import { LOCALES, isLocale } from '@chess/i18n';
 import type { UserView } from '@chess/shared';
-import { useEffect, useState } from 'react';
+import { Suspense, lazy, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api } from './api.js';
+import { appearance } from './appearance.js';
 import { setLocale } from './i18n.js';
+import { music } from './music.js';
 import { Notifications } from './components/Notifications.js';
 import { NavIcon, type NavIconName } from './components/NavIcon.js';
 import { MaintenanceBanner } from './components/MaintenanceBanner.js';
@@ -28,6 +30,12 @@ import { hrefOf, navigate, useRoute, type Route } from './router.js';
 import { SessionContext, rememberTarget } from './session.js';
 import { closeSocket } from './socket.js';
 
+// Loaded when opened: it brings the rules engine with it.
+const TutorialPage = lazy(() => import('./pages/TutorialPage.js'));
+
+/** Pages with background music (SPEC §67). */
+const WITH_MUSIC: ReadonlyArray<Route['name']> = ['lobby', 'login', 'register', 'room'];
+
 const PUBLIC: ReadonlyArray<Route['name']> = [
   'login',
   'register',
@@ -36,6 +44,7 @@ const PUBLIC: ReadonlyArray<Route['name']> = [
   'changelog',
   'help',
   'laws',
+  'tutorial',
 ];
 
 export function App() {
@@ -55,6 +64,15 @@ export function App() {
       .catch(() => setUser(null))
       .finally(() => setChecked(true));
   }, []);
+
+  // The board looks the way this account chose, on every device.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    api.settings().then(appearance.set, () => undefined);
+  }, [userId]);
+
+  useEffect(() => music.want(WITH_MUSIC.includes(route.name)), [route.name]);
 
   // Pages that need an account send the visitor to log in first, then back (invitation links).
   useEffect(() => {
@@ -87,6 +105,12 @@ export function App() {
         return <HelpPage />;
       case 'laws':
         return <LawsPage />;
+      case 'tutorial':
+        return (
+          <Suspense fallback={<p>{t('web.loading')}</p>}>
+            <TutorialPage />
+          </Suspense>
+        );
     }
     if (!user) return null;
     // PLAN-M7 F-04: a suspended or banned account only sees the notice and its appeals.
@@ -149,6 +173,7 @@ export function App() {
           <nav className="main-nav">
             {link({ name: 'lobby' }, 'play', 'web.nav.lobby')}
             {link({ name: 'laws' }, 'laws', 'web.nav.laws')}
+            {link({ name: 'tutorial' }, 'learn', 'web.nav.tutorial')}
             {link({ name: 'watch' }, 'watch', 'web.nav.watch')}
             {link({ name: 'friends' }, 'friends', 'web.nav.friends')}
             {link({ name: 'profile', username: user.username }, 'profile', 'web.nav.profile')}
@@ -172,6 +197,7 @@ export function App() {
         <MaintenanceBanner />
         <main>{page}</main>
         <footer className="app-footer">
+          <a href={hrefOf({ name: 'tutorial' })}>{t('web.nav.tutorial')}</a>{' '}
           <a href={hrefOf({ name: 'help' })}>{t('web.nav.help')}</a>{' '}
           <a href={hrefOf({ name: 'changelog' })}>{t('web.nav.changelog')}</a>
         </footer>

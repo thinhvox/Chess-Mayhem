@@ -1,4 +1,7 @@
 import type { Color } from '@chess/engine';
+import type { PieceStyle } from '@chess/shared';
+import { useSyncExternalStore } from 'react';
+import { appearance } from '../appearance.js';
 import type { PieceType } from '../board/fen.js';
 
 interface Shape {
@@ -61,9 +64,22 @@ const SHAPES: Record<PieceType, Shape> = {
   },
 };
 
+/** The "modern" style: plain geometric shapes. */
+const MODERN: Record<PieceType, Shape> = {
+  p: { body: ['M50 46l19 40h-38z'], balls: [[50, 34, 15]] },
+  r: { body: ['M27 16h46v22h-9v48h-28v-48h-9z'], lines: ['M42 16v11', 'M58 16v11'] },
+  n: { body: ['M36 86v-26l-14-8 24-36 28 16v54z'], eye: [48, 36, 3.5] },
+  b: { body: ['M50 12l21 38-10 36h-22l-10-36z'], lines: ['M50 32v18', 'M41 41h18'] },
+  q: { body: ['M16 28l18 20 16-32 16 32 18-20-12 58h-44z'], lines: ['M31 72h38'] },
+  k: {
+    body: ['M44 8h12v9h9v11h-9v12h-12v-12h-9v-11h9z', 'M24 40h52l-9 46h-34z'],
+    lines: ['M31 72h38'],
+  },
+};
+
 /** The outlines alone, on a 100 × 100 canvas: for use inside another drawing. */
-export function PieceShapes({ type }: { readonly type: PieceType }) {
-  const shape = SHAPES[type];
+export function PieceShapes(props: { readonly type: PieceType; readonly look?: PieceStyle }) {
+  const shape = (props.look === 'modern' ? MODERN : SHAPES)[props.type];
   return (
     <>
       {shape.balls?.map(([cx, cy, r]) => (
@@ -81,15 +97,26 @@ export function PieceShapes({ type }: { readonly type: PieceType }) {
 }
 
 /** One chess piece as an SVG. Decorative: the element around it carries the accessible name. */
-export function PieceIcon({ color, type }: { readonly color: Color; readonly type: PieceType }) {
+export function PieceIcon({
+  color,
+  type,
+  look,
+}: {
+  readonly color: Color;
+  readonly type: PieceType;
+  /** A style other than the user's own, for previews. */
+  readonly look?: PieceStyle;
+}) {
+  const own = useSyncExternalStore(appearance.subscribe, appearance.get).pieceStyle;
+  const style = look ?? own;
   return (
     <svg
-      className={`piece piece-art ${color}`}
+      className={`piece piece-art ${color} look-${style}`}
       viewBox="0 0 100 100"
       aria-hidden="true"
       focusable="false"
     >
-      <PieceShapes type={type} />
+      <PieceShapes type={type} look={style} />
     </svg>
   );
 }

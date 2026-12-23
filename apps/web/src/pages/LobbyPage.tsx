@@ -12,7 +12,8 @@ import { AiMatchForm } from '../components/AiMatchForm.js';
 import { QueuePanel } from '../components/QueuePanel.js';
 import { errorText } from '../errors.js';
 import { TimePicker } from '../components/TimePicker.js';
-import { navigate } from '../router.js';
+import { MusicToggle } from '../components/SoundControls.js';
+import { hrefOf, navigate } from '../router.js';
 
 const COLOR_KEYS: Record<ColorPref, string> = {
   white: 'web.lobby.colorWhite',
@@ -56,6 +57,12 @@ export function LobbyPage() {
 
   return (
     <div className="lobby">
+      <div className="lobby-top">
+        <a className="button" href={hrefOf({ name: 'tutorial' })}>
+          {t('web.tutorial.invite')}
+        </a>
+        <MusicToggle />
+      </div>
       <QueuePanel />
       <form className="card create-form" onSubmit={(e) => void create(e)}>
         <h1>{t('web.lobby.createTitle')}</h1>

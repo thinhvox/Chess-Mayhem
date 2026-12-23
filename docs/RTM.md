@@ -216,10 +216,10 @@ Chưa làm / UI xong / Frontend logic / Backend / DB tích hợp / Realtime / Te
 | FR-711 | `shared` (message codes), `web` | — | — | M3 | T:e 2 client khác ngôn ngữ cùng trận | Chưa làm |
 | FR-712 | `i18n/scripts/check` | — | — | M1 | packages/i18n/test/i18n.test.ts + `npm run i18n:check` | Test tự động pass |
 | FR-713 | `srv/admin/translations` | REST `/admin/translations` | `translations` | M7 | T:i | Chưa làm |
-| FR-720 | `web/fx` | — | — | M5 | T:e reduced-motion tắt animation | Chưa làm |
+| FR-720 | `web/fx` | — | — | M5 | T:e reduced-motion tắt animation | Một phần (xem STATUS, 2026-12-23) |
 | FR-721 | `web/audio`, asset | — | — | M5 | Review license asset | Chưa làm |
 | FR-722 | `web/settings/audio` | REST `PATCH /me/settings` | `user_settings` | M5 | T:i | Chưa làm |
-| FR-730 | `web/tutorial`, `eng/laws/catalog` | REST `/tutorials` | `tutorials` | M6 | T:e | Chưa làm |
+| FR-730 | `web/tutorial`, `eng/laws/catalog` | REST `/tutorials` | `tutorials` | M6 | T:e | Một phần (xem STATUS, 2026-12-23) |
 | FR-731 | `srv/admin/tutorials` | REST `/admin/tutorials` | `tutorials` | M7 | T:i sắp xếp | Chưa làm |
 | FR-740 | `web/*` | — | — | M3 nền, M5 kiểm định | axe-core trong Playwright | Chưa làm |
 | FR-741 | `web/board/a11y` | — | — | M3 | T:e chơi hết ván chỉ bằng bàn phím | Chưa làm |

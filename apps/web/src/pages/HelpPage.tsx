@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { hrefOf } from '../router.js';
 
 const SECTIONS = [
   'play',
@@ -17,6 +18,11 @@ export function HelpPage() {
   return (
     <section className="card help">
       <h1>{t('web.help.title')}</h1>
+      <p>
+        <a className="button primary" href={hrefOf({ name: 'tutorial' })}>
+          {t('web.tutorial.open')}
+        </a>
+      </p>
       {SECTIONS.map((s) => (
         <article key={s}>
           <h2>{t(`web.help.${s}.title`)}</h2>

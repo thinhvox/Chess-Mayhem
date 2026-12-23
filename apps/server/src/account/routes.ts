@@ -113,7 +113,12 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): vo
 
   const settingsOf = async (userId: string): Promise<AccountSettings> => {
     const [row] = await db
-      .select({ avatar: users.avatar, historyVisibility: users.historyVisibility })
+      .select({
+        avatar: users.avatar,
+        historyVisibility: users.historyVisibility,
+        boardTheme: users.boardTheme,
+        pieceStyle: users.pieceStyle,
+      })
       .from(users)
       .where(eq(users.id, userId));
     return row as AccountSettings;
@@ -132,6 +137,8 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): vo
       .set({
         ...(body.avatar && { avatar: body.avatar }),
         ...(body.historyVisibility && { historyVisibility: body.historyVisibility }),
+        ...(body.boardTheme && { boardTheme: body.boardTheme }),
+        ...(body.pieceStyle && { pieceStyle: body.pieceStyle }),
       })
       .where(eq(users.id, user.id));
     return { settings: await settingsOf(user.id) };
@@ -147,6 +154,8 @@ export function registerAccountRoutes(app: FastifyInstance, ctx: AppContext): vo
         createdAt: users.createdAt,
         avatar: users.avatar,
         historyVisibility: users.historyVisibility,
+        boardTheme: users.boardTheme,
+        pieceStyle: users.pieceStyle,
       })
       .from(users)
       .where(eq(users.id, user.id));

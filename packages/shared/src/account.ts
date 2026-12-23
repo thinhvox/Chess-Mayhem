@@ -14,6 +14,12 @@ export const DEFAULT_AVATAR: AvatarId = 'n-green';
 export const HISTORY_VISIBILITY = ['private', 'public'] as const;
 export type HistoryVisibility = (typeof HISTORY_VISIBILITY)[number];
 
+/** Board colours and piece styles (SPEC §64): cosmetic only, the first one is the default. */
+export const BOARD_THEMES = ['blue', 'wood', 'green', 'gray', 'purple'] as const;
+export type BoardTheme = (typeof BOARD_THEMES)[number];
+export const PIECE_STYLES = ['classic', 'modern', 'royal'] as const;
+export type PieceStyle = (typeof PIECE_STYLES)[number];
+
 /** Q-13: one-time recovery codes given at registration. */
 export const RECOVERY_CODE_COUNT = 10;
 /** "abcde-fghij", "ABCDE FGHIJ"… → "ABCDEFGHIJ". */
@@ -37,14 +43,18 @@ export const settingsPatchSchema = z
   .strictObject({
     avatar: z.enum(AVATAR_IDS).optional(),
     historyVisibility: z.enum(HISTORY_VISIBILITY).optional(),
+    boardTheme: z.enum(BOARD_THEMES).optional(),
+    pieceStyle: z.enum(PIECE_STYLES).optional(),
   })
-  .refine((v) => v.avatar !== undefined || v.historyVisibility !== undefined);
+  .refine((v) => Object.values(v).some((x) => x !== undefined));
 
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 
 export interface AccountSettings {
   readonly avatar: AvatarId;
   readonly historyVisibility: HistoryVisibility;
+  readonly boardTheme: BoardTheme;
+  readonly pieceStyle: PieceStyle;
 }
 
 export interface SessionView {

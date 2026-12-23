@@ -22,6 +22,26 @@
   color: var(--fg);
   background: var(--bg);
 }
+[data-board='wood'] {
+  --light: #efd9b4;
+  --dark: #b07d4f;
+}
+[data-board='green'] {
+  --light: #e3ecd9;
+  --dark: #5f9468;
+}
+[data-board='gray'] {
+  --light: #dcdee2;
+  --dark: #878e99;
+}
+[data-board='purple'] {
+  --light: #e6def2;
+  --dark: #8a72b5;
+}
+[data-board='blue'] {
+  --light: #dbe4f0;
+  --dark: #6484ad;
+}
 * {
   box-sizing: border-box;
 }
@@ -282,9 +302,9 @@ small,
   gap: 1rem;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-areas:
-    'queue ai create'
+    'top top top' 'queue ai create'
     'join ai create';
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto auto 1fr;
   align-items: start;
 }
 .lobby .card {
@@ -481,6 +501,69 @@ small,
   stroke-width: 0.09;
   opacity: 0.9;
 }
+.square .label-badge {
+  z-index: 2;
+}
+/* A moving piece slides in from its old square; a captured one bursts as it arrives. */
+.slide,
+.gone {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.slide {
+  position: relative;
+  z-index: 1;
+  animation: slide 0.22s ease-out;
+}
+@keyframes slide {
+  from {
+    transform: translate(var(--dx), var(--dy));
+  }
+}
+.gone {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: gone 0.5s ease-in;
+}
+.gone::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 0.3rem solid #ff8c1a;
+  opacity: 0;
+  z-index: 2;
+  animation: burst 0.5s ease-out;
+}
+@keyframes gone {
+  0%,
+  35% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35) rotate(14deg);
+  }
+}
+@keyframes burst {
+  0%,
+  35% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
 .check-flash {
   z-index: 2;
   display: grid;
@@ -580,6 +663,27 @@ button[aria-pressed='true']:not(.square) {
 }
 .piece-art.w .eye {
   fill: #1a1a1a;
+}
+/* Ivory and gold against midnight and silver. */
+.piece-art.look-royal {
+  fill: #1f2d57;
+  stroke: #0a1026;
+}
+.piece-art.look-royal .detail {
+  stroke: #b9c8ee;
+}
+.piece-art.look-royal .eye {
+  fill: #b9c8ee;
+}
+.piece-art.look-royal.w {
+  fill: #fff3d2;
+  stroke: #6b4708;
+}
+.piece-art.look-royal.w .detail {
+  stroke: #b5801e;
+}
+.piece-art.look-royal.w .eye {
+  fill: #6b4708;
 }
 .square .piece {
   width: 90%;
@@ -826,7 +930,10 @@ button[aria-pressed='true']:not(.square) {
     animation: none;
     box-shadow: inset 0 0 0 5px #fff;
   }
-  .spinner {
+  .spinner,
+  .slide,
+  .gone,
+  .gone::after {
     animation: none;
   }
 }
@@ -1273,7 +1380,7 @@ button.move[aria-current='step'] .nag {
   .lobby {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas:
-      'queue ai'
+      'top top' 'queue ai'
       'join ai'
       'create create';
     grid-template-rows: auto auto auto;
@@ -1337,7 +1444,7 @@ button.move[aria-current='step'] .nag {
   }
   .lobby {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'queue' 'ai' 'create' 'join';
+    grid-template-areas: 'top' 'queue' 'ai' 'create' 'join';
   }
   .match-main {
     flex-direction: column;
@@ -1585,4 +1692,132 @@ button.move[aria-current='step'] .nag {
 .people button.primary {
   padding: 0.5rem 0.9rem;
   font-size: 1rem;
+}
+
+/* Board look (settings) */
+.look-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.look-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem;
+}
+.look-grid button[aria-checked='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.mini-board {
+  display: grid;
+  grid-template-columns: 2.6rem 2.6rem;
+  grid-auto-rows: 2.6rem;
+}
+.mini-pieces {
+  display: flex;
+}
+.mini-pieces > span {
+  width: 2.6rem;
+  height: 2.6rem;
+}
+.mini-board > span,
+.mini-pieces > span {
+  display: grid;
+  place-items: center;
+}
+.mini-board .light,
+.mini-pieces .light {
+  background: var(--light);
+}
+.mini-board .dark,
+.mini-pieces .dark {
+  background: var(--dark);
+}
+.mini-board .piece,
+.mini-pieces .piece {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* Rematch */
+.rematch p {
+  margin: 0.3rem 0;
+}
+.result-dialog .rematch {
+  width: 100%;
+}
+.result-dialog .rematch button {
+  width: 100%;
+}
+.rematch-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+/* Tutorial */
+.lobby-top {
+  grid-area: top;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.tutorial {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+.tutorial header p {
+  margin: 0 0 0.3rem;
+}
+.tutorial progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.tutorial-body {
+  display: grid;
+  gap: 1.25rem;
+  margin-top: 1rem;
+  align-items: start;
+}
+.tutorial-body.with-board {
+  grid-template-columns: minmax(0, 30rem) minmax(18rem, 1fr);
+}
+.tutorial-text {
+  max-width: none;
+  margin: 0;
+}
+.tutorial-text h1 {
+  margin: 0;
+}
+.tutorial-task {
+  padding: 0.7rem 0.9rem;
+  border-left: 4px solid var(--accent);
+  background: var(--raised);
+  border-radius: 6px;
+  font-weight: 600;
+}
+.tutorial-law {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+.tutorial-law p {
+  margin: 0.2rem 0 0;
+}
+.tutorial-result p {
+  margin: 0;
+  font-weight: 700;
+}
+.tutorial-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+@media (max-width: 860px) {
+  .tutorial-body.with-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

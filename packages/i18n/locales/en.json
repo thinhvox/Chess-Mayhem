@@ -92,7 +92,8 @@
     "APPEAL_CLOSED": "This decision can no longer be appealed.",
     "REPORT_EXISTS": "You already have an open report about this player.",
     "SPECTATORS_FULL": "This match already has the maximum number of viewers.",
-    "ANALYSIS_BUSY": "This analysis is already running."
+    "ANALYSIS_BUSY": "This analysis is already running.",
+    "OPPONENT_OFFLINE": "Your opponent is no longer online."
   },
   "cli": {
     "welcome": "Chess — two players on one terminal.",
@@ -373,7 +374,8 @@
       "admin": "Admin",
       "help": "Help",
       "changelog": "What's new",
-      "laws": "Laws"
+      "laws": "Laws",
+      "tutorial": "Learn"
     },
     "auth": {
       "loginTitle": "Log in",
@@ -986,6 +988,137 @@
       "legend": "Blue: extra moves. Red: captures. Dashed with an X: forbidden. Shield: cannot be captured. Star: wins at once. In the pictures White moves up.",
       "listen": "Listen",
       "listenTo": "Listen to the sound of {{law}}"
+    },
+    "look": {
+      "title": "Board and pieces",
+      "board": "Board colours",
+      "pieces": "Piece style",
+      "boards": {
+        "blue": "Blue",
+        "wood": "Wood",
+        "green": "Green",
+        "gray": "Gray",
+        "purple": "Purple"
+      },
+      "styles": {
+        "classic": "Classic",
+        "modern": "Modern",
+        "royal": "Royal"
+      },
+      "hint": "Only changes what you see, not what your opponent sees. Saved to your account, so it is the same on every device."
+    },
+    "rematch": {
+      "ask": "Rematch",
+      "waiting": "Waiting for {{name}}…",
+      "offered": "{{name}} wants a rematch.",
+      "accept": "Accept",
+      "decline": "Decline",
+      "declined": "{{name}} declined the rematch.",
+      "declinedShort": "Your opponent declined the rematch.",
+      "started": "The rematch has started.",
+      "open": "Open"
+    },
+    "music": {
+      "title": "Music",
+      "on": "Music: on",
+      "off": "Music: off",
+      "enable": "Play music in the lobby",
+      "volume": "Music volume: {{volume}}%",
+      "hint": "Music plays only in the lobby, the waiting room and the login page, never during a match. Saved in this browser."
+    },
+    "tutorial": {
+      "invite": "New here? Learn step by step",
+      "open": "Open the step-by-step tutorial",
+      "step": "Step {{n}} of {{total}}",
+      "progress": "Tutorial progress",
+      "pages": "Tutorial steps",
+      "chapter": {
+        "chess": "Chess basics",
+        "laws": "Special laws",
+        "play": "Playing a match"
+      },
+      "solved": "That’s it!",
+      "wrong": "That move is legal, but it is not the one asked for. Try again.",
+      "voted": "You chose {{law}}.",
+      "retry": "Try again",
+      "hint": "Hint",
+      "back": "Back",
+      "next": "Continue",
+      "skip": "Skip",
+      "restart": "Start over",
+      "toLobby": "Go to the lobby",
+      "toLaws": "See all 50 laws",
+      "lessons": {
+        "goal": {
+          "title": "The goal of the game",
+          "body": "White and Black take turns, one move at a time. White starts.\nYou win by checkmate: the enemy king is attacked and has no way out.\nTo move, click a piece and then a square, or drag it. The dots show where it can go."
+        },
+        "pawn": {
+          "title": "The pawn",
+          "body": "A pawn moves straight ahead one square. On its first move it may go two.\nIt captures diagonally, one square forward. On the last rank it becomes another piece.",
+          "task": "Move the e2 pawn two squares."
+        },
+        "rook": {
+          "title": "The rook",
+          "body": "A rook moves any number of squares along a rank or a file, as long as nothing is in the way.\nMoving onto an enemy piece captures it.",
+          "task": "Capture the knight with the rook."
+        },
+        "bishop": {
+          "title": "The bishop",
+          "body": "A bishop moves diagonally, any number of squares. That is why it always stays on one colour.",
+          "task": "Capture the knight with the bishop."
+        },
+        "queen": {
+          "title": "The queen",
+          "body": "The queen is the strongest piece: she moves like a rook and like a bishop.",
+          "task": "Capture the rook with the queen."
+        },
+        "knight": {
+          "title": "The knight",
+          "body": "A knight moves in an L: two squares one way, then one to the side. It is the only piece that jumps over others.",
+          "task": "Jump with the knight from g1 to f3."
+        },
+        "check": {
+          "title": "Check",
+          "body": "When a king is attacked, that is check. The king’s square turns red and you must deal with it at once.\nThere are three ways: move the king, block the attack, or capture the attacker.",
+          "task": "The rook is giving check to your king. Get out of it."
+        },
+        "castle": {
+          "title": "Castling",
+          "body": "The king moves two squares towards a rook, and the rook jumps to the other side. It brings the king to safety.\nIt works only if neither of them has moved, the squares between them are empty, and the king is not in check and does not cross an attacked square.",
+          "task": "Move the king from e1 to g1 to castle."
+        },
+        "mate": {
+          "title": "Checkmate",
+          "body": "The king is in check and cannot move away, block or capture the attacker: the game is over.\nIf the king is not in check but there is no legal move at all, the game is a draw.",
+          "task": "Checkmate the black king in one move."
+        },
+        "vote": {
+          "title": "Voting for a new law",
+          "body": "This is what makes Chess Mayhem different. After every five moves by each side, both players choose one of four laws.\nYou have 15 seconds. If you both choose the same law, it wins. If not, one of the two is drawn at random. If you do not choose in time, the system chooses for you.\nTry it, choose one:"
+        },
+        "law": {
+          "title": "Playing with a law",
+          "body": "Laws in force are shown beside the board. They apply to both sides.\nThe dots on the board already include them, so just follow the dots.",
+          "task": "Use this law to move the king two squares."
+        },
+        "duration": {
+          "title": "How long laws last",
+          "body": "After the vote both sides still get a short time to prepare before the law comes into force.\nEvery law lasts a set number of rounds. The laws panel shows how many are left; after that, chess goes back to normal.\nSeveral laws can be in force together, four at most. Two laws that contradict each other are never in force together.\nSome laws add new ways to win, so read them before you choose."
+        },
+        "opponent": {
+          "title": "Finding an opponent",
+          "body": "The lobby offers three ways:\n• Find an opponent: you are paired with someone who is waiting.\n• Create a room: you get a code and a link to send to a friend.\n• Play the computer: Easy, Medium or Hard. Best for practice.\nFor ordinary chess, turn the special laws off."
+        },
+        "tools": {
+          "title": "During a match",
+          "body": "• Your clock only runs on your turn. If it runs out, you lose.\n• Premove: choose a move during your opponent’s turn and it is played as soon as yours begins.\n• Draw: drag with the right mouse button, or turn Draw on, to draw arrows. Only you see them.\n• If your connection drops, the page reconnects by itself and you keep the game."
+        },
+        "after": {
+          "title": "After the match",
+          "body": "Choose Rematch to play the same opponent again with the colours swapped, or Analyse to see which moves were good and which were not.\nIn Settings you can change the board, the pieces and the sound.\nYou are ready!"
+        }
+      }
     }
   }
 }

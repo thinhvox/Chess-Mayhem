@@ -37,6 +37,9 @@ export const users = pgTable(
     historyVisibility: text('history_visibility', { enum: ['private', 'public'] })
       .notNull()
       .default('private'),
+    /** SPEC §64: how the board looks to this user (BOARD_THEMES, PIECE_STYLES). */
+    boardTheme: text('board_theme').notNull().default('blue'),
+    pieceStyle: text('piece_style').notNull().default('classic'),
   },
   // Usernames are unique regardless of case.
   (t) => [uniqueIndex('users_username_lower_idx').on(sql`lower(${t.username})`)],

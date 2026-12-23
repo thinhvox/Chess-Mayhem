@@ -19,6 +19,7 @@ export type Route =
   | { readonly name: 'changelog' }
   | { readonly name: 'help' }
   | { readonly name: 'laws' }
+  | { readonly name: 'tutorial' }
   | { readonly name: 'notFound' };
 
 /**
@@ -38,6 +39,7 @@ export function parseRoute(hash: string): Route {
   if (head === 'changelog' && !arg) return { name: 'changelog' };
   if (head === 'help' && !arg) return { name: 'help' };
   if (head === 'laws' && !arg) return { name: 'laws' };
+  if (head === 'tutorial' && !arg) return { name: 'tutorial' };
   if (head === 'watch') return arg ? { name: 'watchMatch', id: arg } : { name: 'watch' };
   if (head === 'chat' && arg) return { name: 'chat', username: arg };
   if (head === 'profile' && arg) return { name: 'profile', username: arg };
@@ -63,6 +65,7 @@ export function hrefOf(route: Route): string {
     case 'changelog':
     case 'help':
     case 'laws':
+    case 'tutorial':
       return `#/${route.name}`;
     case 'watchMatch':
       return `#/watch/${encodeURIComponent(route.id)}`;

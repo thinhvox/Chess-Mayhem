@@ -220,6 +220,8 @@ describe('settings page', () => {
     vi.spyOn(api, 'settings').mockResolvedValue({
       avatar: 'n-green',
       historyVisibility: 'private',
+      boardTheme: 'blue',
+      pieceStyle: 'classic',
     });
     vi.spyOn(api, 'sessions').mockResolvedValue([
       { id: 'a', createdAt: 0, lastSeenAt: 0, userAgent: 'Edge', current: true },
@@ -233,6 +235,8 @@ describe('settings page', () => {
     const update = vi.spyOn(api, 'updateSettings').mockImplementation(async (patch) => ({
       avatar: patch.avatar ?? 'n-green',
       historyVisibility: patch.historyVisibility ?? 'private',
+      boardTheme: patch.boardTheme ?? 'blue',
+      pieceStyle: patch.pieceStyle ?? 'classic',
     }));
     const revoke = vi.spyOn(api, 'revokeSession').mockResolvedValue();
     const codes = vi.spyOn(api, 'newRecoveryCodes').mockResolvedValue(['ZZZZZ-YYYYY']);

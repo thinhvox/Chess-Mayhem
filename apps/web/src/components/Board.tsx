@@ -1,8 +1,16 @@
 import type { Color, MoveLabel } from '@chess/engine';
-import { useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react';
+import {
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type PointerEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { LabelBadge } from '../analysis/MoveVerdict.js';
 import { toggleDrawing, type Drawing } from '../board/annotations.js';
+import { motionBetween, type Motion } from '../board/motion.js';
 import { isLightSquare, piecesOf, squaresFor, type PieceType } from '../board/fen.js';
 import type { Premove } from '../match/premove.js';
 import { Drawings } from './Drawings.js';
@@ -27,6 +35,7 @@ export interface BoardProps {
   readonly mark?: { readonly square: string; readonly label: MoveLabel } | null;
 }
 
+const STILL: Motion = { slides: [], gone: [] };
 const PROMOTIONS: readonly PieceType[] = ['q', 'r', 'b', 'n'];
 
 /** Click a piece then a square, or drag it (FR: click or drag-and-drop). */
@@ -38,11 +47,33 @@ export function Board(props: BoardProps) {
   /** The arrow being dragged out. */
   const [sketch, setSketch] = useState<{ from: string; to: string } | null>(null);
   const sketching = useRef(false);
+  /** The move just made by dropping a piece: it is already there, so it must not slide again. */
+  const [dropped, setDropped] = useState<string | null>(null);
+  const [shown, setShown] = useState({ fen: props.fen, motion: STILL });
+  if (shown.fen !== props.fen) {
+    const motion = motionBetween(shown.fen, props.fen, props.lastMove);
+    setShown({
+      fen: props.fen,
+      motion: { ...motion, slides: motion.slides.filter((s) => s.from + s.to !== dropped) },
+    });
+    setDropped(null);
+  }
   const pieces = useMemo(() => piecesOf(props.fen), [props.fen]);
   const squares = useMemo(() => squaresFor(props.orientation), [props.orientation]);
   // Coordinates beside the board. Hidden from screen readers: every square is already labelled.
   const ranks = squares.filter((_, i) => i % 8 === 0).map((sq) => sq[1]!);
   const files = squares.slice(-8).map((sq) => sq[0]!);
+
+  /** Where a piece slides in from, in squares on the screen; the animation itself is in CSS. */
+  const slideOf = (sq: string): CSSProperties | undefined => {
+    const slide = shown.motion.slides.find((s) => s.to === sq);
+    if (!slide) return undefined;
+    const [a, b] = [squares.indexOf(slide.from), squares.indexOf(sq)];
+    return {
+      '--dx': `${((a % 8) - (b % 8)) * 100}%`,
+      '--dy': `${(Math.floor(a / 8) - Math.floor(b / 8)) * 100}%`,
+    } as CSSProperties;
+  };
 
   const movesFrom = (sq: string) => props.legalMoves.filter((m) => m.startsWith(sq));
   const targets = new Set(selected ? movesFrom(selected).map((m) => m.slice(2, 4)) : []);
@@ -92,7 +123,8 @@ export function Board(props: BoardProps) {
     e.preventDefault();
     const from = e.dataTransfer.getData('text/plain') || selected;
     setDrawings([]);
-    if (!from || from === sq || tryMove(from, sq)) return;
+    if (!from || from === sq) return;
+    if (tryMove(from, sq)) return setDropped(from + sq);
     // Dropping on an own piece is fine here: it premoves a recapture on that square.
     if (canPremove(from)) props.onPremove?.({ from, to: sq });
     setSelected(null);
@@ -149,6 +181,8 @@ export function Board(props: BoardProps) {
         >
           {squares.map((sq) => {
             const piece = pieces.get(sq);
+            const slide = slideOf(sq);
+            const gone = shown.motion.gone.find((g) => g.square === sq);
             const classes = [
               'square',
               isLightSquare(sq) ? 'light' : 'dark',
@@ -181,7 +215,18 @@ export function Board(props: BoardProps) {
                 }
                 onDrop={(e) => onDrop(e, sq)}
               >
-                {piece && <PieceIcon color={piece.color} type={piece.type} />}
+                {gone && (
+                  // The key restarts the animation when another piece falls on the same square.
+                  <span key={`gone ${props.fen}`} className="gone" aria-hidden="true">
+                    <PieceIcon color={gone.piece.color} type={gone.piece.type} />
+                  </span>
+                )}
+                {piece && slide && (
+                  <span key={`slide ${props.fen}`} className="slide" style={slide}>
+                    <PieceIcon color={piece.color} type={piece.type} />
+                  </span>
+                )}
+                {piece && !slide && <PieceIcon color={piece.color} type={piece.type} />}
                 {props.mark?.square === sq && <LabelBadge label={props.mark.label} />}
               </button>
             );

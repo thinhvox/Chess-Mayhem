@@ -159,7 +159,12 @@ describe('settings, export, deletion (FR-307, FR-311, FR-312)', () => {
   it('avatar from the library and history visibility, private by default', async () => {
     const { c } = await account();
     expect((await c.get('/account/settings')).body).toEqual({
-      settings: { avatar: 'n-green', historyVisibility: 'private' },
+      settings: {
+        avatar: 'n-green',
+        historyVisibility: 'private',
+        boardTheme: 'blue',
+        pieceStyle: 'classic',
+      },
     });
     expect((await c.patch('/account/settings', { avatar: 'http://evil/x.png' })).status).toBe(400);
     expect((await c.patch('/account/settings', {})).status).toBe(400);
@@ -167,7 +172,19 @@ describe('settings, export, deletion (FR-307, FR-311, FR-312)', () => {
       avatar: 'q-blue',
       historyVisibility: 'public',
     });
-    expect(res.body).toEqual({ settings: { avatar: 'q-blue', historyVisibility: 'public' } });
+    expect(res.body).toMatchObject({
+      settings: { avatar: 'q-blue', historyVisibility: 'public' },
+    });
+    expect((await c.patch('/account/settings', { boardTheme: 'neon' })).status).toBe(400);
+    const look = await c.patch('/account/settings', { boardTheme: 'wood', pieceStyle: 'modern' });
+    expect(look.body).toEqual({
+      settings: {
+        avatar: 'q-blue',
+        historyVisibility: 'public',
+        boardTheme: 'wood',
+        pieceStyle: 'modern',
+      },
+    });
     // CSRF applies to PATCH/DELETE too.
     c.cookies.delete('csrf');
     const noToken = await c.request(

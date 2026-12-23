@@ -69,16 +69,24 @@ export const soundSettings = {
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
 
-function output(): { ctx: AudioContext; out: GainNode } | null {
-  if (settings.muted || settings.volume === 0 || typeof AudioContext === 'undefined') return null;
-  if (!context || !master) {
-    context = new AudioContext();
-    master = context.createGain();
-    master.gain.value = settings.volume / 100;
-    master.connect(context.destination);
-  }
+/** The one audio context of the page; null where the browser has none. */
+export function audioContext(): AudioContext | null {
+  if (typeof AudioContext === 'undefined') return null;
+  context ??= new AudioContext();
   if (context.state === 'suspended') void context.resume();
-  return { ctx: context, out: master };
+  return context;
+}
+
+function output(): { ctx: AudioContext; out: GainNode } | null {
+  if (settings.muted || settings.volume === 0) return null;
+  const ctx = audioContext();
+  if (!ctx) return null;
+  if (!master) {
+    master = ctx.createGain();
+    master.gain.value = settings.volume / 100;
+    master.connect(ctx.destination);
+  }
+  return { ctx, out: master };
 }
 
 interface Note {

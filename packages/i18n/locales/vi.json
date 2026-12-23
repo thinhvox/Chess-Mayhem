@@ -92,7 +92,8 @@
     "APPEAL_CLOSED": "Quyết định này không còn kháng nghị được.",
     "REPORT_EXISTS": "Bạn đã có một báo cáo đang mở về người chơi này.",
     "SPECTATORS_FULL": "Trận này đã đủ số người xem tối đa.",
-    "ANALYSIS_BUSY": "Phân tích này đang chạy."
+    "ANALYSIS_BUSY": "Phân tích này đang chạy.",
+    "OPPONENT_OFFLINE": "Đối thủ không còn trực tuyến."
   },
   "cli": {
     "welcome": "Cờ vua — hai người chơi trên cùng một terminal.",
@@ -373,7 +374,8 @@
       "admin": "Quản trị",
       "help": "Trợ giúp",
       "changelog": "Có gì mới",
-      "laws": "Luật"
+      "laws": "Luật",
+      "tutorial": "Học chơi"
     },
     "auth": {
       "loginTitle": "Đăng nhập",
@@ -986,6 +988,137 @@
       "legend": "Xanh: nước đi thêm. Đỏ: ăn quân. Nét đứt có dấu X: bị cấm. Khiên: không thể bị ăn. Sao: thắng ngay. Trong hình, Trắng đi lên.",
       "listen": "Nghe thử",
       "listenTo": "Nghe âm thanh của luật {{law}}"
+    },
+    "look": {
+      "title": "Bàn cờ và quân cờ",
+      "board": "Màu bàn cờ",
+      "pieces": "Kiểu quân",
+      "boards": {
+        "blue": "Xanh dương",
+        "wood": "Gỗ",
+        "green": "Xanh lá",
+        "gray": "Xám",
+        "purple": "Tím"
+      },
+      "styles": {
+        "classic": "Cổ điển",
+        "modern": "Hiện đại",
+        "royal": "Hoàng gia"
+      },
+      "hint": "Chỉ đổi cách bạn nhìn thấy, đối thủ không bị ảnh hưởng. Lưu theo tài khoản nên máy nào cũng giống nhau."
+    },
+    "rematch": {
+      "ask": "Đấu lại",
+      "waiting": "Đang chờ {{name}} trả lời…",
+      "offered": "{{name}} muốn đấu lại.",
+      "accept": "Đồng ý",
+      "decline": "Từ chối",
+      "declined": "{{name}} không đấu lại.",
+      "declinedShort": "Đối thủ không đấu lại.",
+      "started": "Ván đấu lại đã bắt đầu.",
+      "open": "Vào ván"
+    },
+    "music": {
+      "title": "Nhạc nền",
+      "on": "Nhạc: bật",
+      "off": "Nhạc: tắt",
+      "enable": "Bật nhạc nền ở sảnh",
+      "volume": "Âm lượng nhạc: {{volume}}%",
+      "hint": "Nhạc chỉ phát ở sảnh, phòng chờ và trang đăng nhập, không phát trong trận. Lưu trên trình duyệt này."
+    },
+    "tutorial": {
+      "invite": "Mới chơi? Học từng bước",
+      "open": "Mở hướng dẫn từng bước",
+      "step": "Bước {{n}}/{{total}}",
+      "progress": "Tiến độ hướng dẫn",
+      "pages": "Chuyển bước",
+      "chapter": {
+        "chess": "Cờ vua cơ bản",
+        "laws": "Luật đặc biệt",
+        "play": "Vào trận"
+      },
+      "solved": "Đúng rồi!",
+      "wrong": "Nước này hợp lệ nhưng chưa đúng yêu cầu. Thử lại nhé.",
+      "voted": "Bạn đã chọn {{law}}.",
+      "retry": "Thử lại",
+      "hint": "Gợi ý",
+      "back": "Quay lại",
+      "next": "Tiếp tục",
+      "skip": "Bỏ qua",
+      "restart": "Học lại từ đầu",
+      "toLobby": "Vào sảnh chơi",
+      "toLaws": "Xem cả 50 luật",
+      "lessons": {
+        "goal": {
+          "title": "Mục tiêu của ván cờ",
+          "body": "Hai bên Trắng và Đen lần lượt đi, mỗi lượt một quân. Trắng đi trước.\nBạn thắng khi chiếu hết: vua đối phương bị tấn công và không còn cách nào thoát.\nĐể đi quân, bấm vào quân rồi bấm ô muốn tới, hoặc kéo thả. Các chấm trên bàn là ô đi được."
+        },
+        "pawn": {
+          "title": "Tốt",
+          "body": "Tốt đi thẳng lên 1 ô. Ở nước đầu tiên, nó được đi 2 ô.\nTốt ăn quân theo đường chéo, 1 ô về phía trước. Tới hàng cuối, tốt được phong thành quân khác.",
+          "task": "Đi tốt e2 lên 2 ô."
+        },
+        "rook": {
+          "title": "Xe",
+          "body": "Xe đi bao nhiêu ô cũng được theo hàng ngang hoặc hàng dọc, miễn là không bị chặn.\nĐi vào ô có quân đối phương là ăn quân đó.",
+          "task": "Dùng xe ăn quân mã."
+        },
+        "bishop": {
+          "title": "Tượng",
+          "body": "Tượng đi chéo, bao nhiêu ô cũng được. Vì vậy nó luôn ở trên một màu ô.",
+          "task": "Dùng tượng ăn quân mã."
+        },
+        "queen": {
+          "title": "Hậu",
+          "body": "Hậu là quân mạnh nhất: đi được cả như xe lẫn như tượng.",
+          "task": "Dùng hậu ăn quân xe."
+        },
+        "knight": {
+          "title": "Mã",
+          "body": "Mã đi hình chữ L: 2 ô theo một hướng rồi 1 ô sang bên. Nó là quân duy nhất nhảy qua được quân khác.",
+          "task": "Đưa mã từ g1 nhảy lên f3."
+        },
+        "check": {
+          "title": "Chiếu",
+          "body": "Khi vua bị tấn công, đó là chiếu. Ô vua sẽ đỏ lên và bạn bắt buộc phải thoát chiếu ngay.\nCó 3 cách: đi vua chỗ khác, che lại, hoặc ăn quân đang chiếu.",
+          "task": "Vua của bạn đang bị xe chiếu. Hãy thoát chiếu."
+        },
+        "castle": {
+          "title": "Nhập thành",
+          "body": "Vua đi 2 ô về phía xe, xe nhảy sang bên kia vua. Đây là cách đưa vua vào chỗ an toàn.\nChỉ làm được khi vua và xe đó chưa đi lần nào, giữa hai quân trống, vua không bị chiếu và không đi qua ô bị tấn công.",
+          "task": "Đi vua từ e1 sang g1 để nhập thành."
+        },
+        "mate": {
+          "title": "Chiếu hết",
+          "body": "Vua bị chiếu mà không đi được, không che được, cũng không ăn được quân chiếu: ván cờ kết thúc.\nNếu vua không bị chiếu nhưng không còn nước nào hợp lệ thì hòa.",
+          "task": "Chiếu hết vua đen trong 1 nước."
+        },
+        "vote": {
+          "title": "Vote luật mới",
+          "body": "Đây là điểm khác của Chess Mayhem. Sau mỗi 5 nước của mỗi bên, cả hai cùng chọn 1 trong 4 luật.\nBạn có 15 giây. Hai người chọn giống nhau thì luật đó thắng. Chọn khác nhau thì hệ thống bốc ngẫu nhiên 1 trong 2. Hết giờ mà chưa chọn thì hệ thống chọn giúp.\nHãy thử chọn một luật:"
+        },
+        "law": {
+          "title": "Chơi với luật đặc biệt",
+          "body": "Luật đang có hiệu lực hiện ở bên cạnh bàn cờ. Nó áp dụng cho cả hai bên.\nCác chấm trên bàn đã tính cả luật, nên bạn chỉ cần nhìn chấm để biết đi được đâu.",
+          "task": "Dùng luật này để đi vua 2 ô."
+        },
+        "duration": {
+          "title": "Luật kéo dài bao lâu",
+          "body": "Sau khi vote xong, hai bên còn được đi thêm một chút để chuẩn bị rồi luật mới có hiệu lực.\nMỗi luật có thời hạn riêng, tính bằng lượt. Bảng luật ghi còn mấy lượt; hết hạn thì cờ trở lại bình thường.\nNhiều luật có thể chạy cùng lúc, tối đa 4. Hai luật chống nhau thì không bao giờ chạy cùng lúc.\nMột số luật thêm cách thắng mới, nên hãy đọc kỹ trước khi chọn."
+        },
+        "opponent": {
+          "title": "Tìm người chơi",
+          "body": "Sảnh có 3 cách:\n• Tìm đối thủ: hệ thống ghép bạn với người đang chờ.\n• Tạo phòng: nhận mã phòng và link để gửi cho bạn bè.\n• Đấu với máy: 3 mức Dễ, Trung bình, Khó. Hợp nhất để tập.\nMuốn chơi cờ thường thì bỏ chọn luật đặc biệt."
+        },
+        "tools": {
+          "title": "Trong trận",
+          "body": "• Đồng hồ của bạn chỉ chạy khi tới lượt bạn. Hết giờ là thua.\n• Đi trước: chọn nước ngay trong lượt đối thủ, tới lượt bạn nó tự đi.\n• Vẽ: kéo chuột phải, hoặc bật nút Vẽ, để vẽ mũi tên. Chỉ bạn nhìn thấy.\n• Mất mạng thì trang tự kết nối lại, bạn không mất ván."
+        },
+        "after": {
+          "title": "Sau trận",
+          "body": "Bấm Đấu lại để chơi tiếp với cùng đối thủ, đổi màu quân. Hoặc bấm Phân tích để xem nước nào hay, nước nào sai.\nVào Cài đặt để đổi màu bàn cờ, kiểu quân và âm thanh.\nBạn đã sẵn sàng!"
+        }
+      }
     }
   }
 }

@@ -271,6 +271,13 @@ Node v24.22.1, npm 11.19.1, Docker 29.9.2, Git 2.56.
 - GitHub Actions `.github/workflows/ci.yml`: `npm ci` + `npm run check` + `npm run e2e` (Node 24, Ubuntu) cho mỗi push lên `main` và mỗi pull request.
 - Property test lớn (`npm run test:property`) chỉ chạy khi bấm tay: Actions → CI → Run workflow → tick "property". Lý do: tiết kiệm phút miễn phí (repo private trên gói Free có 2.000 phút/tháng).
 
+## Bổ sung giao diện (2026-12-23)
+- Quân cờ trượt khi đi, hiệu ứng khi ăn quân (`board/motion.ts` so sánh hai thế cờ nên đúng cả nhập thành, bắt tốt qua đường và quân bị luật xoá). Tắt khi máy bật "giảm chuyển động".
+- 5 màu bàn cờ, 3 kiểu quân, lưu theo tài khoản (migration `0010_appearance`).
+- Hướng dẫn 15 bước `#/tutorial`, dùng engine thật để kiểm nước đi. CHƯA có phần Admin sửa bài hướng dẫn (SPEC §68, FR-731).
+- Đấu lại `POST /matches/:id/rematch`: hai bên phải đồng ý, đổi màu quân, giữ thời gian/luật/quyền xem; lời mời nằm trong bộ nhớ server, hết hạn sau 5 phút. Với máy thì bắt đầu ngay.
+- Nhạc nền ở sảnh, phòng chờ, trang đăng nhập; tự tổng hợp bằng Web Audio. Cài đặt âm thanh và nhạc lưu trên trình duyệt, CHƯA lưu theo tài khoản (SPEC §67).
+
 ## Bug đã biết
 - Chưa có bug mở. Bug tìm thấy và đã sửa trong M2: sự kiện `law_expired` ghi `ply` lệch 1; CLI in trạng thái 2 lần khi luật hết hạn.
 

@@ -10,6 +10,7 @@ import { LawsPanel } from '../components/LawsPanel.js';
 import { MoveList } from '../components/MoveList.js';
 import { SoundToggle } from '../components/SoundControls.js';
 import { PlayerBar } from '../components/PlayerBar.js';
+import { RematchControl, useRematch } from '../components/RematchControl.js';
 import { ResultDialog, type Outcome } from '../components/ResultDialog.js';
 import { RecoveryDialog } from '../components/RecoveryDialog.js';
 import { Toasts } from '../components/Toasts.js';
@@ -51,6 +52,7 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
   const [showResult, setShowResult] = useState(false);
   const closeResult = useCallback(() => setShowResult(false), []);
   const lowTimeWarned = useRef(false);
+  const rematch = useRematch(id);
   const { toasts, push } = useToasts();
   const now = useNow(100);
 
@@ -312,6 +314,9 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
                 }
               />
             )}
+            {!active && !showResult && myColor && (
+              <RematchControl rematch={rematch} opponentName={opponentName} />
+            )}
             {!active && !showResult && (
               <a href={hrefOf({ name: 'replay', id })}>{t('web.replay.openReplay')}</a>
             )}
@@ -352,7 +357,15 @@ export function MatchPage({ id, user }: { readonly id: string; readonly user: Us
         />
       )}
       {showResult && !active && (
-        <ResultDialog outcome={outcome} detail={statusLine} matchId={id} onClose={closeResult} />
+        <ResultDialog
+          outcome={outcome}
+          detail={statusLine}
+          matchId={id}
+          rematch={
+            myColor && <RematchControl rematch={rematch} opponentName={opponentName} primary />
+          }
+          onClose={closeResult}
+        />
       )}
       <Toasts toasts={toasts} />
     </div>

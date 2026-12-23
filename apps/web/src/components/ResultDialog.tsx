@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { hrefOf } from '../router.js';
 
@@ -17,11 +17,13 @@ export interface ResultDialogProps {
   /** "White wins — checkmate". */
   readonly detail: string;
   readonly matchId: string;
+  /** The rematch button. */
+  readonly rematch?: ReactNode;
   onClose(): void;
 }
 
 /** The result, in the middle of the screen, once the game ends. */
-export function ResultDialog({ outcome, detail, matchId, onClose }: ResultDialogProps) {
+export function ResultDialog({ outcome, detail, matchId, rematch, onClose }: ResultDialogProps) {
   const { t } = useTranslation();
   const close = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -43,7 +45,8 @@ export function ResultDialog({ outcome, detail, matchId, onClose }: ResultDialog
         </svg>
         <h2 id="result-title">{t(`web.result.headline.${outcome}`)}</h2>
         <p>{detail}</p>
-        <a className="button primary" href={hrefOf({ name: 'lobby' })}>
+        {rematch}
+        <a className={`button ${rematch ? '' : 'primary'}`} href={hrefOf({ name: 'lobby' })}>
           {t('web.result.playAgain')}
         </a>
         <a className="button" href={hrefOf({ name: 'replay', id: matchId })}>

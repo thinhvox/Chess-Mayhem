@@ -4,7 +4,7 @@ import { promisify } from 'node:util';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { io } from 'socket.io-client';
 import { loadEnvFile } from '../apps/server/src/db/env.js';
-import { createRoom, play, startMatch, uniqueName, userContext } from './helpers.js';
+import { createRoom, play, square, startMatch, uniqueName, userContext } from './helpers.js';
 
 // Registrations are rate limited per IP (5 per 10 min): this file registers 3 accounts and the
 // game spec 2, all from the same machine. Accounts are shared by the tests below.
@@ -156,6 +156,43 @@ test('playing the computer from the lobby: it answers moves, its name is transla
   await page.getByRole('button', { name: 'Đồng ý', exact: true }).click();
   await expect(page.getByTestId('status')).toContainText('Đen thắng');
   await page.locator('.lang select').selectOption('en');
+  // A rematch with the computer starts at once, with the other colour: it plays first now.
+  const old = page.url();
+  await page.getByRole('dialog').getByRole('button', { name: 'Rematch' }).click();
+  await expect(page).not.toHaveURL(old);
+  await expect(page.getByTestId('status')).toContainText('Black must make a first move', {
+    timeout: 15_000,
+  });
+  await expect(page.locator('.square').first()).toHaveAttribute('data-square', 'h1');
+  await page.getByRole('button', { name: 'Resign' }).click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(page.getByTestId('status')).toContainText('White wins');
+});
+
+test('tutorial, and a board look that follows the account to another browser', async ({
+  browser,
+  baseURL,
+}) => {
+  const page = eve.page;
+  await page.goto('/#/tutorial');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await square(page, 'e2').click();
+  await square(page, 'e4').click();
+  await expect(page.locator('.tutorial-result')).toContainText('That’s it!');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'The rook' })).toBeVisible();
+
+  await page.goto('/#/settings');
+  await page.getByRole('radio', { name: 'Wood' }).click();
+  await page.getByRole('radio', { name: 'Modern' }).click();
+  await expect(page.getByRole('status')).toContainText('Saved');
+  const other = await browser.newContext({ baseURL: baseURL! });
+  await other.addCookies(await eve.context.cookies());
+  const fresh = await other.newPage();
+  await fresh.goto('/#/tutorial');
+  await expect(fresh.locator('html')).toHaveAttribute('data-board', 'wood');
+  await expect(square(fresh, 'e1').locator('svg')).toHaveClass(/look-modern/);
+  await other.close();
 });
 
 // PLAN-M6 M6.7: friends, notifications, direct chat, blocking and the random queue (accounts
@@ -165,6 +202,24 @@ test('friends, notifications, chat, random opponent and blocking', async () => {
   await carol.page.getByRole('button', { name: 'Resign' }).click();
   await carol.page.getByRole('button', { name: 'Yes', exact: true }).click();
   await expect(carol.page.getByTestId('status')).toContainText('Black wins');
+
+  // Rematch: Carol asks, Dave agrees, both land in a new match with the colours swapped.
+  const old = carol.page.url();
+  const dialog = (p: Page) => p.getByRole('dialog');
+  await dialog(carol.page).getByRole('button', { name: 'Rematch' }).click();
+  await expect(dialog(carol.page)).toContainText(`Waiting for ${dave.name}`);
+  await expect(dialog(dave.page)).toContainText(`${carol.name} wants a rematch.`);
+  await dialog(dave.page).getByRole('button', { name: 'Accept' }).click();
+  for (const p of [carol.page, dave.page]) {
+    await expect(p).not.toHaveURL(old);
+    await expect(p.locator('.board')).toBeVisible();
+  }
+  expect(carol.page.url()).toBe(dave.page.url());
+  await play(dave.page, carol.page, 'd2d4');
+  await play(carol.page, dave.page, 'd7d5');
+  await carol.page.getByRole('button', { name: 'Resign' }).click();
+  await carol.page.getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect(carol.page.getByTestId('status')).toContainText('White wins');
 
   // Carol finds Dave and sends a friend request; Dave is told at once.
   await carol.page.goto('/#/friends');
