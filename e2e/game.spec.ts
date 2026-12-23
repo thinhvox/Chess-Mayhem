@@ -132,6 +132,8 @@ test('two browsers play a full game with a law vote (EN + VI)', async ({ browser
   await alice.getByRole('button', { name: 'Log out' }).first().click();
   await expect(alice).toHaveURL(/#\/login/);
   await alice.getByRole('link', { name: 'Forgot your password?' }).click();
+  // The login page has a "username" field too: wait until the next page is really there.
+  await expect(alice.locator('input[name="code"]')).toBeVisible();
   await alice.locator('input[name="username"]').fill(aliceName);
   await alice.locator('input[name="code"]').fill(aliceCodes[0]!);
   await alice.locator('input[name="newPassword"]').fill('a brand new password');
